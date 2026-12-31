@@ -10,6 +10,7 @@ export type CopyName =
   | "home"
   | "features"
   | "featureCards"
+  | "featureNotes"
   | "pricing"
   | "about"
   | "contact"
@@ -27,7 +28,8 @@ export type CopyName =
   | "post"
   | "toolPages"
   | "architecture"
-  | "trail";
+  | "trail"
+  | "designSystem";
 
 type Load = () => Promise<{ default: unknown }>;
 
@@ -39,6 +41,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     home: () => import("./en-GB/home"),
     features: () => import("./en-GB/features"),
     featureCards: () => import("./en-GB/featureCards"),
+    featureNotes: () => import("./en-GB/featureNotes"),
     pricing: () => import("./en-GB/pricing"),
     about: () => import("./en-GB/about"),
     contact: () => import("./en-GB/contact"),
@@ -57,6 +60,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     toolPages: () => import("./en-GB/toolPages"),
     architecture: () => import("./en-GB/architecture"),
     trail: () => import("./en-GB/trail"),
+    designSystem: () => import("./en-GB/designSystem"),
   },
   es: {
     site: () => import("./es/site"),
@@ -65,6 +69,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     home: () => import("./es/home"),
     features: () => import("./es/features"),
     featureCards: () => import("./es/featureCards"),
+    featureNotes: () => import("./es/featureNotes"),
     pricing: () => import("./es/pricing"),
     about: () => import("./es/about"),
     contact: () => import("./es/contact"),
@@ -83,6 +88,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     toolPages: () => import("./es/toolPages"),
     architecture: () => import("./es/architecture"),
     trail: () => import("./es/trail"),
+    designSystem: () => import("./es/designSystem"),
   },
   fr: {
     site: () => import("./fr/site"),
@@ -91,6 +97,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     home: () => import("./fr/home"),
     features: () => import("./fr/features"),
     featureCards: () => import("./fr/featureCards"),
+    featureNotes: () => import("./fr/featureNotes"),
     pricing: () => import("./fr/pricing"),
     about: () => import("./fr/about"),
     contact: () => import("./fr/contact"),
@@ -109,5 +116,6 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     toolPages: () => import("./fr/toolPages"),
     architecture: () => import("./fr/architecture"),
     trail: () => import("./fr/trail"),
+    designSystem: () => import("./fr/designSystem"),
   },
 };

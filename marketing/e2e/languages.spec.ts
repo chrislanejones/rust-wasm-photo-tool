@@ -1,4 +1,12 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { shareCard } from "../scripts/og-cards.mjs";
+import esCards from "../src/i18n/es/featureCards";
+import { linkTo } from "../src/i18n/Link";
+import { setLocale } from "../src/i18n/locale";
+import esNotes from "../src/i18n/es/featureNotes";
+import frCards from "../src/i18n/fr/featureCards";
+import frNotes from "../src/i18n/fr/featureNotes";
+import frPosts from "../src/i18n/fr/posts";
 
 // The site in four languages: the address says which (src/i18n/locale.ts).
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/languages.spec.ts
@@ -10,6 +18,11 @@ const LANGS = [
   { lang: "es", prefix: "/es", heading: "Lleva el nombre de un caballo. El caballo es real." },
   { lang: "fr", prefix: "/fr", heading: "Il porte le nom d’un cheval. Le cheval existe." },
 ];
+/** "v10.13.2" or "v10.13 · 28 dic", as a number that sorts by release. */
+const order = (version: string) => {
+  const [, major, minor] = version.match(/^v(\d+)\.(\d+)/)!;
+  return Number(major) * 1000 + Number(minor);
+};
 const flag = (page: Page) => page.locator(".ih-lang > button");
 
 /** React says so in the console when the page it draws is not the one it was
@@ -112,19 +125,21 @@ test.describe("Español and Français are marked Beta, the two Englishes are not
   });
 });
 
-test("a page only in English is linked at its plain address, and says so", async ({ page }) => {
-  await page.goto("/es/about");
-  const link = page.locator('.ih-footer a[href="/design-system"]');
-  await expect(link).toHaveAttribute("hreflang", "en");
-  await link.click();
-  await expect(page).toHaveURL(/\/design-system$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+// Every page and post is translated today, so there is no such link to click. The
+// next post is one until its translation lands (posts/translated.ts).
+test("a post only in English is linked at its plain address, and says so", () => {
+  setLocale("es");
+  try {
+    expect(linkTo("/blog/not-translated-yet")).toEqual({ href: "/blog/not-translated-yet", english: true });
+    expect(linkTo("/blog/narrow-windows")).toEqual({ href: "/es/blog/narrow-windows", english: false });
+  } finally {
+    setLocale("en-US");
+  }
 });
 
 test("a wrong address is a 404 in its own language, also for a page that has no translation", async ({ page }) => {
   const errors = pageErrors(page);
-  for (const path of ["/es/nada", "/es/design-system"]) {
+  for (const path of ["/es/nada", "/es/blog/not-translated-yet"]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ese sendero no lleva a ninguna parte.");
@@ -166,7 +181,7 @@ test("the sitemap lists every translated page in every language", async ({ reque
     ]),
   );
   const translated = [...entries].filter(([, alternates]) => alternates.size);
-  expect(translated.length).toBe((33 + 6) * 4);
+  expect(translated.length).toBe((34 + 6) * 4);
   for (const [loc, alternates] of translated) {
     expect([...alternates.keys()].sort()).toEqual(["en", "en-GB", "es", "fr", "x-default"]);
     expect([...alternates.values()]).toContain(loc);
@@ -247,6 +262,72 @@ for (const { lang, prefix } of LANGS) for (const width of [360, 1024]) {
     await expect(tabs.first()).toBeVisible();
     const cut = () => tabs.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
     await expect.poll(cut).toEqual([]);
+  });
+}
+
+test("a shared page shows a picture in its own language", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const pages = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!.replace(SITE, "") || "/");
+  const spanish = pages.filter((p) => p === "/es" || p.startsWith("/es/"));
+  expect(spanish.length).toBe(34 + 6);
+  for (const es of spanish) {
+    const path = es.replace(/^\/es/, "");
+    const pictures = await Promise.all(
+      LANGS.map(async ({ prefix }) => {
+        const html = await (await request.get(prefix + path || "/")).text();
+        const of = (tag: string) => html.match(new RegExp(`<meta (?:property|name)="${tag}" content="(.*?)"`))![1]!;
+        expect(of("twitter:image")).toBe(of("og:image"));
+        // What the picture says: a page's title, a post's headline.
+        const says = path.startsWith("/blog/") ? JSON.parse(`"${html.match(/"headline":"((?:[^"\\]|\\.)*)"/)![1]}"`) : of("og:title");
+        expect(of("og:image:alt")).toBe(says);
+        const file = await request.get(of("og:image").replace(SITE, ""));
+        expect(file.headers()["content-type"], prefix + path).toMatch(/^image\/(png|webp)$/);
+        // Two of the committed English pictures are WebP; the drawn ones are PNG.
+        if (!prefix) return of("og:image");
+        const png = await file.body();
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)], prefix + path).toEqual([1200, 630]);
+        return of("og:image");
+      }),
+    );
+    expect(new Set(pictures).size, path || "/").toBe(4);
+  }
+});
+
+test("a post's picture is drawn with its translated headline, not its title", async ({ request }) => {
+  const post = "engine-in-a-worker";
+  const { [`${post}.headline` as const]: headline, [`${post}.title` as const]: title } = frPosts;
+  expect(headline).not.toBe(title);
+  const png = await (await request.get(`/og/fr/blog/${post}.png`)).body();
+  expect(png.equals(shareCard({ title: headline, kicker: "Blog" }))).toBe(true);
+});
+
+// A release adds features and notes before anyone has translated them, so a line
+// may be in English, and marked so, while it is newer than the dictionary.
+for (const { lang, cards, notes } of [
+  { lang: "es", cards: esCards, notes: esNotes },
+  { lang: "fr", cards: frCards, notes: frNotes },
+] as const) {
+  test(`${lang}: the engineering lines and "Just shipped" are translated, but for what is newer`, async ({ page }) => {
+    await page.goto(`/${lang}/features`);
+    // Every row open, so every engineering line is on the page.
+    await page.locator(".fx-main").evaluate((main) => {
+      for (const row of main.querySelectorAll<HTMLElement>('.fx-row[aria-expanded="false"]')) row.click();
+    });
+    await expect(page.locator('.fx-row[aria-expanded="false"]')).toHaveCount(0);
+    const rows = await page.locator(".fx-item:has(.fx-det)").evaluateAll((items) =>
+      items.map((el) => ({ slug: el.id, lang: el.querySelector<HTMLElement>(".fx-det")!.lang })),
+    );
+    expect(rows.length).toBeGreaterThan(50);
+    // A row whose name is translated was here when the notes were.
+    const known = new Set(Object.keys(cards).flatMap((k) => (k.endsWith(".title") ? [k.slice(0, -".title".length)] : [])));
+    expect(rows.filter((r) => r.lang && known.has(r.slug)).map((r) => r.slug)).toEqual([]);
+
+    const newest = Math.max(...Object.keys(notes).flatMap((k) => (/^v\d/.test(k) ? [order(k)] : [])));
+    const shipped = await page.locator(".fx-new__list li").evaluateAll((items) =>
+      items.map((el) => ({ tab: el.querySelector(".ih-tab")!.textContent!.trim(), lang: el.querySelector<HTMLElement>(".fx-new__text")!.lang })),
+    );
+    expect(shipped.length).toBe(6);
+    expect(shipped.filter((s) => s.lang && order(s.tab) <= newest)).toEqual([]);
   });
 }
 

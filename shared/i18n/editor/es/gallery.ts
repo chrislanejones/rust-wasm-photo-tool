@@ -99,7 +99,7 @@ export const gallery = {
   // Select ▾: tick photos by a rule. Edited and Unedited are photos; Invert is a command.
   "gallery.selectBy": "Seleccionar",
   "gallery.selectBy.name": "Seleccionar por",
-  "gallery.selectBy.tooltip": "Marcar fotos según una regla; con Shift se suman a las marcadas",
+  "gallery.selectBy.tooltip": "Marcar fotos según una regla; con Mayús se suman a las marcadas",
   "gallery.selectBy.portrait": "Verticales",
   "gallery.selectBy.landscape": "Horizontales",
   "gallery.selectBy.square": "Cuadradas",
@@ -197,8 +197,8 @@ export const gallery = {
   // A badge on the photo that is on the canvas now: "Open" is a state, not a command.
   "gallery.grid.open": "Abierta",
   "gallery.grid.select": "Seleccionar {name}",
-  "gallery.grid.tick.tooltip": "Marcar para seleccionar (Shift: agregar un rango)",
-  "gallery.grid.untick.tooltip": "Desmarcar (Shift: agregar un rango)",
+  "gallery.grid.tick.tooltip": "Marcar para seleccionar (Mayús: agregar un rango)",
+  "gallery.grid.untick.tooltip": "Desmarcar (Mayús: agregar un rango)",
 
   // The full-screen gallery: one photo.
   "gallery.single.back.all": "Todas las fotos",
@@ -216,7 +216,7 @@ export const gallery = {
   "gallery.single.openInEditor.tooltip": "Abrir esta foto en el lienzo",
   "gallery.single.previous.tooltip": "Anterior (←)",
   "gallery.single.next.tooltip": "Siguiente (→)",
-  "gallery.single.pan": "{name} al {percent}%: arrastra, o usa Shift y una tecla de flecha, para moverte",
+  "gallery.single.pan": "{name} al {percent}%: arrastra, o usa Mayús y una tecla de flecha, para moverte",
   "gallery.single.filmstrip": "Fotos",
   "gallery.single.filmstrip.hide": "Ocultar tira de fotos",
   "gallery.single.filmstrip.hide.tooltip": "Ocultar la tira de fotos: más espacio para la foto",

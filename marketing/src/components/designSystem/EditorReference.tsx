@@ -23,7 +23,7 @@ import {
 } from "../../data/designSystem";
 import { EDITOR_TOKENS } from "../../data/editorTokens";
 import { external } from "../../config";
-import { Rules, Section, Sub, Table } from "./kit";
+import { Rules, Section, Sub, Table, say } from "./kit";
 
 /* The editor's reference: every token, part, state and panel, read from
  * data/designSystem.ts (whose paths a test keeps alive) and the generated
@@ -77,19 +77,19 @@ export function EditorTokens({ n }: { n: number }) {
     <Section
       n={n}
       anchor="tokens"
-      kicker="Tokens"
-      title="Every color, in both themes"
-      intro="The eight swatches above are the ones you notice. These are all of them, grouped by job, with the value each theme gives the same name."
+      kicker="editor.tokens.kicker"
+      title={say("editor.tokens.title")}
+      intro={say("editor.tokens.intro")}
     >
       {COLOR_GROUPS.map((g) => (
         <div key={g.title} className="dt-stack">
-          <Sub>{g.title}</Sub>
+          <Sub>{say(g.title)}</Sub>
           <Table
-            caption={`${g.title}: light and dark values`}
-            head={["Token", "Light", "Dark"]}
+            caption={say("editor.tokens.caption", { group: say(g.title) })}
+            head={[say("head.token"), say("head.light"), say("head.dark")]}
             rows={g.tokens.map((t) => [<code key={t}>--{t}</code>, <Swatch key="l" value={LIGHT[t]} />, <Swatch key="d" value={DARK[t]} />])}
           />
-          {g.note && <p className="dt-small">{g.note}</p>}
+          {g.note && <p className="dt-small">{say(g.note)}</p>}
         </div>
       ))}
     </Section>
@@ -98,16 +98,16 @@ export function EditorTokens({ n }: { n: number }) {
 
 export function EditorScale({ n }: { n: number }) {
   return (
-    <Section n={n} anchor="type-scale" kicker="Scale" title="Four sizes, three surfaces" intro="The type ladder the panels are set in, and the three shapes the editor takes as the window narrows.">
+    <Section n={n} anchor="type-scale" kicker="editor.scale.kicker" title={say("editor.scale.title")} intro={say("editor.scale.intro")}>
       <Table
-        caption="Editor type scale"
-        head={["Class", "Size", "Used for"]}
-        rows={TYPE_SCALE.map((t) => [<code key={t.cls}>{t.cls}</code>, t.px, t.use])}
+        caption={say("editor.scale.caption")}
+        head={[say("head.class"), say("head.size"), say("head.usedFor")]}
+        rows={TYPE_SCALE.map((t) => [<code key={t.cls}>{t.cls}</code>, t.px, say(t.use)])}
       />
       <div className="dt-boxes dt-grid">
         {SURFACES.map((s) => (
-          <Card key={s.name} tab={s.width} name={s.name}>
-            <p>{s.what}</p>
+          <Card key={s.name} tab={say(s.width)} name={say(s.name)}>
+            <p>{say(s.what)}</p>
           </Card>
         ))}
       </div>
@@ -116,23 +116,24 @@ export function EditorScale({ n }: { n: number }) {
 }
 
 const CATEGORIES: ComponentCategory[] = ["Actions", "Controls", "Feedback", "Surfaces"];
+const CATEGORY = { Actions: "category.actions", Controls: "category.controls", Feedback: "category.feedback", Surfaces: "category.surfaces" } as const;
 
 export function EditorCatalog({ n }: { n: number }) {
   return (
     <Section
       n={n}
       anchor="components"
-      kicker="Catalog"
-      title={`${COMPONENTS.length} components`}
-      intro="Every primitive in components/ui and the panel pieces built on them, by what they do. Each name opens its source."
+      kicker="editor.catalog.kicker"
+      title={say("editor.catalog.title", { count: COMPONENTS.length })}
+      intro={say("editor.catalog.intro")}
     >
       {CATEGORIES.map((cat) => (
         <div key={cat} className="dt-stack">
-          <Sub>{cat}</Sub>
+          <Sub>{say(CATEGORY[cat])}</Sub>
           <div className="dt-boxes dt-grid">
             {COMPONENTS.filter((c) => c.category === cat).map((c) => (
-              <Card key={c.name} tab={cat} name={src(c.source, <code>{c.name}</code>)}>
-                <p>{c.what}</p>
+              <Card key={c.name} tab={say(CATEGORY[cat])} name={src(c.source, <code>{c.name}</code>)}>
+                <p>{say(c.what)}</p>
               </Card>
             ))}
           </div>
@@ -147,27 +148,27 @@ export function EditorStates({ n }: { n: number }) {
     <Section
       n={n}
       anchor="states"
-      kicker="States"
-      title="Loading, working, failing"
-      intro="Anything that waits is in one of five states, and says which. The one editable number has six looks, and hover is only a look."
+      kicker="editor.states.kicker"
+      title={say("editor.states.title")}
+      intro={say("editor.states.intro")}
     >
-      <Sub>Anything that waits</Sub>
+      <Sub>{say("editor.states.text.1")}</Sub>
       <Table
-        caption="Async states"
-        head={["State", "Means", "Shows"]}
-        rows={ASYNC_STATES.map((s) => [s.state, s.means, s.shows])}
+        caption={say("editor.states.caption")}
+        head={[say("head.state"), say("head.means"), say("head.shows")]}
+        rows={ASYNC_STATES.map((s) => [say(s.state), say(s.means), say(s.shows)])}
       />
-      <Sub id="number-fields">Number fields</Sub>
+      <Sub id="number-fields">{say("editor.states.text.2")}</Sub>
       <Table
-        caption="Number field states"
-        head={["State", "Looks", "Does"]}
-        rows={NUMBER_FIELD_STATES.map((s) => [s.state, s.looks, s.does])}
+        caption={say("editor.states.caption.2")}
+        head={[say("head.state"), say("head.looks"), say("head.does")]}
+        rows={NUMBER_FIELD_STATES.map((s) => [say(s.state), say(s.looks), say(s.does)])}
       />
       <Rules
         rows={[
-          ["Skeleton", "Something that exists hasn’t arrived yet. A thumbnail is either a skeleton or the real photo, never a gray half-loaded one."],
-          ["Progress", "Something new is being made. The source stays visible and can’t be touched until it’s done."],
-          ["Failure", "It didn’t work. The error replaces the progress, says what failed, and offers Try again."],
+          [say("editor.states.row.1.name"), say("editor.states.row.1.text")],
+          [say("editor.states.row.2.name"), say("editor.states.row.2.text")],
+          [say("editor.states.row.3.name"), say("editor.states.row.3.text")],
         ]}
       />
     </Section>
@@ -179,22 +180,22 @@ export function EditorAnatomy({ n }: { n: number }) {
     <Section
       n={n}
       anchor="panel-anatomy"
-      kicker="Panel anatomy"
-      title="Every panel, the same parts"
-      intro="Top to bottom, the parts a Tools panel is built from, who owns each one, and the rule it keeps."
+      kicker="editor.panelAnatomy.kicker"
+      title={say("editor.panelAnatomy.title")}
+      intro={say("editor.panelAnatomy.intro")}
     >
       <Table
-        caption="Panel parts"
-        head={["Part", "Owner", "Rule"]}
-        rows={PANEL_PARTS.map((p) => [p.part, <code key="o">{p.owner}</code>, p.rule])}
+        caption={say("editor.panelAnatomy.caption")}
+        head={[say("head.part"), say("head.owner"), say("head.rule")]}
+        rows={PANEL_PARTS.map((p) => [say(p.part), <code key="o">{p.place ? `${p.owner} · ${say(p.place)}` : p.owner}</code>, say(p.rule)])}
       />
-      <Sub>Measured sizes</Sub>
-      <Table caption="Measured panel sizes" head={["Measure", "Value"]} rows={PANEL_SIZES.map((s) => [s.what, s.value])} />
-      <Sub id="adaptive-density">The three bands, side by side</Sub>
+      <Sub>{say("editor.panelAnatomy.text.1")}</Sub>
+      <Table caption={say("editor.panelAnatomy.caption.2")} head={[say("head.measure"), say("head.value")]} rows={PANEL_SIZES.map((s) => [say(s.what), say(s.value)])} />
+      <Sub id="adaptive-density">{say("editor.panelAnatomy.text.2")}</Sub>
       <Table
-        caption="Adaptive density bands"
-        head={["", "Compact", "Regular", "Comfortable"]}
-        rows={ADAPTIVE_BANDS.map((b) => [b.aspect, b.compact, b.regular, b.comfortable])}
+        caption={say("editor.panelAnatomy.caption.3")}
+        head={["", say("head.compact"), say("head.regular"), say("head.comfortable")]}
+        rows={ADAPTIVE_BANDS.map((b) => [say(b.aspect), say(b.compact), say(b.regular), say(b.comfortable)])}
       />
     </Section>
   );
@@ -205,23 +206,23 @@ export function EnhanceChapter({ n }: { n: number }) {
     <Section
       n={n}
       anchor="enhance-panels"
-      kicker="Enhance"
-      title="Five panels that change the whole photo"
-      intro="What each panel shows, how it commits, and what it hands the right-click menu."
+      kicker="editor.enhance.kicker"
+      title={say("editor.enhance.title")}
+      intro={say("editor.enhance.intro")}
     >
       <div className="dt-boxes dt-grid">
         {ENHANCE_PANELS.map((p) => (
-          <Card key={p.id} tab="Enhance" name={src(p.source, p.name)}>
-            <p>{p.status}</p>
+          <Card key={p.id} tab={say("editor.enhance.tab")} name={src(p.source, say(p.name))}>
+            <p>{say(p.status)}</p>
             <ul className="dt-ul">
               {p.controls.map((c) => (
-                <li key={c}>{c}</li>
+                <li key={c}>{say(c)}</li>
               ))}
             </ul>
             <Lines
               rows={[
-                ["Commits", p.commits],
-                ["Menu", p.menu.length ? p.menu.join(" · ") : "—"],
+                [say("editor.enhance.row.1.name"), say(p.commits)],
+                [say("editor.enhance.row.2.name"), p.menu.length ? p.menu.map((m) => say(m)).join(" · ") : "—"],
               ]}
             />
           </Card>
@@ -236,14 +237,14 @@ export function SelectChapter({ n }: { n: number }) {
     <Section
       n={n}
       anchor="select-panels"
-      kicker="Select"
-      title="Six ways to pick pixels"
-      intro="A tile with settings shows them; a tile with none shows the gesture instead, so the panel is never empty."
+      kicker="editor.select.kicker"
+      title={say("editor.select.title")}
+      intro={say("editor.select.intro")}
     >
       <Table
-        caption="Select tiles"
-        head={["Tile", "Gesture", "Settings"]}
-        rows={SELECT_MODE_DOCS.map((m) => [m.name, m.gesture, m.controls])}
+        caption={say("editor.select.caption")}
+        head={[say("head.tile"), say("head.gesture"), say("head.settings")]}
+        rows={SELECT_MODE_DOCS.map((m) => [say(m.name), say(m.gesture), say(m.controls)])}
       />
     </Section>
   );
@@ -254,18 +255,18 @@ export function CreateChapter({ n }: { n: number }) {
     <Section
       n={n}
       anchor="create-panels"
-      kicker="Create"
-      title="Things you add to the picture"
-      intro="Top to bottom, what each panel shows; what the right-click menu offers; and what only the panel has, and why."
+      kicker="editor.create.kicker"
+      title={say("editor.create.title")}
+      intro={say("editor.create.intro")}
     >
       <div className="dt-boxes dt-grid">
         {CREATE_TILE_DOCS.map((t) => (
-          <Card key={t.tileId} tab="Create" name={src(t.source, t.name)}>
-            <p>{t.parts}</p>
+          <Card key={t.tileId} tab={say("editor.create.tab")} name={src(t.source, say(t.name))}>
+            <p>{say(t.parts)}</p>
             <Lines
               rows={[
-                ["Menu", t.menu],
-                ["Panel only", t.panelOnly],
+                [say("editor.create.row.1.name"), say(t.menu)],
+                [say("editor.create.row.2.name"), say(t.panelOnly)],
               ]}
             />
           </Card>
@@ -280,18 +281,18 @@ export function EditChapter({ n }: { n: number }) {
     <Section
       n={n}
       anchor="edit-panels"
-      kicker="Edit"
-      title="Changing the frame"
-      intro="Crop, transform and the rest of the Edit chapter. The menu repeats a panel’s own buttons; the panel keeps what needs room."
+      kicker="editor.edit.kicker"
+      title={say("editor.edit.title")}
+      intro={say("editor.edit.intro")}
     >
       <div className="dt-boxes dt-grid">
         {EDIT_TILE_DOCS.map((t) => (
-          <Card key={t.tileId} tab="Edit" name={src(t.source, t.name)}>
-            <p>{t.parts}</p>
+          <Card key={t.tileId} tab={say("editor.edit.tab")} name={src(t.source, say(t.name))}>
+            <p>{say(t.parts)}</p>
             <Lines
               rows={[
-                ["Menu", t.menu],
-                ["Panel only", t.panelOnly],
+                [say("editor.edit.row.1.name"), say(t.menu)],
+                [say("editor.edit.row.2.name"), say(t.panelOnly)],
               ]}
             />
           </Card>
@@ -306,22 +307,22 @@ export function BatchChapter({ n }: { n: number }) {
     <Section
       n={n}
       anchor="batch-panels"
-      kicker="Batch"
-      title="Many photos, one action"
-      intro="Each panel says which photos the run takes, in words, right above its one action. A dashed box runs Main and Exceptions in one pass."
+      kicker="editor.batch.kicker"
+      title={say("editor.batch.title")}
+      intro={say("editor.batch.intro")}
     >
       <div className="dt-boxes dt-grid">
         {BATCH_PANELS.map((p) => (
-          <Card key={p.id} tab={p.scope === "both" ? "Batch · both groups" : "Batch · shown group"} name={src(p.source, p.name)} dashed={p.scope === "both"}>
+          <Card key={p.id} tab={say(p.scope === "both" ? "batch.scope.both" : "batch.scope.shown")} name={src(p.source, say(p.name))} dashed={p.scope === "both"}>
             <ul className="dt-ul">
               {p.controls.map((c) => (
-                <li key={c}>{c}</li>
+                <li key={c}>{say(c)}</li>
               ))}
             </ul>
             <Lines
               rows={[
-                ["Run", p.run],
-                ["After", p.after],
+                [say("editor.batch.row.1.name"), say(p.run)],
+                [say("editor.batch.row.2.name"), say(p.after)],
               ]}
             />
           </Card>
@@ -334,11 +335,11 @@ export function BatchChapter({ n }: { n: number }) {
 export function TopBarFits() {
   return (
     <>
-      <Sub>Measured: what fits where</Sub>
+      <Sub>{say("editor.topBarFits.text.1")}</Sub>
       <Table
-        caption="Top bar layout by window"
-        head={["Window", "Panels open", "Bar", "Layout"]}
-        rows={TOP_BAR_FITS.map((r) => [r.window, r.panels, r.bar, r.layout])}
+        caption={say("editor.topBarFits.caption")}
+        head={[say("head.window"), say("head.panelsOpen"), say("head.bar"), say("head.layout")]}
+        rows={TOP_BAR_FITS.map((r) => [say(r.window), say(r.panels), r.bar, say(r.layout)])}
       />
     </>
   );
@@ -348,8 +349,8 @@ export function A11yCards() {
   return (
     <div className="dt-boxes dt-grid">
       {A11Y_RULES.map((r) => (
-        <Card key={r.title} tab="Rule" name={r.title}>
-          <p>{r.body}</p>
+        <Card key={r.title} tab={say("editor.a11yCards.tab")} name={say(r.title)}>
+          <p>{say(r.body)}</p>
         </Card>
       ))}
     </div>
@@ -361,21 +362,21 @@ export function EditorSource({ n }: { n: number }) {
     <Section
       n={n}
       anchor="source"
-      kicker="Source"
-      title="Read the source, and what it still gets wrong"
-      intro="The documents behind every section here, and the gaps found while measuring them. Each gap is open; none is hidden."
+      kicker="editor.source.kicker"
+      title={say("editor.source.title")}
+      intro={say("editor.source.intro")}
     >
       <div className="dt-boxes dt-grid">
         {DOCS.map((d) => (
           <a key={d.path} href={REPO_BLOB + d.path} className="dt-card dt-card--link" {...external}>
             <span className="ih-tab">{d.path.split("/").pop()}</span>
-            <strong>{d.label}</strong>
-            <span>{d.what}</span>
+            <strong>{say(d.label)}</strong>
+            <span>{say(d.what)}</span>
           </a>
         ))}
       </div>
-      <Sub id="known-gaps">Known gaps</Sub>
-      <Table caption="Known gaps" head={["Where", "What is wrong"]} rows={KNOWN_GAPS.map((g) => [g.what, g.detail])} />
+      <Sub id="known-gaps">{say("editor.source.text.1")}</Sub>
+      <Table caption={say("editor.source.caption")} head={[say("head.where"), say("head.whatIsWrong")]} rows={KNOWN_GAPS.map((g) => [say(g.what), say(g.detail)])} />
     </Section>
   );
 }

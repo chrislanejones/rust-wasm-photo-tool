@@ -28,6 +28,11 @@ export const MAY_MATCH_ENGLISH: Record<"es" | "fr", Partial<Record<CopyName, rea
     toolPages: [],
     architecture: ["fig.head", "strip.fig", "group.events.sub"],
     trail: ["commits", "square.commits"],
+    designSystem: [
+      "head.token", "inUse.5.tab", "editor.color.kicker", "editor.type.text.5", "editor.outlines.row.2.name", "editor.tokens.kicker",
+      "site.color.kicker", "site.sheets.text.10", "site.sheets.text.15", "site.controls.text.5", "band.settingsBodyHeight.regular", "create.ocr.name",
+      "create.emoji.name", "batch.logo.name", "async.error.state", "a11y.wCAG21Aa.title",
+    ],
   },
   fr: {
     site: [...NAMES, ...TRAIL_LOG, ...BLOG, "language.beta", "header.contact", "header.menu", "header.menu.pages",
@@ -53,5 +58,14 @@ export const MAY_MATCH_ENGLISH: Record<"es" | "fr", Partial<Record<CopyName, rea
     toolPages: [],
     architecture: ["fig.head", "strip.fig", "store.annotation", "store.perspective", "group.events.sub"],
     trail: ["commits"],
+    designSystem: [
+      "head.token", "swatch.accent", "swatch.danger", "mark.focus", "versus.accent.name", "siteColor.1.name", "inUse.2.tab", "inUse.5.tab",
+      "inUse.8.tab", "editor.color.row.1.name", "editor.color.row.3.name", "editor.type.text.1", "editor.outlines.row.2.name",
+      "editor.panelDensity.row.3.name", "editor.theReviewPanel.row.5.name", "editor.access.row.2.name", "editor.tokens.kicker",
+      "editor.enhance.row.2.name", "editor.create.row.1.name", "editor.edit.row.1.name", "editor.source.kicker", "site.spacing.row.1.name",
+      "site.spacing.row.3.name", "site.sheets.text.10", "site.sheets.text.15", "site.controls.text.5", "panelPart.actions.part",
+      "band.settingsBodyHeight.regular", "select.rect.name", "select.ellipse.name", "create.ocr.name", "create.emoji.name", "edit.perspective.name",
+      "batch.logo.name", "a11y.wCAG21Aa.title", "category.actions", "category.surfaces",
+    ],
   },
 };

@@ -137,7 +137,7 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
  *  build (i18n/words.ts). */
 const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
   "/": ["home", "comingItems", "posts"],
-  "/features": ["features", "featureCards"],
+  "/features": ["features", "featureCards", "featureNotes"],
   "/pricing": ["pricing"],
   "/about": ["about"],
   "/contact": ["contact"],
@@ -155,6 +155,7 @@ const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
   "/privacy-policy": ["legal"],
   "/terms-of-service": ["legal"],
   "/architecture": ["architecture"],
+  "/design-system": ["designSystem"],
   "/trail-log": ["trail"],
   "/photo-editor": ["toolPages"],
   "/image-compressor": ["toolPages"],

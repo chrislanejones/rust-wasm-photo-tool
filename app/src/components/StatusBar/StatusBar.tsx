@@ -143,7 +143,9 @@ export function StatusBar({
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const weight = usePreviewedWeight();
   const previewed = weight !== null && weight.photoId === activePhotoId ? weight : null;
-  const sizeLabel = previewed ? (previewed.text ?? "… KB") : fileSize === null ? "— KB" : formatBytes(fileSize);
+  const sizeLabel = previewed
+    ? (previewed.text ?? t("size.kb", { size: "…" }))
+    : fileSize === null ? t("size.kb", { size: "—" }) : formatBytes(fileSize);
   // Read from the gallery store rather than two more props out of AppShell —
   // see the hook for why `entry.origWidth` is NOT the upload size.
   const uploadDims = useUploadDimensions();

@@ -100,7 +100,7 @@ export const canvas = {
   // Review › Reselect. `{object}` is a name such as "Square #1".
   "canvas.reselect.pick": "Sélectionner des objets",
   "canvas.reselect.pick.title":
-    "Sélectionner des objets (V) — cliquez, Shift+clic ou tracez un cadre sur le canevas",
+    "Sélectionner des objets (V) — cliquez, Maj + clic ou tracez un cadre sur le canevas",
   "canvas.reselect.empty": "Ajoutez un texte ou une forme pour pouvoir les resélectionner ou les supprimer",
   "canvas.reselect.row": "Resélectionner {object}",
   "canvas.reselect.delete": "Supprimer {object}",
@@ -121,7 +121,7 @@ export const canvas = {
   "canvas.combine.subtract": "Soustraire",
   "canvas.combine.intersect": "Intersection",
   "canvas.combine.new.title": "Chaque sélection remplace la précédente",
-  "canvas.combine.add.title": "Ajouter à la sélection (ou maintenez Shift)",
+  "canvas.combine.add.title": "Ajouter à la sélection (ou maintenez Maj)",
   "canvas.combine.subtract.title": "Retirer de la sélection (ou maintenez Alt)",
   "canvas.combine.intersect.title": "Ne garder que la partie commune",
   // `{shift}` and `{alt}` are keys on the keyboard.
@@ -393,9 +393,9 @@ export const canvas = {
   // The bar under a selected shape.
   "canvas.shape.bar": "Actions sur la forme",
   "canvas.shape.apply": "Appliquer",
-  "canvas.shape.apply.title": "Appliquer (Enter)",
+  "canvas.shape.apply.title": "Appliquer (Entrée)",
   "canvas.shape.cancel": "Annuler",
-  "canvas.shape.cancel.title": "Annuler (Esc)",
+  "canvas.shape.cancel.title": "Annuler (Échap)",
   "canvas.shape.duplicate": "Dupliquer",
   "canvas.shape.duplicate.on": "Arrêter de dupliquer",
   "canvas.shape.duplicate.off": "Dupliquer — les flèches autour de la forme posent des copies de ce côté",
@@ -424,9 +424,9 @@ export const canvas = {
   "canvas.shape.copy.w": "Dupliquer à gauche (écart de {px} px)",
   "canvas.shape.connectFrom": "Relier à partir d'ici — faites glisser vers une autre forme",
   // A shape's handles, on hover.
-  "canvas.shape.oval": "Ovale — faites glisser pour étirer le cercle en ovale (Shift le rend rond à nouveau)",
+  "canvas.shape.oval": "Ovale — faites glisser pour étirer le cercle en ovale (Maj le rend rond à nouveau)",
   "canvas.shape.radius":
-    "Rayon des coins — faites glisser pour arrondir tous les coins, avec Shift pour n'arrondir que celui-ci",
+    "Rayon des coins — faites glisser pour arrondir tous les coins, avec Maj pour n'arrondir que celui-ci",
   "canvas.shape.radius.single": "Rayon des coins — faites glisser pour arrondir les coins",
 
   // Several objects selected.
@@ -461,7 +461,7 @@ export const canvas = {
   "canvas.text.box": "Texte",
   "canvas.text.placeholder": "Tapez du texte…",
   "canvas.callout.label": "Étiquette de la légende",
-  "canvas.callout.placeholder": "Étiquette, puis Enter",
+  "canvas.callout.placeholder": "Étiquette, puis Entrée",
 
   // Placing a pasted image.
   "canvas.paste.bar": "Actions sur l'image collée",
@@ -474,10 +474,10 @@ export const canvas = {
   "canvas.paste.newImage": "Nouvelle image",
   "canvas.paste.newImage.title": "Nouvelle image — l'ajouter plutôt à la galerie comme photo à part",
   "canvas.paste.delete": "Supprimer",
-  "canvas.paste.delete.title": "Supprimer — retirer l'image collée (Esc)",
+  "canvas.paste.delete.title": "Supprimer — retirer l'image collée (Échap)",
   "canvas.paste.place": "Placer",
-  "canvas.paste.place.title": "Placer — intégrer l'image au calque (Enter)",
-  "canvas.paste.rotate": "Pivoter (Shift : par pas de 15°)",
+  "canvas.paste.place.title": "Placer — intégrer l'image au calque (Entrée)",
+  "canvas.paste.rotate": "Pivoter (Maj : par pas de 15°)",
 
   // Perspective: the four-cornered box. `{target}` is a layer's name or a kind
   // of object ("Text", "Square").
@@ -489,7 +489,7 @@ export const canvas = {
   "canvas.perspective.reset": "Réinitialiser",
   "canvas.perspective.reset.title": "Redonner au cadre sa forme rectangulaire",
   "canvas.perspective.cancel": "Annuler",
-  "canvas.perspective.cancel.title": "Annuler — retirer le cadre (Esc)",
+  "canvas.perspective.cancel.title": "Annuler — retirer le cadre (Échap)",
   "canvas.perspective.warp": "Déformer : {object}",
   "canvas.perspective.text": "Texte",
   "canvas.perspective.layer": "Calque",
@@ -545,9 +545,9 @@ export const canvas = {
   "canvas.batch.exception": "Exception",
   "canvas.batch.exception.photo": "Exception : {name}",
   "canvas.batch.crop":
-    "Cadre de recadrage, {ratio}. Faites glisser pour déplacer, tirez un coin pour redimensionner, avec Shift pour changer les proportions. Enter recadre toutes les photos. Les touches fléchées déplacent, plus et moins redimensionnent, 0 réinitialise.",
+    "Cadre de recadrage, {ratio}. Faites glisser pour déplacer, tirez un coin pour redimensionner, avec Maj pour changer les proportions. Entrée recadre toutes les photos. Les touches fléchées déplacent, plus et moins redimensionnent, 0 réinitialise.",
   "canvas.batch.redact":
-    "Zone à caviarder {number}. Faites glisser pour déplacer, double-cliquez pour retirer. Les touches fléchées déplacent, Delete retire.",
+    "Zone à caviarder {number}. Faites glisser pour déplacer, double-cliquez pour retirer. Les touches fléchées déplacent, Suppr retire.",
   "canvas.batch.redact.title": "Faites glisser pour déplacer · double-cliquez pour retirer",
 
   // Over the old photo while a slow one opens.

@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
 import { PageOpening, TakeAway } from "../components/site/PageOpening";
-import { AMBER, Rules, Section, eyebrow } from "../components/designSystem/kit";
+import { AMBER, Rules, Section, eyebrow, say, type Line } from "../components/designSystem/kit";
 import {
   A11yCards,
   BatchChapter,
@@ -23,6 +23,9 @@ import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_BOARD_TOKENS, SITE_TOKENS } from "../data/siteTokens";
 import { POSTS } from "../data/posts";
 import { external } from "../config";
+import { Link } from "../i18n/Link";
+import { formatDay } from "../i18n/words";
+import { locale, pathIn } from "../i18n/locale";
 
 /* /design-system — two design theories, one per tab.
  *
@@ -41,26 +44,26 @@ import { external } from "../config";
  * keeps the scroll where it is. */
 
 type Tab = "editor" | "site";
-const TABS: { id: Tab; label: string; sub: string }[] = [
-  { id: "editor", label: "The editor", sub: "the app you edit in" },
-  { id: "site", label: "This site", sub: "the pages you read" },
+const TABS: { id: Tab; label: Line; sub: Line }[] = [
+  { id: "editor", label: "tab.editor", sub: "tab.editor.sub" },
+  { id: "site", label: "tab.site", sub: "tab.site.sub" },
 ];
 
 /* Each tab's opening: the same shape, its own words and take-away. */
-const OPENINGS: Record<Tab, { kicker: string; title: string; lede: string; doc: { label: string; path: string }; foot: string }> = {
+const OPENINGS: Record<Tab, { kicker: Line; title: Line; lede: Line; doc: { label: Line; path: string }; foot: () => string }> = {
   editor: {
-    kicker: "Design theory · the editor",
-    title: "Built to be operated, not read.",
-    lede: "The marketing site is read once. The editor is used for hours, so it has its own type, its own colors and stricter rules. Everything here comes from the repo: DESIGN.md, PRODUCT.md and the editor’s stylesheet.",
-    doc: { label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" },
-    foot: `${Object.keys(EDITOR_TOKENS.light).length} color tokens · ${COMPONENTS.length} components · 2 themes · the PDF has both tabs`,
+    kicker: "opening.editor.kicker",
+    title: "opening.editor.title",
+    lede: "opening.editor.lede",
+    doc: { label: "opening.editor.doc", path: "docs/06.1-UI-Consistency.md" },
+    foot: () => say("opening.editor.foot", { tokens: Object.keys(EDITOR_TOKENS.light).length, components: COMPONENTS.length }),
   },
   site: {
-    kicker: "Design theory · how these pages are built",
-    title: "Paper, ink, and a line you can trust.",
-    lede: "Every page in this set uses the same few ideas. This page writes them down with the real pieces, so the next page can be built from it without guessing.",
-    doc: { label: "Read tokens.css", path: "marketing/src/tokens.css" },
-    foot: `${Object.keys(SITE_TOKENS).length} tokens · 2 typefaces · 1 theme · the PDF has both tabs`,
+    kicker: "opening.site.kicker",
+    title: "opening.site.title",
+    lede: "opening.site.lede",
+    doc: { label: "opening.site.doc", path: "marketing/src/tokens.css" },
+    foot: () => say("opening.site.foot", { tokens: Object.keys(SITE_TOKENS).length }),
   },
 };
 /** `#site`, the old `#marketing`, and every section on the site tab (`#m-…`). */
@@ -70,8 +73,10 @@ const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#market
 
 /** The first family in a font stack: "\"DM Sans\", sans-serif" → "DM Sans". */
 const family = (stack: string) => stack.split(",")[0].replace(/"/g, "").trim();
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-const inWords = (n: number) => WORDS[n] ?? String(n);
+/** A count that opens a sentence, in words. The five the page has today; any
+ *  other is a figure until someone adds its word. */
+const WORDS: Partial<Record<number, Line>> = { 4: "count.4", 5: "count.5", 9: "count.9", 10: "count.10" };
+const inWords = (n: number) => (WORDS[n] ? say(WORDS[n]) : String(n));
 /** "4rem" → 64. The site's spacing tokens are all rem. */
 const remPx = (v: string) => Math.round(parseFloat(v) * 16);
 
@@ -83,15 +88,15 @@ const MONO = family(EDITOR_TOKENS.fonts.mono);
 const SANS = family(EDITOR_TOKENS.fonts.sans);
 
 /** The eight swatches, by the role a person sees, each a token in app/src/styles.css. */
-const SWATCHES: { name: string; token: keyof typeof LIGHT }[] = [
-  { name: "workspace", token: "bg-primary" },
-  { name: "panel", token: "bg-secondary" },
-  { name: "track", token: "bg-tertiary" },
-  { name: "raised", token: "bg-elevated" },
-  { name: "rule", token: "border" },
-  { name: "text", token: "text-primary" },
-  { name: "accent", token: "accent" },
-  { name: "danger", token: "destructive" },
+const SWATCHES: { name: Line; token: keyof typeof LIGHT }[] = [
+  { name: "swatch.workspace", token: "bg-primary" },
+  { name: "swatch.panel", token: "bg-secondary" },
+  { name: "swatch.track", token: "bg-tertiary" },
+  { name: "swatch.raised", token: "bg-elevated" },
+  { name: "swatch.rule", token: "border" },
+  { name: "swatch.text", token: "text-primary" },
+  { name: "swatch.accent", token: "accent" },
+  { name: "swatch.danger", token: "destructive" },
 ];
 
 /** DESIGN.md: "Reuse components/ui primitives: …", in that order. */
@@ -107,39 +112,39 @@ const CORNERS: [string, string][] = [
 ];
 
 /** DESIGN.md's desktop top bar, left to right. A rule sits between groups. */
-const TOP_BAR: string[][] = [
-  ["Undo", "Redo", "Zoom out", "%", "Zoom in"],
-  ["Voice", "Tools", "Gallery", "Review"],
-  ["New", "Compare", "Export"],
-  ["Settings", "Account"],
+const TOP_BAR: (Line | "%")[][] = [
+  ["bar.undo", "bar.redo", "bar.zoomOut", "%", "bar.zoomIn"],
+  ["bar.voice", "bar.tools", "bar.gallery", "bar.review"],
+  ["bar.new", "bar.compare", "bar.export"],
+  ["bar.settings", "bar.account"],
 ];
 
 /** The Gallery's action groups, left to right (GalleryBar), and its bands
  *  (styles.css "ADAPTIVE GALLERY"). Tile sizes are the real CSS pixels, drawn
  *  at half size. */
-const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export"], ["Delete"], ["⛶"]];
-const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; theme: "light" | "dark" }[] = [
-  { tab: "Strip · short window, light", tile: 80, pad: 12, tiles: 9, theme: "light" },
-  { tab: "Strip · common and tall, dark", tile: 96, pad: 16, tiles: 8, theme: "dark" },
-  { tab: "Strip · short window, dark", tile: 80, pad: 12, tiles: 9, theme: "dark" },
-  { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
+const GALLERY_GROUPS: (Line | "⛶")[][] = [["galleryBar.select"], ["galleryBar.export"], ["galleryBar.delete"], ["⛶"]];
+const GALLERY_STRIPS: { tab: Line; tile: number; pad: number; tiles: number; theme: "light" | "dark" }[] = [
+  { tab: "strip.1", tile: 80, pad: 12, tiles: 9, theme: "light" },
+  { tab: "strip.2", tile: 96, pad: 16, tiles: 8, theme: "dark" },
+  { tab: "strip.3", tile: 80, pad: 12, tiles: 9, theme: "dark" },
+  { tab: "strip.4", tile: 96, pad: 16, tiles: 8, theme: "light" },
 ];
 
 /** Previous / Next photo (PhotoNav.tsx) at its real sizes: 44px on the stage,
  *  32px in the count area. At the first photo Previous is spent. */
-const PHOTO_NAV = [
-  { size: 44, readout: "1 of 9", spent: true },
-  { size: 32, readout: "5 of 9 · 3 selected", spent: false },
+const PHOTO_NAV: { size: number; readout: Line; spent: boolean }[] = [
+  { size: 44, readout: "photoNav.1", spent: true },
+  { size: 32, readout: "photoNav.2", spent: false },
 ];
 
 /** The full-screen gallery (GalleryViewer): its grid header once a photo is
  *  ticked, and the three marks a tile can carry, each on its own channel. */
-const VIEWER_HEADER: string[][] = [["All", "Selected (3)"], ["S", "M", "L"], ["Clear selection", "Export (3)"], ["✕"]];
-const VIEWER_MARKS: { label: string; mark: "current" | "selected" | "both" | "focus" }[] = [
-  { label: "Current", mark: "current" },
-  { label: "Selected", mark: "selected" },
-  { label: "Both", mark: "both" },
-  { label: "Focus", mark: "focus" },
+const VIEWER_HEADER: (Line | "S" | "M" | "L" | "✕")[][] = [["viewer.all", "viewer.selected3"], ["S", "M", "L"], ["viewer.clearSelection", "viewer.export3"], ["✕"]];
+const VIEWER_MARKS: { label: Line; mark: "current" | "selected" | "both" | "focus" }[] = [
+  { label: "mark.current", mark: "current" },
+  { label: "mark.selected", mark: "selected" },
+  { label: "mark.both", mark: "both" },
+  { label: "mark.focus", mark: "focus" },
 ];
 
 /** The Review panel's body (styles.css "ADAPTIVE REVIEW"), the three sections
@@ -147,36 +152,37 @@ const VIEWER_MARKS: { label: string; mark: "current" | "selected" | "both" | "fo
  *  are the real CSS pixels drawn at a third; `rows` is how many rows are whole
  *  in view. */
 const REVIEW_SPECIMENS: {
-  tab: string;
+  tab: Line;
   theme: "light" | "dark";
-  sections: [string, number, number][];
+  sections: [Line, number, number][];
   /** A pending chooser in the last slot: its own height in CSS px. Under
    *  184 px it is one row of five icons (ReviewPicker). */
   picker?: number;
 }[] = [
-  { tab: "1000×640 · dark", theme: "dark", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
-  { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 362, 8], ["Reselect 6", 362, 6], ["Layers 5", 361, 5]] },
-  { tab: "1000×640 · light", theme: "light", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
-  { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 362, 8], ["Reselect 6", 362, 6], ["Layers 5", 361, 5]] },
+  { tab: "review.tab.1", theme: "dark", sections: [["review.history", 123, 2], ["review.reselect", 117, 2], ["review.layers", 174, 2]] },
+  { tab: "review.tab.2", theme: "light", sections: [["review.history", 362, 8], ["review.reselect", 362, 6], ["review.layers", 361, 5]] },
+  { tab: "review.tab.3", theme: "light", sections: [["review.history", 123, 2], ["review.reselect", 117, 2], ["review.layers", 174, 2]] },
+  { tab: "review.tab.4", theme: "dark", sections: [["review.history", 362, 8], ["review.reselect", 362, 6], ["review.layers", 361, 5]] },
   // The 1000×640 dock with a chooser adding a third section: 116 px is left,
   // so it is the compact row.
-  { tab: "Adding · light", theme: "light", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
-  { tab: "Adding · dark", theme: "dark", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
+  { tab: "review.tab.5", theme: "light", sections: [["review.history", 123, 2], ["review.layers", 174, 2]], picker: 116 },
+  { tab: "review.tab.6", theme: "dark", sections: [["review.history", 123, 2], ["review.layers", 174, 2]], picker: 116 },
 ];
 
-const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
-  { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
-  { tab: "Regular · from 480 px", bars: ["70%", "100%"], text: "16 px rhythm. Label and value stack over a full-width track." },
-  { tab: "Comfortable · from 720 px", bars: ["70%", "100%"], text: "24 px rhythm. The same rows with more air, done in CSS alone." },
+const DENSITIES: { tab: Line; bars: string[]; text: Line }[] = [
+  { tab: "density.1.tab", bars: ["100%"], text: "density.1.text" },
+  { tab: "density.2.tab", bars: ["70%", "100%"], text: "density.2.text" },
+  { tab: "density.3.tab", bars: ["70%", "100%"], text: "density.3.text" },
 ];
 
-const SITE_VS_EDITOR: [string, string, string][] = [
-  ["Its job", "Read once, to decide", "Operated for hours"],
-  ["Typeface", "Geist, large and tight", `${SANS}, three small sizes`],
-  ["Accent", "Amber, for emphasis only", "Tan, for what you can press or have selected"],
-  ["Themes", "One: cream paper", "Two: warm paper and dark earth"],
-  ["Boxes", "Tabbed 2 px ink boxes", "No decorative strokes"],
-  ["Numbers", MONO, MONO],
+/** `null`: the mono typeface, the same on both sides. */
+const SITE_VS_EDITOR: [Line, Line | null, Line | null][] = [
+  ["versus.itsJob.name", "versus.itsJob.site", "versus.itsJob.editor"],
+  ["versus.typeface.name", "versus.typeface.site", "versus.typeface.editor"],
+  ["versus.accent.name", "versus.accent.site", "versus.accent.editor"],
+  ["versus.themes.name", "versus.themes.site", "versus.themes.editor"],
+  ["versus.boxes.name", "versus.boxes.site", "versus.boxes.editor"],
+  ["versus.numbers.name", null, null],
 ];
 
 /** The dark box is drawn in the editor's own dark tokens: its workspace behind,
@@ -199,7 +205,7 @@ function ThemeBox({ label, theme, dark }: { label: string; theme: typeof LIGHT |
         {SWATCHES.map((s) => (
           <div key={s.name} className="dt-chip" data-token={s.token}>
             <i style={{ background: theme[s.token] }} />
-            <b>{s.name}</b>
+            <b>{say(s.name)}</b>
             <span>{theme[s.token]}</span>
           </div>
         ))}
@@ -213,17 +219,17 @@ function EditorTab() {
   return (
     <>
 
-      <Section n={++n} kicker="Principles" title="Five ideas" intro="Direct, practical and trustworthy. A control explains the state of the picture you have open.">
+      <Section n={++n} kicker="editor.principles.kicker" title={say("editor.principles.title")} intro={say("editor.principles.intro")}>
         <ol className="dt-five">
           {[
-            "The engine owns the picture. The screen shows what the engine holds, never a guess.",
-            "The photo you picked and the picture being edited are never mixed up.",
-            "Reuse the measured parts. No one-off buttons, spacings or colors.",
-            "Your preferences are kept apart from the document and the preview.",
-            "Say what failed, and leave a way back.",
+            say("editor.principles.item.1"),
+            say("editor.principles.item.2"),
+            say("editor.principles.item.3"),
+            say("editor.principles.item.4"),
+            say("editor.principles.item.5"),
           ].map((idea, k) => (
             <li key={k}>
-              <span className="ih-tab">Idea {k + 1}</span>
+              <span className="ih-tab">{say("editor.principles.idea", { number: k + 1 })}</span>
               {idea}
             </li>
           ))}
@@ -232,51 +238,51 @@ function EditorTab() {
 
       <Section
         n={++n}
-        kicker="Color"
-        title="Warm paper, and earth at night"
-        intro="Two themes, one set of names. Roughly 60 / 30 / 10: a neutral workspace, quiet secondary surfaces, and the warm accent only on what you can press or have selected."
+        kicker="editor.color.kicker"
+        title={say("editor.color.title")}
+        intro={say("editor.color.intro")}
       >
         <div className="dt-pair">
-          <ThemeBox label="Light theme · warm paper" theme={LIGHT} />
-          <ThemeBox label="Dark theme · earth" theme={DARK} dark />
+          <ThemeBox label={say("editor.color.label")} theme={LIGHT} />
+          <ThemeBox label={say("editor.color.label.2")} theme={DARK} dark />
         </div>
         <Rules
           rows={[
-            ["Accent", `Tan, ${LIGHT.accent} in light and ${DARK.accent} in dark. Only on what is actionable or selected.`],
-            ["Compare", `One pink, ${LIGHT["compare-tint"]}, marks the before-and-after divider and nothing else.`],
-            ["Source", "The values are generated from the editor’s stylesheet, and a test fails if the two drift apart."],
+            [say("editor.color.row.1.name"), say("editor.color.row.1.text", { lightAccent: LIGHT.accent, darkAccent: DARK.accent })],
+            [say("editor.color.row.2.name"), say("editor.color.row.2.text", { lightCompareTint: LIGHT["compare-tint"] })],
+            [say("editor.color.row.3.name"), say("editor.color.row.3.text")],
           ]}
         />
       </Section>
 
       <EditorTokens n={++n} />
 
-      <Section n={++n} kicker="Type" title="Two typefaces, three sizes" intro={`${SANS} for the interface. ${MONO} wherever a number or a code-like value is read out.`}>
+      <Section n={++n} kicker="editor.type.kicker" title={say("editor.type.title")} intro={say("editor.type.intro", { sans: SANS, mono: MONO })}>
         <div className="dt-pair">
           <div className="dt-box">
-            <p className="ih-tab">Interface · {SANS}</p>
-            <p style={{ fontSize: "var(--text-lg)", fontWeight: 600 }}>Resize & Compress</p>
-            <p className="dt-small">Labels, buttons, panel titles and help text. This page shows it in the site’s own typeface; the editor uses {SANS}.</p>
+            <p className="ih-tab">{say("editor.type.text.1", { sans: SANS })}</p>
+            <p style={{ fontSize: "var(--text-lg)", fontWeight: 600 }}>{say("editor.type.text.2")}</p>
+            <p className="dt-small">{say("editor.type.text.3", { sans: SANS })}</p>
           </div>
           <div className="dt-box">
-            <p className="ih-tab">Readouts · {MONO}</p>
-            <p style={{ font: "600 var(--text-lg) var(--font-outlier)" }}>1168 × 784 · 21 KB</p>
-            <p className="dt-small">Sizes, percentages, file weights, zoom and anything else you compare digit by digit.</p>
+            <p className="ih-tab">{say("editor.type.text.4", { mono: MONO })}</p>
+            <p style={{ font: "600 var(--text-lg) var(--font-outlier)" }}>{say("editor.type.text.5")}</p>
+            <p className="dt-small">{say("editor.type.text.6")}</p>
           </div>
         </div>
         <Rules
           rows={[
-            ["Sizes", "Three for the interface: text-2xs, text-xs and text-sm (10, 12 and 14 px). An editor is dense; the photo is the big thing on screen. Headings alone take text-lg."],
-            ["Why not Geist", "The site keeps Geist because it is read. The editor is operated, so it gets a face tuned for small labels."],
+            [say("editor.type.row.1.name"), say("editor.type.row.1.text")],
+            [say("editor.type.row.2.name"), say("editor.type.row.2.text")],
           ]}
         />
       </Section>
 
       <EditorScale n={++n} />
 
-      <Section n={++n} kicker="Spacing and corners" title="A short ladder" intro={`${inWords(STEPS.length)} spacing steps and ${inWords(CORNERS.length + 1).toLowerCase()} corner sizes. If a value is not on the ladder, it is a mistake or a recorded exception.`}>
+      <Section n={++n} kicker="editor.spacingAndCorners.kicker" title={say("editor.spacingAndCorners.title")} intro={say("editor.spacingAndCorners.intro", { steps: inWords(STEPS.length), corners: inWords(CORNERS.length + 1).toLowerCase() })}>
         <div className="dt-box">
-          <p className="ih-tab">Spacing steps · in pixels</p>
+          <p className="ih-tab">{say("editor.spacingAndCorners.text.1")}</p>
           <div className="dt-steps">
             {STEPS.map((u) => (
               <span key={u}>
@@ -289,31 +295,31 @@ function EditorTab() {
           </div>
         </div>
         <div className="dt-box">
-          <p className="ih-tab">Corner sizes</p>
+          <p className="ih-tab">{say("editor.spacingAndCorners.text.3")}</p>
           <div className="dt-rad">
             {CORNERS.map(([name, px]) => (
               <span key={name} style={{ borderRadius: px }}>
                 {name} · {parseInt(px, 10)}
               </span>
             ))}
-            <span style={{ borderRadius: "999px" }}>full</span>
+            <span style={{ borderRadius: "999px" }}>{say("editor.spacingAndCorners.text.4")}</span>
           </div>
         </div>
       </Section>
 
-      <Section n={++n} kicker="Outlines" title="Functional, or absent" intro="On the site a 2 px ink box is decoration with a job. In the editor nothing gets a decorative stroke at all.">
+      <Section n={++n} kicker="editor.outlines.kicker" title={say("editor.outlines.title")} intro={say("editor.outlines.intro")}>
         <Rules
           rows={[
-            ["Keep", "Inputs, keyboard focus, the selected ring, drop targets, and the rule between two regions that do different jobs."],
-            ["ModeRing", "One tan ring marks a mode that changes what a surface does: Compare, a file being dragged in, or Alt held over Fill Color or Corner Radius. Never a new outline."],
-            ["Feedback", "State feedback is functional, never decorative. A loading cue holds its space so nothing jumps."],
+            [say("editor.outlines.row.1.name"), say("editor.outlines.row.1.text")],
+            [say("editor.outlines.row.2.name"), say("editor.outlines.row.2.text")],
+            [say("editor.outlines.row.3.name"), say("editor.outlines.row.3.text")],
           ]}
         />
       </Section>
 
-      <Section n={++n} kicker="Parts" title={`${inWords(SHARED.length)} shared pieces`} intro="Every screen is built from the same primitives, so a button behaves the same wherever you meet it.">
+      <Section n={++n} kicker="editor.parts.kicker" title={say("editor.parts.title", { count: inWords(SHARED.length) })} intro={say("editor.parts.intro")}>
         <div className="dt-box">
-          <p className="ih-tab">Reuse these · components/ui</p>
+          <p className="ih-tab">{say("editor.parts.text.1")}</p>
           <ul className="dt-parts">
             {SHARED.map((name) => {
               const src = sourceOf(name);
@@ -337,32 +343,32 @@ function EditorTab() {
 
       <EditorStates n={++n} />
 
-      <Section n={++n} kicker="Panel density" title="Three densities, chosen by the room" intro="A Tools panel reads the height it actually gets, after the rail and the histogram, and never the size of the screen or the device.">
+      <Section n={++n} kicker="editor.panelDensity.kicker" title={say("editor.panelDensity.title")} intro={say("editor.panelDensity.intro")}>
         <div className="dt-den">
           {DENSITIES.map((d) => (
             <div key={d.tab}>
-              <p className="ih-tab">{d.tab}</p>
+              <p className="ih-tab">{say(d.tab)}</p>
               {d.bars.map((w, k) => (
                 <u key={k} style={{ width: w, marginBottom: k < d.bars.length - 1 ? 6 : 0 }} />
               ))}
-              <p>{d.text}</p>
+              <p>{say(d.text)}</p>
             </div>
           ))}
         </div>
         <Rules
           rows={[
-            ["No flicker", "It drops back a density only 32 px under a threshold, so it does not flip at the edge."],
-            ["Your hand", "A click or a key in the panel ends the settling. The density never changes under your hand."],
-            ["Focus", "A focused box, a half-typed value and an open section all survive a change of density."],
+            [say("editor.panelDensity.row.1.name"), say("editor.panelDensity.row.1.text")],
+            [say("editor.panelDensity.row.2.name"), say("editor.panelDensity.row.2.text")],
+            [say("editor.panelDensity.row.3.name"), say("editor.panelDensity.row.3.text")],
           ]}
         />
       </Section>
 
       <EditorAnatomy n={++n} />
 
-      <Section n={++n} kicker="The top bar" title="One order, three sizes" intro="Left to right, grouped by what each button acts on.">
+      <Section n={++n} kicker="editor.theTopBar.kicker" title={say("editor.theTopBar.title")} intro={say("editor.theTopBar.intro")}>
         <div className="dt-box">
-          <p className="ih-tab">Desktop · left to right</p>
+          <p className="ih-tab">{say("editor.theTopBar.text.1")}</p>
           <div className="dt-bar" style={{ background: DARK["bg-secondary"] }}>
             {TOP_BAR.map((group, g) => (
               <span key={g} className="dt-bar__group">
@@ -374,7 +380,7 @@ function EditorTab() {
                     </em>
                   ) : (
                     <span key={b} style={{ background: DARK["bg-elevated"], color: DARK["text-primary"] }}>
-                      {b}
+                      {say(b)}
                     </span>
                   ),
                 )}
@@ -384,29 +390,29 @@ function EditorTab() {
         </div>
         <Rules
           rows={[
-            ["Narrow bar", "Under 980 px of bar it drops the labels and the zoom percent, and keeps every button."],
-            ["Small window", "At 1275 px of window or less, the dock’s master bar takes over: three rows of four."],
-            ["No rule", "Undo, Redo and Zoom sit together with no divider, because all of them act on the whole document."],
+            [say("editor.theTopBar.row.1.name"), say("editor.theTopBar.row.1.text")],
+            [say("editor.theTopBar.row.2.name"), say("editor.theTopBar.row.2.text")],
+            [say("editor.theTopBar.row.3.name"), say("editor.theTopBar.row.3.text")],
           ]}
         />
         <TopBarFits />
       </Section>
 
-      <Section n={++n} kicker="The gallery" title="Fits the room it gets" intro="Tiles, gaps and labels follow the space the Gallery actually has. A resize changes layout only: the same photos, selection, focus and first photo in view.">
+      <Section n={++n} kicker="editor.theGallery.kicker" title={say("editor.theGallery.title")} intro={say("editor.theGallery.intro")}>
         <div className="dt-gal">
           {GALLERY_STRIPS.map((g) => {
             const t = g.theme === "dark" ? DARK : LIGHT;
             return (
               <div key={g.tab} className="dt-box">
-                <p className="ih-tab">{g.tab}</p>
+                <p className="ih-tab">{say(g.tab)}</p>
                 <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: g.pad / 2 }}>
                   <div className="dt-gal__head">
                     {GALLERY_GROUPS.map((group, k) => (
                       <span key={k} className="dt-bar__group">
                         {k > 0 && <i style={{ background: t.border }} aria-hidden="true" />}
                         {group.map((b) => (
-                          <span key={b} style={{ background: t["bg-elevated"], color: b === "Delete" ? t.destructive : t["text-primary"] }}>
-                            {b}
+                          <span key={b} style={{ background: t["bg-elevated"], color: b === "galleryBar.delete" ? t.destructive : t["text-primary"] }}>
+                            {b === "⛶" ? b : say(b)}
                           </span>
                         ))}
                       </span>
@@ -427,13 +433,13 @@ function EditorTab() {
             const t = theme === "dark" ? DARK : LIGHT;
             return (
               <div key={theme} className="dt-box">
-                <p className="ih-tab">Previous / Next photo, {theme}</p>
+                <p className="ih-tab">{say(`editor.theGallery.nav.${theme}`)}</p>
                 <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: 12 }}>
                   {PHOTO_NAV.map(({ size, readout, spent }) => (
                     <div key={size} className="dt-gal__head" style={{ justifyContent: "center", gap: 8 }}>
                       {["‹", "›"].map((arrow, k) => (
                         <Fragment key={arrow}>
-                          {k === 1 && <span style={{ color: t["text-muted"] }}>{readout}</span>}
+                          {k === 1 && <span style={{ color: t["text-muted"] }}>{say(readout)}</span>}
                           <span
                             style={{
                               width: size, height: size, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center",
@@ -460,7 +466,7 @@ function EditorTab() {
             const outer = `0 0 0 2px ${t["bg-primary"]}, 0 0 0 4px ${t.accent}`;
             return (
               <div key={theme} className="dt-box">
-                <p className="ih-tab">Full screen · header and tile marks, {theme}</p>
+                <p className="ih-tab">{say(`editor.theGallery.full.${theme}`)}</p>
                 <div className="dt-gal__card" style={{ background: t["bg-primary"], padding: 8 }}>
                   <div className="dt-gal__head dt-view__head">
                     {VIEWER_HEADER.map((group, k) => (
@@ -470,12 +476,12 @@ function EditorTab() {
                           <span
                             key={b}
                             style={
-                              b.startsWith("Export")
+                              b === "viewer.export3"
                                 ? { background: t.primary, color: t["primary-foreground"] }
                                 : { background: t["bg-elevated"], color: t["text-primary"] }
                             }
                           >
-                            {b}
+                            {b.length === 1 ? b : say(b as Line)}
                           </span>
                         ))}
                       </span>
@@ -501,7 +507,7 @@ function EditorTab() {
                               </b>
                             )}
                           </span>
-                          <figcaption>{label}</figcaption>
+                          <figcaption>{say(label)}</figcaption>
                         </figure>
                       );
                     })}
@@ -513,26 +519,26 @@ function EditorTab() {
         </div>
         <Rules
           rows={[
-            ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
-            ["One row", "Always one row of photos. Under 936 px inside the card the actions go icon-only, named for screen readers and titled; the header splits in two only under 664 px."],
-            ["Groups", "Select and compare, then Export, then Delete behind a rule with the destructive icon color, then full screen at the far right."],
-            ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
-            ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
-            ["Full screen", "Opens on All, medium square previews (small and large, about 3:2, a click away). Each tile is two controls: the photo opens it in the viewer, its check ticks it and leaves the grid where it was. The first tick adds All and Selected (N), Clear selection and Export (N)."],
-            ["Marks", "Current is the inner ring, selected the outer ring with a tick, focus the dashed outline: one channel each, as in the strip. The canvas photo says Open. Becoming current never ticks a photo."],
-            ["Inspect", "Fit shows the whole photo, never upscaled; 100% is one image pixel per CSS pixel, with steps between. Drag or Shift+arrows pan; a swipe flips only at Fit, a pan never does. Hide filmstrip gives the photo the room."],
-            ["Not here", "Batch Exceptions and Compare picks: in those modes the viewer only browses."],
+            [say("editor.theGallery.row.1.name"), say("editor.theGallery.row.1.text")],
+            [say("editor.theGallery.row.2.name"), say("editor.theGallery.row.2.text")],
+            [say("editor.theGallery.row.3.name"), say("editor.theGallery.row.3.text")],
+            [say("editor.theGallery.row.4.name"), say("editor.theGallery.row.4.text")],
+            [say("editor.theGallery.row.5.name"), say("editor.theGallery.row.5.text")],
+            [say("editor.theGallery.row.6.name"), say("editor.theGallery.row.6.text")],
+            [say("editor.theGallery.row.7.name"), say("editor.theGallery.row.7.text")],
+            [say("editor.theGallery.row.8.name"), say("editor.theGallery.row.8.text")],
+            [say("editor.theGallery.row.9.name"), say("editor.theGallery.row.9.text")],
           ]}
         />
       </Section>
 
-      <Section n={++n} kicker="The review panel" title="Equal shares of the panel" intro="The open sections fill the panel in equal shares, and each keeps a floor it can be used at. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers, and a chooser adding a third section. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
+      <Section n={++n} kicker="editor.theReviewPanel.kicker" title={say("editor.theReviewPanel.title")} intro={say("editor.theReviewPanel.intro")}>
         <div className="dt-gal dt-rev">
           {REVIEW_SPECIMENS.map((r) => {
             const t = r.theme === "dark" ? DARK : LIGHT;
             return (
               <div key={r.tab} className="dt-box">
-                <p className="ih-tab">{r.tab}</p>
+                <p className="ih-tab">{say(r.tab)}</p>
                 <div className="dt-rev__card" style={{ background: t["bg-secondary"], borderColor: t.border }}>
                   <div
                     className="dt-rev__add"
@@ -541,12 +547,10 @@ function EditorTab() {
                         ? { background: `color-mix(in srgb, ${t["bg-tertiary"]} 40%, transparent)`, color: t["text-muted"] }
                         : { background: t["bg-tertiary"], color: t["text-secondary"] }
                     }
-                  >
-                    ＋ Add section
-                  </div>
+                  >{say("editor.theReviewPanel.text.1")}</div>
                   {r.sections.map(([name, h, rows]) => (
                     <div key={name} className="dt-rev__section" style={{ height: h / 3, borderColor: t.border }}>
-                      <b style={{ color: t["text-muted"] }}>{name}</b>
+                      <b style={{ color: t["text-muted"] }}>{say(name)}</b>
                       {Array.from({ length: rows }, (_, k) => (
                         <i key={k} style={{ background: t["bg-elevated"] }} />
                       ))}
@@ -554,7 +558,7 @@ function EditorTab() {
                   ))}
                   {r.picker ? (
                     <div className="dt-rev__section" style={{ height: r.picker / 3, borderColor: t.border }}>
-                      <b style={{ color: t["text-muted"] }}>Choose a section</b>
+                      <b style={{ color: t["text-muted"] }}>{say("editor.theReviewPanel.text.2")}</b>
                       <div className="dt-rev__choices">
                         {[true, false, true, false, false].map((open, k) => (
                           <span
@@ -578,13 +582,13 @@ function EditorTab() {
         </div>
         <Rules
           rows={[
-            ["Floors", "Each open section keeps its head and about two readable rows. The selected layer counts as one, with its opacity. The histogram keeps 9rem, and Combine its mode strip, readout and a row."],
-            ["Equal shares", "The open sections fill the panel evenly: one takes all of it, two take halves, three take thirds. A long list scrolls inside its share, and there is no empty band at the bottom."],
-            ["Empty", "An empty or locked section shows its head and one line, and keeps its share."],
-            ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
-            ["Sections", "The panel opens with the sections chosen in Settings, General: History, Reselect and Layers until changed. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
-            ["Chooser", "It takes the room the sections leave and picks its shape from its own box: three labeled tiles over two from 184 px tall, one row of five icons with the focused name under it below that, a labeled list under 232 px wide. Open sections are checked and disabled. Escape or its × cancels it."],
-            ["Buttons", "Add section and the choices are the Tools tiles: the same idle surface, hover halo, press and icon pop. An open section wears the selected tile, its border all the way round, with a check. Never an underline or a bar beneath."],
+            [say("editor.theReviewPanel.row.1.name"), say("editor.theReviewPanel.row.1.text")],
+            [say("editor.theReviewPanel.row.2.name"), say("editor.theReviewPanel.row.2.text")],
+            [say("editor.theReviewPanel.row.3.name"), say("editor.theReviewPanel.row.3.text")],
+            [say("editor.theReviewPanel.row.4.name"), say("editor.theReviewPanel.row.4.text")],
+            [say("editor.theReviewPanel.row.5.name"), say("editor.theReviewPanel.row.5.text")],
+            [say("editor.theReviewPanel.row.6.name"), say("editor.theReviewPanel.row.6.text")],
+            [say("editor.theReviewPanel.row.7.name"), say("editor.theReviewPanel.row.7.text")],
           ]}
         />
       </Section>
@@ -595,25 +599,25 @@ function EditorTab() {
       <EditChapter n={++n} />
       <BatchChapter n={++n} />
 
-      <Section n={++n} kicker="Height" title="Budgeted, not guessed" intro="Only one part of a panel is allowed to scroll, and only one part is allowed to give way.">
+      <Section n={++n} kicker="editor.height.kicker" title={say("editor.height.title")} intro={say("editor.height.intro")}>
         <Rules
           rows={[
-            ["Card", "The floating card is the window less 60 px."],
-            ["Histogram", "A third of the card, and never under 144 px. If pinning it would squeeze the settings, it joins the scroll instead."],
-            ["Settings", "The settings body is the only part that gives way and the only part that scrolls."],
-            ["Never", "Panels get shorter by layout. Never by magic heights, by scaling, or by clipping a control."],
-            ["Measured at", "1440 × 900, 1280 × 800, 1366 × 768, 1280 × 650, 1024 × 600 and the docked layout, in both themes, at 200% zoom and by keyboard."],
+            [say("editor.height.row.1.name"), say("editor.height.row.1.text")],
+            [say("editor.height.row.2.name"), say("editor.height.row.2.text")],
+            [say("editor.height.row.3.name"), say("editor.height.row.3.text")],
+            [say("editor.height.row.4.name"), say("editor.height.row.4.text")],
+            [say("editor.height.row.5.name"), say("editor.height.row.5.text")],
           ]}
         />
       </Section>
 
-      <Section n={++n} kicker="Access" title="Reach everything without a mouse" intro="The bar is WCAG 2.1 AA.">
+      <Section n={++n} kicker="editor.access.kicker" title={say("editor.access.title")} intro={say("editor.access.intro")}>
         <Rules
           rows={[
-            ["Keyboard", "Every control can be reached and used from the keyboard."],
-            ["Focus", "Focus is always visible."],
-            ["Names", "Every control has a name a screen reader can say."],
-            ["Motion", "Reduced motion is respected. No decorative motion to begin with."],
+            [say("editor.access.row.1.name"), say("editor.access.row.1.text")],
+            [say("editor.access.row.2.name"), say("editor.access.row.2.text")],
+            [say("editor.access.row.3.name"), say("editor.access.row.3.text")],
+            [say("editor.access.row.4.name"), say("editor.access.row.4.text")],
           ]}
         />
         <A11yCards />
@@ -621,29 +625,27 @@ function EditorTab() {
 
       <EditorSource n={++n} />
 
-      <Section n={n + 1} kicker="Site and editor" title="Same brand, two jobs" intro="Where the two differ, and why.">
+      <Section n={n + 1} kicker="editor.siteAndEditor.kicker" title={say("editor.siteAndEditor.title")} intro={say("editor.siteAndEditor.intro")}>
         <table className="dt-cmp">
           <thead>
             <tr>
               <td />
-              <th scope="col">The site</th>
-              <th scope="col">The editor</th>
+              <th scope="col">{say("editor.siteAndEditor.text.1")}</th>
+              <th scope="col">{say("editor.siteAndEditor.text.2")}</th>
             </tr>
           </thead>
           <tbody>
             {SITE_VS_EDITOR.map(([what, site, editor]) => (
               <tr key={what}>
-                <th scope="row">{what}</th>
-                <td>{site}</td>
-                <td>{editor}</td>
+                <th scope="row">{say(what)}</th>
+                <td>{site ? say(site) : MONO}</td>
+                <td>{editor ? say(editor, { sans: SANS }) : MONO}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p>
-          <Link to="/design-system#site" className="cta cta--ink-outline">
-            The site’s design theory →
-          </Link>
+          <Link to="/design-system#site" className="cta cta--ink-outline">{say("editor.siteAndEditor.text.3")}</Link>
         </p>
       </Section>
     </>
@@ -660,34 +662,34 @@ const SITE_MONO = family(SITE_TOKENS["font-outlier"]);
 const CUT_RED = "oklch(48% 0.19 18)";
 const NOTE_YELLOW = "oklch(91% 0.12 97)";
 
-const SITE_COLORS: { name: string; value: string; token?: string; use: string }[] = [
-  { name: "Page", value: SITE_BOARD_TOKENS.background, use: "The paper every page sits on" },
-  { name: "Card", value: SITE_BOARD_TOKENS["b-card"], token: "--b-card", use: "Boxes, sheets, prints" },
-  { name: "Ink", value: SITE_BOARD_TOKENS["b-ink"], token: "--b-ink", use: "Type, outlines, tabs, primary buttons" },
-  { name: "Ink 2", value: SITE_BOARD_TOKENS["b-ink-2"], token: "--b-ink-2", use: "Body copy and captions" },
-  { name: "Amber", value: AMBER, use: "Eyebrows, numbers, links. Never an outline" },
-  { name: "Cut red", value: CUT_RED, use: "The dashed “sever here” line only" },
-  { name: "Note yellow", value: NOTE_YELLOW, use: "Sticky notes only" },
-  { name: "Rule", value: SITE_BOARD_TOKENS["b-rule-soft"], token: "--b-rule-soft", use: "Hairlines between rows" },
+const SITE_COLORS: { name: Line; value: string; token?: string; use: Line }[] = [
+  { name: "siteColor.1.name", value: SITE_BOARD_TOKENS.background, use: "siteColor.1.use" },
+  { name: "siteColor.2.name", value: SITE_BOARD_TOKENS["b-card"], token: "--b-card", use: "siteColor.2.use" },
+  { name: "siteColor.3.name", value: SITE_BOARD_TOKENS["b-ink"], token: "--b-ink", use: "siteColor.3.use" },
+  { name: "siteColor.4.name", value: SITE_BOARD_TOKENS["b-ink-2"], token: "--b-ink-2", use: "siteColor.4.use" },
+  { name: "siteColor.5.name", value: AMBER, use: "siteColor.5.use" },
+  { name: "siteColor.6.name", value: CUT_RED, use: "siteColor.6.use" },
+  { name: "siteColor.7.name", value: NOTE_YELLOW, use: "siteColor.7.use" },
+  { name: "siteColor.8.name", value: SITE_BOARD_TOKENS["b-rule-soft"], token: "--b-rule-soft", use: "siteColor.8.use" },
 ];
 
-const SITE_SPACE: { token: string; use: string }[] = [
-  { token: "space-2xl", use: "Above and below every section, with a hairline between sections." },
-  { token: "space-xl", use: "Above the page opening, and between the two columns of a section." },
-  { token: "space-lg", use: "Top padding of a tabbed box, and the row gap between tabbed boxes so tabs never touch." },
-  { token: "space-md", use: "Side and bottom padding of a box. How far the tab sits in from the corner." },
-  { token: "space-sm", use: "Between neighbouring cards, and between a headline and what follows it." },
+const SITE_SPACE: { token: string; use: Line }[] = [
+  { token: "space-2xl", use: "siteSpace.space-2xl" },
+  { token: "space-xl", use: "siteSpace.space-xl" },
+  { token: "space-lg", use: "siteSpace.space-lg" },
+  { token: "space-md", use: "siteSpace.space-md" },
+  { token: "space-sm", use: "siteSpace.space-sm" },
 ];
 
-const IN_USE: { to: string; tab: string; title: string; text: string }[] = [
-  { to: "/", tab: "Home", title: "Prints and a sticky note", text: "The draggable board, and the developing tray." },
-  { to: "/architecture", tab: "Architecture", title: "Sheets and line styles", text: "Solid browser, dashed network, red cut line." },
-  { to: "/pricing", tab: "Pricing", title: "Tabs on tier cards", text: "Where the tab first appeared." },
-  { to: "/in-the-works", tab: "What’s coming", title: "Solid, dashed, dotted", text: "How sure we are, shown by the outline." },
-  { to: "/trail-log", tab: "Trail Log", title: "Sidebar, squares, a note", text: "Pick a quarter, click a day. The latest release is on a sticky note." },
-  { to: "/features", tab: "Features", title: "Numbered rows and search", text: "Mono numbers, plain line first, one note in the opening." },
-  { to: "/openraster", tab: "File formats", title: "The layer viewer", text: "Three pages, one viewer, pulled apart." },
-  { to: "/contact", tab: "Contact", title: "Picker and form", text: "A tabbed box that changes with the topic." },
+const IN_USE: { to: string; tab: Line; title: Line; text: Line }[] = [
+  { to: "/", tab: "inUse.1.tab", title: "inUse.1.title", text: "inUse.1.text" },
+  { to: "/architecture", tab: "inUse.2.tab", title: "inUse.2.title", text: "inUse.2.text" },
+  { to: "/pricing", tab: "inUse.3.tab", title: "inUse.3.title", text: "inUse.3.text" },
+  { to: "/in-the-works", tab: "inUse.4.tab", title: "inUse.4.title", text: "inUse.4.text" },
+  { to: "/trail-log", tab: "inUse.5.tab", title: "inUse.5.title", text: "inUse.5.text" },
+  { to: "/features", tab: "inUse.6.tab", title: "inUse.6.title", text: "inUse.6.text" },
+  { to: "/openraster", tab: "inUse.7.tab", title: "inUse.7.title", text: "inUse.7.text" },
+  { to: "/contact", tab: "inUse.8.tab", title: "inUse.8.title", text: "inUse.8.text" },
 ];
 
 function SiteTab() {
@@ -695,14 +697,14 @@ function SiteTab() {
   return (
     <>
 
-      <Section n={++n} kicker="Principles" title="Five ideas" intro="Everything else on this page follows from these.">
+      <Section n={++n} kicker="site.principles.kicker" title={say("site.principles.title")} intro={say("site.principles.intro")}>
         <div className="dt-boxes">
           {[
-            ["Show the photo first", "A real picture doing the real thing beats a sentence about it. Photos come from the product and its own sample images."],
-            ["The outline tells the truth", "Solid means it is here, on your machine. Dashed means it is somewhere else or not yet, and the tab says which."],
-            ["Name the box on its edge", "A box says what it is with a tab on its top-left edge, not with a heading inside it."],
-            ["Things sit on paper", "Prints, sticky notes and drawing sheets on a warm page. If something can move, it looks loose."],
-            ["One accent, one job", "Amber points at things: a label, a number, a link. It never means where something runs."],
+            [say("site.principles.row.1.name"), say("site.principles.row.1.text")],
+            [say("site.principles.row.2.name"), say("site.principles.row.2.text")],
+            [say("site.principles.row.3.name"), say("site.principles.row.3.text")],
+            [say("site.principles.row.4.name"), say("site.principles.row.4.text")],
+            [say("site.principles.row.5.name"), say("site.principles.row.5.text")],
           ].map(([title, text], k) => (
             <div key={title} className="dt-card">
               <p className="ih-num">{String(k + 1).padStart(2, "0")}</p>
@@ -713,111 +715,103 @@ function SiteTab() {
         </div>
       </Section>
 
-      <Section n={++n} kicker="Opening a page" title="Every page starts the same way" intro="Four parts in the same order and the same sizes, then one showpiece that belongs to that page alone.">
+      <Section n={++n} kicker="site.openingAPage.kicker" title={say("site.openingAPage.title")} intro={say("site.openingAPage.intro")}>
         <div className="dt-specimen">
-          <p className="ih-tab">Specimen</p>
+          <p className="ih-tab">{say("site.openingAPage.text.1")}</p>
           <div className="dt-specimen__text">
-            <p style={eyebrow}>Section · one fact</p>
-            <p className="dt-specimen__h">One plain sentence.</p>
-            <p className="dt-specimen__lede">One paragraph that says what the page is for and what you can do on it.</p>
+            <p style={eyebrow}>{say("site.openingAPage.text.2")}</p>
+            <p className="dt-specimen__h">{say("site.openingAPage.text.3")}</p>
+            <p className="dt-specimen__lede">{say("site.openingAPage.text.4")}</p>
             <p>
-              <span className="cta cta--ink cta--lg">One filled button</span>
+              <span className="cta cta--ink cta--lg">{say("site.openingAPage.text.5")}</span>
             </p>
           </div>
-          <div className="dt-specimen__show">
-            One showpiece:
-            <br />a big number, a print,
-            <br />a sheet or a note
-          </div>
+          <div className="dt-specimen__show">{say("site.openingAPage.text.6")}<br />{say("site.openingAPage.text.7")}<br />{say("site.openingAPage.text.8")}</div>
         </div>
         <Rules
           rows={[
-            ["Eyebrow", `Mono, amber. The section name, a dot, then one fact: “Blog · ${POSTS.length} posts”.`],
-            ["Headline", "One size on every page. A plain sentence with a full stop."],
-            ["Lede", "One paragraph at the large text size, in the second ink. Beside the headline or under it."],
-            ["Button", "At most one filled button, and only if the page has one obvious next step."],
-            ["Showpiece", "One per page: the $0, the 404 box, a sticky note, the prints. The homepage board is the only opening that breaks the pattern."],
+            [say("site.openingAPage.row.1.name"), say("site.openingAPage.row.1.text", { count: POSTS.length })],
+            [say("site.openingAPage.row.2.name"), say("site.openingAPage.row.2.text")],
+            [say("site.openingAPage.row.3.name"), say("site.openingAPage.row.3.text")],
+            [say("site.openingAPage.row.4.name"), say("site.openingAPage.row.4.text")],
+            [say("site.openingAPage.row.5.name"), say("site.openingAPage.row.5.text")],
           ]}
         />
       </Section>
 
       <Section
         n={++n}
-        kicker="Color"
-        title="Paper and ink, one accent"
-        intro="Amber is for emphasis only: it points at a label, a number or a link. It does not mean “server”; the dashed outline and its tab say that. Red is only the cut line. Yellow is only a sticky note."
+        kicker="site.color.kicker"
+        title={say("site.color.title")}
+        intro={say("site.color.intro")}
       >
         <div className="dt-swatches">
           {SITE_COLORS.map((c) => (
             <div key={c.name} className="dt-sw">
               <span style={{ background: c.value }} />
-              <strong>{c.name}</strong>
+              <strong>{say(c.name)}</strong>
               <code>{c.token ? `${c.token} · ${c.value}` : c.value}</code>
-              <em>{c.use}</em>
+              <em>{say(c.use)}</em>
             </div>
           ))}
         </div>
       </Section>
 
-      <Section n={++n} kicker="Type" title="Two typefaces" intro={`${DISPLAY} says things. ${SITE_MONO} labels things. Mono is never used for a sentence.`}>
+      <Section n={++n} kicker="site.type.kicker" title={say("site.type.title")} intro={say("site.type.intro", { display: DISPLAY, mono: SITE_MONO })}>
         <div className="dt-type">
-          <p style={eyebrow}>Eyebrow · {SITE_MONO} 500, uppercase, .08em</p>
-          <p className="dt-type__title">Page title. {DISPLAY} 700, tight.</p>
-          <p className="dt-type__h">Section heading, one size down.</p>
-          <p className="dt-type__body">
-            Body copy is {DISPLAY} at a comfortable size in the second ink, held to about sixty characters a line. Headings state the thing plainly; the
-            sentence under them says what it means for you.
-          </p>
+          <p style={eyebrow}>{say("site.type.eyebrow", { mono: SITE_MONO })}</p>
+          <p className="dt-type__title">{say("site.type.pageTitle", { display: DISPLAY })}</p>
+          <p className="dt-type__h">{say("site.type.text.5")}</p>
+          <p className="dt-type__body">{say("site.type.body", { display: DISPLAY })}</p>
           <p className="dt-type__mono">
-            {POSTS[0].published} · {POSTS.length} posts · mono for versions, dates, counts and file names
-          </p>
+            {say("site.type.mono", { date: locale() === "en-US" ? POSTS[0].published : formatDay(POSTS[0].published), count: POSTS.length })}</p>
         </div>
         <Rules
           rows={[
-            ["Do", "Start a page with a mono eyebrow, then one plain headline with a full stop."],
-            ["Do", "Put numbers in mono and amber: 01, 02, v9.98, 11 of 20."],
-            ["Don’t", `Set a paragraph in mono, or use more than two weights of ${DISPLAY} on one page.`],
+            [say("site.type.row.1.name"), say("site.type.row.1.text")],
+            [say("site.type.row.2.name"), say("site.type.row.2.text")],
+            [say("site.type.row.3.name"), say("site.type.row.3.text", { display: DISPLAY })],
           ]}
         />
       </Section>
 
-      <Section n={++n} kicker="The tab" title="A label on the edge" intro="The signature piece. A small dark tag that sits half on, half off the top-left edge of a box. It always says what kind of box this is.">
+      <Section n={++n} kicker="site.theTab.kicker" title={say("site.theTab.title")} intro={say("site.theTab.intro")}>
         <div className="dt-boxes">
           <div className="dt-card">
-            <p className="ih-tab">Your computer</p>
-            <h3>Ink tab, solid box</h3>
-            <p>The default. Use it for anything that runs in the tab or simply needs a name.</p>
+            <p className="ih-tab">{say("site.theTab.text.1")}</p>
+            <h3>{say("site.theTab.text.2")}</h3>
+            <p>{say("site.theTab.text.3")}</p>
           </div>
           <div className="dt-card dt-card--dashed">
-            <p className="ih-tab">A server, if you opt in</p>
-            <h3>Ink tab, dashed box</h3>
-            <p>Somewhere else or not yet. The tab must say which: a server, or decided but not built.</p>
+            <p className="ih-tab">{say("site.theTab.text.4")}</p>
+            <h3>{say("site.theTab.text.5")}</h3>
+            <p>{say("site.theTab.text.6")}</p>
           </div>
           <div className="dt-card dt-card--dotted">
-            <p className="ih-tab">Thinking about it</p>
-            <h3>Ink tab, dotted box</h3>
-            <p>Not real yet: ideas and maybes.</p>
+            <p className="ih-tab">{say("site.theTab.text.7")}</p>
+            <h3>{say("site.theTab.text.8")}</h3>
+            <p>{say("site.theTab.text.9")}</p>
           </div>
         </div>
         <Rules
           rows={[
-            ["Size", "Mono 700, extra-small, uppercase. 2px by 10px padding, 3px corners."],
-            ["Place", "Top-left, one step in from the corner, centered on the border line."],
-            ["Say", "What kind of box this is, in a few words: where it runs, its status, a version and date, a step on a sheet."],
-            ["Don’t", "Use a tab as a bare number (Q1, 1, 2, 3): that is a mono number inside the box. Don’t repeat the tab as a heading, or put one on a box that clips its edges."],
+            [say("site.theTab.row.1.name"), say("site.theTab.row.1.text")],
+            [say("site.theTab.row.2.name"), say("site.theTab.row.2.text")],
+            [say("site.theTab.row.3.name"), say("site.theTab.row.3.text")],
+            [say("site.theTab.row.4.name"), say("site.theTab.row.4.text")],
           ]}
         />
       </Section>
 
       <SiteScale n={++n} />
 
-      <Section n={++n} kicker="Lines" title="What an outline means" intro="Three outlines and one cut. Colour is never part of the meaning, so the rule still reads in black and white.">
+      <Section n={++n} kicker="site.lines.kicker" title={say("site.lines.title")} intro={say("site.lines.intro")}>
         <div>
           {[
-            ["Solid", "Here and now: runs on your machine, or is finished and real.", "2px solid var(--b-ink)"],
-            ["Dashed", "Somewhere else, or not yet. Always carries a tab that says which: “Server”, “Decided”.", "2px dashed var(--b-ink)"],
-            ["Dotted", "An idea. No promise.", "2px dotted var(--b-ink-2)"],
-            ["Dashed red", "The cut line: sever here and the editor still works.", `2px dashed ${CUT_RED}`],
+            [say("site.lines.row.1.name"), say("site.lines.row.1.text"), "2px solid var(--b-ink)"],
+            [say("site.lines.row.2.name"), say("site.lines.row.2.text"), "2px dashed var(--b-ink)"],
+            [say("site.lines.row.3.name"), say("site.lines.row.3.text"), "2px dotted var(--b-ink-2)"],
+            [say("site.lines.row.4.name"), say("site.lines.row.4.text"), `2px dashed ${CUT_RED}`],
           ].map(([name, text, line]) => (
             <div key={name} className="dt-line">
               <i style={{ borderTop: line }} />
@@ -830,7 +824,7 @@ function SiteTab() {
         </div>
       </Section>
 
-      <Section n={++n} kicker="Spacing" title="One rhythm" intro={`${inWords(SITE_SPACE.length)} gaps do all the work. If a page needs another, the layout is wrong.`}>
+      <Section n={++n} kicker="site.spacing.kicker" title={say("site.spacing.title")} intro={say("site.spacing.intro", { count: inWords(SITE_SPACE.length) })}>
         <div>
           {SITE_SPACE.map((s) => (
             <div key={s.token} className="dt-space" data-token={s.token}>
@@ -838,96 +832,93 @@ function SiteTab() {
                 --{s.token} · {remPx(SITE_TOKENS[s.token])}
               </code>
               <i style={{ width: SITE_TOKENS[s.token] }} />
-              <span>{s.use}</span>
+              <span>{say(s.use)}</span>
             </div>
           ))}
         </div>
         <Rules
           rows={[
-            ["Sections", "One section owns the gap. The section after a page opening has no top padding."],
-            ["Sides", "Everything lines up on the page gutter: logo, headline, boxes, footer."],
-            ["Prose", "Paragraphs stop at about sixty characters a line."],
+            [say("site.spacing.row.1.name"), say("site.spacing.row.1.text")],
+            [say("site.spacing.row.2.name"), say("site.spacing.row.2.text")],
+            [say("site.spacing.row.3.name"), say("site.spacing.row.3.text")],
           ]}
         />
       </Section>
 
       <SiteLayout n={++n} />
 
-      <Section n={++n} kicker="Sheets" title="Drawings on grid paper" intro="When something has parts and a direction, draw it: boxes, wires, and a title block along the bottom.">
+      <Section n={++n} kicker="site.sheets.kicker" title={say("site.sheets.title")} intro={say("site.sheets.intro")}>
         <div className="dt-sheet">
           <div className="dt-flow">
             <div className="dt-node">
-              <p className="ih-tab">Step 1</p>
-              <h3>A box is a part</h3>
-              <p>Tab, short title, one or two lines.</p>
+              <p className="ih-tab">{say("site.sheets.text.1")}</p>
+              <h3>{say("site.sheets.text.2")}</h3>
+              <p>{say("site.sheets.text.3")}</p>
             </div>
             <span className="dt-wire" aria-hidden="true" />
             <div className="dt-node dt-node--d">
-              <p className="ih-tab">Server</p>
-              <h3>Dashed if it’s a server</h3>
-              <p>Same rule as everywhere else.</p>
+              <p className="ih-tab">{say("site.sheets.text.4")}</p>
+              <h3>{say("site.sheets.text.5")}</h3>
+              <p>{say("site.sheets.text.6")}</p>
             </div>
             <span className="dt-wire" aria-hidden="true" />
             <div className="dt-node">
-              <p className="ih-tab">Step 3</p>
-              <h3>Wires read left to right</h3>
-              <p>Three to five boxes. More than that is a list.</p>
+              <p className="ih-tab">{say("site.sheets.text.7")}</p>
+              <h3>{say("site.sheets.text.8")}</h3>
+              <p>{say("site.sheets.text.9")}</p>
             </div>
           </div>
           <div className="dt-tb">
-            <span>
-              Fig.<b>1 of 1</b>
+            <span>{say("site.sheets.text.10")}<b>{say("site.sheets.text.11")}</b>
             </span>
-            <span>
-              Title<b>Specimen sheet</b>
+            <span>{say("site.sheets.text.12")}<b>{say("site.sheets.text.13")}</b>
             </span>
-            <span>
-              Grid<b>24 px</b>
+            <span>{say("site.sheets.text.14")}<b>{say("site.sheets.text.15")}</b>
             </span>
           </div>
         </div>
       </Section>
 
-      <Section n={++n} kicker="Paper things" title="Prints and notes" intro="Photos are prints with a caption strip. Asides are yellow notes. Both tilt a few degrees, and on the homepage they can be dragged.">
+      <Section n={++n} kicker="site.paperThings.kicker" title={say("site.paperThings.title")} intro={say("site.paperThings.intro")}>
         <div className="dt-paper">
           <figure className="dt-print">
-            <img src="/images/naji.webp" alt="Naji, a chestnut horse." width={578} height={778} loading="lazy" />
+            <img src="/images/naji.webp" alt={say("site.paperThings.alt")} width={578} height={778} loading="lazy" />
             <figcaption>
               <span style={eyebrow}>02</span>
-              <strong>Crop it.</strong>
-              <span>Number, verb, one line.</span>
+              <strong>{say("site.paperThings.text.1")}</strong>
+              <span>{say("site.paperThings.text.2")}</span>
             </figcaption>
           </figure>
           <div className="dt-note">
-            <strong>A note is an aside.</strong>
-            <p>One thought, in the page’s own voice. Never a warning or a control.</p>
+            <strong>{say("site.paperThings.text.3")}</strong>
+            <p>{say("site.paperThings.text.4")}</p>
           </div>
           <Rules
             rows={[
-              ["Tilt", "Between 2 and 5 degrees, never all the same way."],
-              ["Count", "A handful per page. They are seasoning."],
-              ["Move", "Only where the page says so, and never on a phone."],
+              [say("site.paperThings.row.1.name"), say("site.paperThings.row.1.text")],
+              [say("site.paperThings.row.2.name"), say("site.paperThings.row.2.text")],
+              [say("site.paperThings.row.3.name"), say("site.paperThings.row.3.text")],
             ]}
           />
         </div>
       </Section>
 
-      <Section n={++n} kicker="Controls" title="Buttons and switches" intro="One filled button per section. Everything else is an outline until it is chosen, then it turns to ink.">
+      <Section n={++n} kicker="site.controls.kicker" title={say("site.controls.title")} intro={say("site.controls.intro")}>
         {/* Specimens of the looks, not controls: nothing here does anything. */}
-        <div className="dt-controls" aria-label="Specimens">
-          <span className="cta cta--ink cta--lg">Primary action</span>
-          <span className="cta cta--ink-outline cta--lg">Secondary</span>
-          <span className="dt-seg dt-on">Chosen</span>
-          <span className="dt-seg">Not chosen</span>
-          <span className="dt-seg">.psd</span>
+        <div className="dt-controls" aria-label={say("site.controls.label")}>
+          <span className="cta cta--ink cta--lg">{say("site.controls.text.1")}</span>
+          <span className="cta cta--ink-outline cta--lg">{say("site.controls.text.2")}</span>
+          <span className="dt-seg dt-on">{say("site.controls.text.3")}</span>
+          <span className="dt-seg">{say("site.controls.text.4")}</span>
+          <span className="dt-seg">{say("site.controls.text.5")}</span>
         </div>
         {/* The tiles under /architecture's and this page's headline: .ih-tile. */}
         <div className="ih-tiles dt-tiles-specimen">
           {[
-            ["Full architecture", "every plane"],
-            ["Logged out", "browser only"],
-            ["Logged in", "+ sync & shares"],
-            ["Paid", "+ AI passes"],
+            [say("site.controls.row.1.name"), say("site.controls.row.1.text")],
+            [say("site.controls.row.2.name"), say("site.controls.row.2.text")],
+            [say("site.controls.row.3.name"), say("site.controls.row.3.text")],
+            [say("site.controls.row.4.name"), say("site.controls.row.4.text")],
           ].map(([name, sub], k) => (
             <div key={name} className={k === 0 ? "ih-tile ih-on" : "ih-tile"}>
               <strong>{name}</strong>
@@ -937,9 +928,9 @@ function SiteTab() {
         </div>
         <Rules
           rows={[
-            ["Choose", "A chosen pill, tile or row fills with ink. Tiles sit two across under a page’s headline, as on Architecture and here. Nothing else on the page uses a solid ink fill except tabs and the footer."],
-            ["Cycle", "A list may advance on its own with a thin amber progress line, and must have Pause. It stops for good once clicked."],
-            ["Motion", "Short fades and lifts only. With reduced motion on, nothing moves by itself."],
+            [say("site.controls.row.5.name"), say("site.controls.row.5.text")],
+            [say("site.controls.row.6.name"), say("site.controls.row.6.text")],
+            [say("site.controls.row.7.name"), say("site.controls.row.7.text")],
           ]}
         />
       </Section>
@@ -948,13 +939,13 @@ function SiteTab() {
 
       <SiteParts n={++n} />
 
-      <Section n={n + 1} kicker="In use" title="Where to see each piece" intro="Every board in this set, and the piece it shows best.">
+      <Section n={n + 1} kicker="site.inUse.kicker" title={say("site.inUse.title")} intro={say("site.inUse.intro")}>
         <div className="dt-boxes">
           {IN_USE.map((p) => (
             <Link key={p.to} to={p.to} className="dt-card dt-card--link">
-              <span className="ih-tab">{p.tab}</span>
-              <strong>{p.title}</strong>
-              <span>{p.text}</span>
+              <span className="ih-tab">{say(p.tab)}</span>
+              <strong>{say(p.title)}</strong>
+              <span>{say(p.text)}</span>
             </Link>
           ))}
         </div>
@@ -984,7 +975,8 @@ export default function DesignSystem() {
   const select = (next: Tab) => {
     // A tab switch keeps the scroll where it is: `keepScroll` tells App's
     // ScrollBehaviour not to jump to the top (editor) or to an anchor (site).
-    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true, state: { keepScroll: true } });
+    // The path is said, because App routes without the language in it.
+    if (next !== tab) navigate({ pathname: pathIn(locale(), "/design-system"), hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true, state: { keepScroll: true } });
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = TABS.findIndex((t) => t.id === tab);
@@ -1004,11 +996,11 @@ export default function DesignSystem() {
   return (
     <>
       <PageOpening
-        eyebrow={o.kicker}
-        title={o.title}
-        lede={o.lede}
+        eyebrow={say(o.kicker)}
+        title={say(o.title)}
+        lede={say(o.lede)}
         tiles={
-          <div role="tablist" aria-label="Design theory for" className="ih-tiles">
+          <div role="tablist" aria-label={say("page.designSystem.label")} className="ih-tiles">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -1025,8 +1017,8 @@ export default function DesignSystem() {
                 onClick={() => select(t.id)}
                 onKeyDown={onKey}
               >
-                <strong>{t.label}</strong>
-                <span>{t.sub}</span>
+                <strong>{say(t.label)}</strong>
+                <span>{say(t.sub)}</span>
               </button>
             ))}
           </div>
@@ -1034,11 +1026,11 @@ export default function DesignSystem() {
         take={
           <TakeAway
             links={[
-              ...(FIGMA_FILE ? [{ label: "Open the Figma file", href: FIGMA_FILE, away: true }] : []),
-              { label: "Download it as a PDF", href: "/design-system.pdf", download: "image-horse-design-system.pdf", type: "application/pdf" },
-              { label: o.doc.label, href: REPO_BLOB + o.doc.path, away: true },
+              ...(FIGMA_FILE ? [{ label: say("take.figma"), href: FIGMA_FILE, away: true }] : []),
+              { label: say("take.pdf"), href: "/design-system.pdf", download: "image-horse-design-system.pdf", type: "application/pdf" },
+              { label: say(o.doc.label), href: REPO_BLOB + o.doc.path, away: true },
             ]}
-            foot={o.foot}
+            foot={o.foot()}
           />
         }
       />

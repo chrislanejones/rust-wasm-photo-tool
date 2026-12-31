@@ -55,6 +55,7 @@ export const wordSourcesFor = (url: string) => {
 };
 
 export { LOCALES } from "../../shared/i18n/locales";
+export { localPost } from "./data/posts";
 export { HTML_LANG, isTranslated, pathIn, readPath, setLocale } from "./i18n/locale";
 export { preloadRoute } from "./routes";
 export { checkWords } from "./i18n/check";
@@ -67,6 +68,7 @@ export { checkWords } from "./i18n/check";
 export {
   ROUTES,
   headTagsFor,
+  localRoute,
   postHeadTagsFor,
   robotsTxt,
   sitemapXml,

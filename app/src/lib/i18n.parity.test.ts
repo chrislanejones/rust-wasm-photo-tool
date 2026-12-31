@@ -75,6 +75,7 @@ const MAY_MATCH_ENGLISH: Readonly<Record<"es" | "fr", readonly string[]>> = {
     "commands.tool.create.ocr",
     "commands.tool.create.emoji",
     "commands.tool.batch.logo",
+    "commands.shortcuts.key.esc",
     "commands.ui.beta",
     "commands.ui.beta.name",
     "commands.ui.swatch.color",

@@ -5,7 +5,7 @@ export default {
   "eyebrow": "Funciones · {count}, de la lista del propio repositorio",
   "heading": "Todo lo que hace el editor, en palabras sencillas.",
   "lede":
-    "Marca una captura, edita una foto, deja los archivos listos para enviar. Las herramientas de edición funcionan en tu propia computadora y son gratis. Busca una función o salta a un grupo. Cada fila empieza con una línea sencilla; ábrela para ver la línea de ingeniería, en inglés.",
+    "Marca una captura, edita una foto, deja los archivos listos para enviar. Las herramientas de edición funcionan en tu propia computadora y son gratis. Busca una función o salta a un grupo. Cada fila empieza con una línea sencilla; ábrela para ver la línea de ingeniería.",
   "note.title": "¿No sabes cómo se llama?",
   "note.body": "Busca por la tarea: desenfocar, recortar, comprimir.",
 
@@ -67,7 +67,7 @@ export default {
   "group.hood.blurb": "La mecánica interna que mantiene todo lo demás rápido y coherente.",
 
   "new": "Recién salido",
-  "new.lede": "Las {count} notas de funciones más recientes, directas del <a>Trail Log</a> y en inglés, para que esta página no se quede atrás.",
+  "new.lede": "Las {count} notas de funciones más recientes, directas del <a>Trail Log</a>, para que esta página no se quede atrás.",
   "months": "ene feb mar abr may jun jul ago sept oct nov dic",
   "close": "Son {count}, y las de edición son todas gratis.",
   "close.log": "Ver lo que salió este mes",

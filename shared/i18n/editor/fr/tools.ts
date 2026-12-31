@@ -110,7 +110,7 @@ export const tools = {
     "Adoucit (Flou), pixelise (Pixelisé) ou caviarde entièrement (Uni) ce que vous survolez en glissant sur le calque actif. <kbd>Ctrl+]</kbd>/<kbd>Ctrl+[</kbd> agrandit/réduit le pinceau.",
   "tools.paint.pen": "Plume",
   "tools.paint.pen.info":
-    "Cliquez pour poser des points, faites glisser pour tirer des poignées de Bézier. L'anneau du premier point montre la jonction : en pointillés tant que le tracé est ouvert, bleu plein quand un clic à cet endroit relierait les extrémités, ou une fois qu'elles le sont. <kbd>Enter</kbd> ferme le tracé et le garde sélectionné, pour changer son trait et son arrière-plan. <kbd>Esc</kbd> le termine ouvert et le désélectionne, <kbd>Backspace</kbd> annule un point.",
+    "Cliquez pour poser des points, faites glisser pour tirer des poignées de Bézier. L'anneau du premier point montre la jonction : en pointillés tant que le tracé est ouvert, bleu plein quand un clic à cet endroit relierait les extrémités, ou une fois qu'elles le sont. <kbd>Entrée</kbd> ferme le tracé et le garde sélectionné, pour changer son trait et son arrière-plan. <kbd>Échap</kbd> le termine ouvert et le désélectionne, <kbd>Retour arrière</kbd> annule un point.",
   "tools.paint.smart": "Pinceau intelligent",
   "tools.paint.smart.on": "Pinceau intelligent : oui",
   "tools.paint.smart.title": "Empêcher le pinceau de déborder sur les contours des objets",
@@ -199,13 +199,13 @@ export const tools = {
   // Shapes, Pins, Arrows & Diagram Shapes.
   "tools.shapes.title": "Formes",
   "tools.shapes.info":
-    "Choisissez une forme et sa couleur de remplissage, puis cliquez et faites glisser sur le canevas pour la dessiner. Une forme est remplie et n'a pas de contour tant que vous ne lui en donnez pas un dans Trait. Elle reste modifiable jusqu'à sa validation : faites glisser les poignées pour la redimensionner, le crochet sous le cadre pour la pivoter (Shift : par pas de 15°), les points à l'intérieur des coins pour les arrondir (Shift : un seul coin) et, pour un cercle, la poignée ovale à gauche du cadre pour l'étirer en ovale.",
+    "Choisissez une forme et sa couleur de remplissage, puis cliquez et faites glisser sur le canevas pour la dessiner. Une forme est remplie et n'a pas de contour tant que vous ne lui en donnez pas un dans Trait. Elle reste modifiable jusqu'à sa validation : faites glisser les poignées pour la redimensionner, le crochet sous le cadre pour la pivoter (Maj : par pas de 15°), les points à l'intérieur des coins pour les arrondir (Maj : un seul coin) et, pour un cercle, la poignée ovale à gauche du cadre pour l'étirer en ovale.",
   "tools.shapes.pins": "Repères numérotés",
   "tools.shapes.pins.info":
     "Cliquez sur le canevas pour poser un repère numéroté automatiquement, en chiffres ou en lettres, dans l'ordre où vous les placez.",
   "tools.shapes.arrows": "Flèches et diagrammes",
   "tools.shapes.arrows.info":
-    "Une flèche à une ou deux pointes, ou l'une des 30 formes de diagramme : symboles d'organigramme, formes de base et flèches pleines. Faites glisser sur le canevas pour la dessiner. Avec Shift, les extrémités d'une flèche s'alignent sur 0/90/180/270° ; une forme se redimensionne, pivote et se remplit comme les autres.",
+    "Une flèche à une ou deux pointes, ou l'une des 30 formes de diagramme : symboles d'organigramme, formes de base et flèches pleines. Faites glisser sur le canevas pour la dessiner. Avec Maj, les extrémités d'une flèche s'alignent sur 0/90/180/270° ; une forme se redimensionne, pivote et se remplit comme les autres.",
   "tools.shapes.shape": "Forme",
   "tools.shapes.rect": "Rectangle",
   "tools.shapes.circle": "Cercle",
@@ -279,7 +279,7 @@ export const tools = {
   // Pins: numbered steps and callouts. The leader joins a callout to its label.
   "tools.pins.steps": "Étapes",
   "tools.pins.steps.info":
-    "Les étapes se renumérotent toutes seules : supprimez un repère et les autres se resserrent ; dans Suivant, tapez un numéro déjà utilisé pour insérer une étape à cet endroit. Seuls les repères du calque actif forment une même suite ; un repère d'un autre calque garde son numéro. Une légende est un repère relié à une étiquette : tapez l'étiquette et appuyez sur Enter. Liaison choisit une ligne simple ou une flèche pour la prochaine légende. Faites glisser le repère ou l'étiquette et la liaison suit ; supprimez le repère et les trois disparaissent. L'étiquette reprend la police, la taille et la couleur de l'outil Texte.",
+    "Les étapes se renumérotent toutes seules : supprimez un repère et les autres se resserrent ; dans Suivant, tapez un numéro déjà utilisé pour insérer une étape à cet endroit. Seuls les repères du calque actif forment une même suite ; un repère d'un autre calque garde son numéro. Une légende est un repère relié à une étiquette : tapez l'étiquette et appuyez sur Entrée. Liaison choisit une ligne simple ou une flèche pour la prochaine légende. Faites glisser le repère ou l'étiquette et la liaison suit ; supprimez le repère et les trois disparaissent. L'étiquette reprend la police, la taille et la couleur de l'outil Texte.",
 
   // What a click drops.
   "tools.pins.drop": "Ajouter",
@@ -303,7 +303,7 @@ export const tools = {
     "La baguette, mais elle s'arrête aux contours des objets au lieu de déborder dans les dégradés doux.",
   "tools.select.lasso": "Lasso magnétique",
   "tools.select.lasso.info":
-    "Cliquez autour d'un objet pour poser des ancres ; le fil suit le bord entre elles. Double-cliquez pour fermer, Esc pour annuler.",
+    "Cliquez autour d'un objet pour poser des ancres ; le fil suit le bord entre elles. Double-cliquez pour fermer, Échap pour annuler.",
   "tools.select.colorRange": "Plage de couleurs",
   "tools.select.colorRange.info":
     "Prend tous les pixels de cette couleur, partout dans l'image, et pas seulement la zone cliquée.",
@@ -317,7 +317,7 @@ export const tools = {
   "tools.select.howDrag": "Appuyez, faites glisser et relâchez sur le canevas.",
   "tools.select.howClick": "Cliquez sur le canevas pour sélectionner.",
   "tools.select.keys":
-    "<kbd>Alt+A</kbd> sélectionne tout, <kbd>Alt+D</kbd> désélectionne, <kbd>Ctrl+J</kbd> copie et <kbd>Ctrl+Shift+J</kbd> coupe la sélection vers un nouveau calque. Combiner (Nouvelle, Ajouter, Soustraire ou Intersection) décide si la prochaine sélection remplace l'actuelle ou s'y ajoute ; vous le trouverez dans le panneau Vérifier (<kbd>Alt+R</kbd>) et dans le menu du clic droit. Quel que soit ce choix, <kbd>Shift</kbd> ajoute et <kbd>Alt</kbd> soustrait le temps d'un geste.",
+    "<kbd>Alt+A</kbd> sélectionne tout, <kbd>Alt+D</kbd> désélectionne, <kbd>Ctrl+J</kbd> copie et <kbd>Ctrl+Maj+J</kbd> coupe la sélection vers un nouveau calque. Combiner (Nouvelle, Ajouter, Soustraire ou Intersection) décide si la prochaine sélection remplace l'actuelle ou s'y ajoute ; vous le trouverez dans le panneau Vérifier (<kbd>Alt+R</kbd>) et dans le menu du clic droit. Quel que soit ce choix, <kbd>Maj</kbd> ajoute et <kbd>Alt</kbd> soustrait le temps d'un geste.",
   "tools.select.nothing": "Rien de sélectionné",
   "tools.select.settings": "Réglages : {mode}",
   "tools.select.tolerance": "Tolérance",
@@ -339,7 +339,7 @@ export const tools = {
   "tools.select.copy.menu": "Copier vers un nouveau calque",
   "tools.select.cut": "Couper",
   "tools.select.cut.title":
-    "Couper la sélection vers un nouveau calque — elle disparaît de celui-ci (Ctrl+Shift+J)",
+    "Couper la sélection vers un nouveau calque — elle disparaît de celui-ci (Ctrl+Maj+J)",
   "tools.select.cut.menu": "Couper vers un nouveau calque",
   "tools.select.delete": "Supprimer",
   "tools.select.delete.title": "Supprimer la sélection — efface les pixels sélectionnés",
@@ -390,7 +390,7 @@ export const tools = {
 
   // Follows one of the three explanations above.
   "tools.perspective.info":
-    "<em>Calque</em> déplace d'un bloc tout le contenu du calque actif : les pixels sont recalculés, le texte et les formes gardent leurs mots et leurs styles. <em>Objet</em> ne déplace qu'un carré, un cercle ou un texte : cliquez dessus sur le canevas. Faites glisser les poignées des coins pour le déformer, ou celle d'un bord pour déplacer tout un côté. <kbd>Esc</kbd> annule et retire le cadre du canevas. Appliquer ajoute une étape <em>Perspective</em> dans Vérifier → Historique, où vous pouvez la resélectionner pour reprendre le cadre.",
+    "<em>Calque</em> déplace d'un bloc tout le contenu du calque actif : les pixels sont recalculés, le texte et les formes gardent leurs mots et leurs styles. <em>Objet</em> ne déplace qu'un carré, un cercle ou un texte : cliquez dessus sur le canevas. Faites glisser les poignées des coins pour le déformer, ou celle d'un bord pour déplacer tout un côté. <kbd>Échap</kbd> annule et retire le cadre du canevas. Appliquer ajoute une étape <em>Perspective</em> dans Vérifier → Historique, où vous pouvez la resélectionner pour reprendre le cadre.",
   "tools.perspective.perspective.gesture": "Faites glisser un coin : son voisin le suit en miroir.",
   "tools.perspective.distort.gesture": "Faites glisser n'importe quel coin où vous voulez.",
   "tools.perspective.skew.gesture": "Faites glisser un bord : les bords opposés restent parallèles.",
@@ -432,12 +432,12 @@ export const tools = {
   "tools.perspective.reset.title": "Redonner au cadre sa forme rectangulaire",
   "tools.perspective.reset.already": "Déjà un rectangle",
   "tools.perspective.cancel": "Annuler",
-  "tools.perspective.cancel.title": "Annuler — retirer le cadre du canevas (Esc)",
+  "tools.perspective.cancel.title": "Annuler — retirer le cadre du canevas (Échap)",
 
   // Layers.
   "tools.layers.title": "Calques",
   "tools.layers.info":
-    "Choisissez un calque : toutes les commandes ci-dessous agissent sur lui. <b>Déplacer</b> fait glisser son contenu sur le canevas. <b>Redimensionner</b> affiche un cadre pour changer sa taille et sa position ; Enter ou un clic à l'extérieur valide (Esc annule). Rien n'est définitif avant la validation. <kbd>Ctrl+M</kbd> active ou désactive Déplacer.",
+    "Choisissez un calque : toutes les commandes ci-dessous agissent sur lui. <b>Déplacer</b> fait glisser son contenu sur le canevas. <b>Redimensionner</b> affiche un cadre pour changer sa taille et sa position ; Entrée ou un clic à l'extérieur valide (Échap annule). Rien n'est définitif avant la validation. <kbd>Ctrl+M</kbd> active ou désactive Déplacer.",
   "tools.layers.layer": "Calque",
   "tools.layers.layer.title": "Calque sur lequel agissent ces commandes",
 
@@ -520,7 +520,7 @@ export const tools = {
   "tools.guides.title": "Repères",
   "tools.guides.locked": "Verrouillés",
   "tools.guides.info":
-    "Ajoutez des repères horizontaux ou verticaux à intervalles réguliers, puis faites-les glisser sur le canevas. Verrouiller les empêche de bouger ; <kbd>Delete</kbd>/<kbd>Backspace</kbd> supprime le repère sélectionné.",
+    "Ajoutez des repères horizontaux ou verticaux à intervalles réguliers, puis faites-les glisser sur le canevas. Verrouiller les empêche de bouger ; <kbd>Suppr</kbd>/<kbd>Retour arrière</kbd> supprime le repère sélectionné.",
   "tools.guides.h": "H",
   "tools.guides.h.title": "Ajouter un repère horizontal",
   "tools.guides.v": "V",
@@ -555,7 +555,7 @@ export const tools = {
   "tools.paste.title": "Image collée",
   "tools.paste.titleSize": "Image collée · {width} × {height}",
   "tools.paste.info":
-    "Faites glisser le cadre pour le déplacer, ses poignées pour le redimensionner, le bouton rond pour le pivoter. Placer l'intègre au calque (Enter) ; Supprimer la retire (Esc).",
+    "Faites glisser le cadre pour le déplacer, ses poignées pour le redimensionner, le bouton rond pour le pivoter. Placer l'intègre au calque (Entrée) ; Supprimer la retire (Échap).",
   "tools.paste.compress": "Redimensionner et compresser",
   "tools.paste.compress.title": "Redimensionner et compresser — ne garder que les pixels utiles",
 
@@ -567,9 +567,9 @@ export const tools = {
   "tools.paste.newImage": "Nouvelle image",
   "tools.paste.newImage.title": "Nouvelle image — l'ajouter plutôt à la galerie comme photo à part",
   "tools.paste.delete": "Supprimer",
-  "tools.paste.delete.title": "Supprimer — retirer l'image collée (Esc)",
+  "tools.paste.delete.title": "Supprimer — retirer l'image collée (Échap)",
   "tools.paste.place": "Placer",
-  "tools.paste.place.title": "Placer — intégrer l'image au calque (Enter)",
+  "tools.paste.place.title": "Placer — intégrer l'image au calque (Entrée)",
 
   // Crop, Transform and Color Picker.
   "tools.crop.title": "Recadrer",
@@ -600,7 +600,7 @@ export const tools = {
     "Pivoter de 90° dans le sens antihoraire (trois quarts de tour horaires, trois étapes d'annulation)",
   "tools.eyedropper.title": "Pipette",
   "tools.eyedropper.info":
-    "Activez la pipette, puis survolez l'image : une loupe suit le curseur. Cliquez pour prélever ; la couleur devient celle du pinceau et du texte. Esc arrête le prélèvement. Couleurs récentes permet de reprendre une couleur ; ✕ en oublie une.",
+    "Activez la pipette, puis survolez l'image : une loupe suit le curseur. Cliquez pour prélever ; la couleur devient celle du pinceau et du texte. Échap arrête le prélèvement. Couleurs récentes permet de reprendre une couleur ; ✕ en oublie une.",
   "tools.eyedropper.start": "Activer la pipette",
   "tools.eyedropper.stop": "Arrêter la pipette",
   "tools.eyedropper.picking": "Cliquez sur l'image",

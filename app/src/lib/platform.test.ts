@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { editorES } from "../../../shared/i18n/editor/es";
+import { editorFR } from "../../../shared/i18n/editor/fr";
+import { showLanguage, t } from "./i18n";
 import { detectMac, shortcutKeys, shortcutLabel } from "./platform";
 
 // The labels the app actually prints, and what each reads as on a Mac.
@@ -92,5 +95,52 @@ describe("detectMac", () => {
 
   it("is false with no navigator at all (SSR)", () => {
     expect(detectMac(undefined)).toBe(false);
+  });
+});
+
+// French and Spanish keyboards print their own names on some keys. A label is
+// written once, the English way; the key it stands for never changes.
+describe("key names in the app's language", () => {
+  afterEach(() => showLanguage("en-US"));
+
+  const PRINTED = [
+    // [as written, French, Spanish, French on a Mac]
+    ["Ctrl+Shift+Z", "Ctrl+Maj+Z", "Ctrl+Mayús+Z", "⇧⌘Z"],
+    ["Alt+Delete", "Alt+Suppr", "Alt+Supr", "⌥Suppr"],
+    ["Enter/Esc", "Entrée/Échap", "Intro/Esc", "Entrée/Échap"],
+    ["Alt + Scroll", "Alt + Molette", "Alt + Rueda", "⌥Molette"],
+    ["Shift", "Maj", "Mayús", "⇧"],
+    ["Ctrl+M", "Ctrl+M", "Ctrl+M", "⌘M"],
+    ["Alt+,", "Alt+,", "Alt+,", "⌥,"],
+  ] as const;
+
+  it.each(PRINTED)("%s is %s in French and %s in Spanish", async (label, french, spanish, frenchMac) => {
+    await showLanguage("fr");
+    expect(shortcutLabel(label, false)).toBe(french);
+    expect(shortcutLabel(label, true)).toBe(frenchMac);
+    await showLanguage("es");
+    expect(shortcutLabel(label, false)).toBe(spanish);
+  });
+
+  it("the shortcuts window's keycaps too", async () => {
+    await showLanguage("fr");
+    expect(shortcutKeys(["Ctrl", "Shift", "Alt", "↑"], false)).toEqual(["Ctrl", "Maj", "Alt", "↑"]);
+    expect(shortcutKeys(["Alt", "Delete"], false)).toEqual(["Alt", "Suppr"]);
+    expect(shortcutKeys(["Ctrl", "Shift", "J"], true)).toEqual(["⇧", "⌘", "J"]);
+  });
+
+  it("the select tool's tooltip says Maj + clic, and a sentence's chord still turns into a Mac's", async () => {
+    await showLanguage("fr");
+    expect(t("canvas.reselect.pick.title")).toContain("Maj + clic");
+    expect(shortcutLabel(t("tools.select.cut.title"), false)).toContain("(Ctrl+Maj+J)");
+    expect(shortcutLabel(t("tools.select.cut.title"), true)).toContain("(⇧⌘J)");
+  });
+
+  it.each([
+    ["French", editorFR, /\b(Shift|Enter|Delete|Backspace|Esc|Escape)\b/],
+    ["Spanish", editorES, /\b(Shift|Enter|Delete|Backspace|Escape)\b/],
+  ] as const)("no %s line calls a key by its English name", (_, dictionary, english) => {
+    const left = Object.entries(dictionary).filter(([, line]) => english.test(JSON.stringify(line)));
+    expect(left.map(([key]) => key)).toEqual([]);
   });
 });

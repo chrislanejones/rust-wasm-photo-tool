@@ -9,6 +9,7 @@
 //   dist/pricing/index.html
 //   dist/trail-log/index.html
 //   dist/es/…, dist/fr/…, dist/en-gb/…   the translated pages and posts (src/i18n)
+//   dist/og/es/<page>.png, …   and the picture each shows when it is shared
 //   dist/404.html              ← the catch-all route, for a real 404 status
 //   dist/sitemap.xml
 //   dist/robots.txt
@@ -45,6 +46,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync } from "nod
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
+import { shareCard } from "./og-cards.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const marketing = resolve(here, "..");
@@ -57,6 +59,8 @@ const {
   POSTS,
   postPath,
   headTagsFor,
+  localPost,
+  localRoute,
   postHeadTagsFor,
   robotsTxt,
   sitemapXml,
@@ -258,6 +262,12 @@ if (problems.length) {
 
 // ── write ─────────────────────────────────────────────────────────────────
 const lastmod = {};
+const drawCard = (ogImage, title, kicker) => {
+  const card = join(dist, ogImage);
+  mkdirSync(dirname(card), { recursive: true });
+  writeFileSync(card, shareCard({ title, kicker }));
+};
+const BLOG = ROUTES.find((r) => r.to === "/blog");
 
 for (const route of ROUTES) {
   lastmod[route.to] = lastCommitDate(route.sources);
@@ -266,6 +276,10 @@ for (const route of ROUTES) {
     await preloadRoute(to);
     setLocale(locale);
     await emit(to, headTagsFor(route), lastmod[route.to]);
+    if (locale !== "en-US") {
+      const { title, label, ogImage } = localRoute(route);
+      drawCard(ogImage, title, label);
+    }
   }
 }
 setLocale("en-US");
@@ -283,6 +297,10 @@ for (const post of POSTS) {
     await preloadRoute(to);
     setLocale(locale);
     await emit(to, postHeadTagsFor(post), lastmod[path]);
+    if (locale !== "en-US") {
+      const { headline, ogImage } = localPost(post);
+      drawCard(ogImage, headline, localRoute(BLOG).label);
+    }
   }
 }
 setLocale("en-US");

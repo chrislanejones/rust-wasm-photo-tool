@@ -100,7 +100,7 @@ export const gallery = {
   // Select ▾: tick photos by a rule. Edited and Unedited are photos; Invert is a command.
   "gallery.selectBy": "Sélectionner",
   "gallery.selectBy.name": "Sélectionner par critère",
-  "gallery.selectBy.tooltip": "Cocher des photos selon un critère — Shift les ajoute aux photos cochées",
+  "gallery.selectBy.tooltip": "Cocher des photos selon un critère — Maj les ajoute aux photos cochées",
   "gallery.selectBy.portrait": "Portrait",
   "gallery.selectBy.landscape": "Paysage",
   "gallery.selectBy.square": "Carré",
@@ -204,14 +204,14 @@ export const gallery = {
   // A badge on the photo that is on the canvas now: "Open" is a state, not a command.
   "gallery.grid.open": "Ouverte",
   "gallery.grid.select": "Sélectionner {name}",
-  "gallery.grid.tick.tooltip": "Cocher pour sélectionner (Shift : ajouter une plage)",
-  "gallery.grid.untick.tooltip": "Décocher (Shift : ajouter une plage)",
+  "gallery.grid.tick.tooltip": "Cocher pour sélectionner (Maj : ajouter une plage)",
+  "gallery.grid.untick.tooltip": "Décocher (Maj : ajouter une plage)",
 
   // The full-screen gallery: one photo.
   "gallery.single.back.all": "Toutes les photos",
-  "gallery.single.back.all.tooltip": "Revenir à toutes les photos (Esc)",
+  "gallery.single.back.all.tooltip": "Revenir à toutes les photos (Échap)",
   "gallery.single.back.selected": "Photos sélectionnées",
-  "gallery.single.back.selected.tooltip": "Revenir aux photos sélectionnées (Esc)",
+  "gallery.single.back.selected.tooltip": "Revenir aux photos sélectionnées (Échap)",
   "gallery.single.stored": "Image stockée",
   "gallery.single.stored.tooltip":
     "Le fichier stocké. Les modifications faites sur le canevas n'apparaissent pas ici : cliquez sur Ouvrir dans l'éditeur pour les voir.",
@@ -224,7 +224,7 @@ export const gallery = {
   "gallery.single.previous.tooltip": "Précédente (←)",
   "gallery.single.next.tooltip": "Suivante (→)",
   "gallery.single.pan":
-    "{name} à {percent} % : faites glisser, ou Shift et une touche fléchée, pour vous déplacer",
+    "{name} à {percent} % : faites glisser, ou Maj et une touche fléchée, pour vous déplacer",
   "gallery.single.filmstrip": "Photos",
   "gallery.single.filmstrip.hide": "Masquer la pellicule",
   "gallery.single.filmstrip.hide.tooltip": "Masquer la pellicule : plus de place pour la photo",

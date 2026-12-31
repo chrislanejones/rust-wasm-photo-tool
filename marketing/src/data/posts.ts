@@ -16,7 +16,7 @@
  */
 
 import { defineCopy, formatDate, words } from "../i18n/words";
-import { isTranslated, locale } from "../i18n/locale";
+import { isTranslated, localCard, locale } from "../i18n/locale";
 import { isTranslatedPost, type TranslatedPost } from "../posts/translated";
 
 type PostTag = "engineering" | "rust" | "performance" | "privacy" | "design";
@@ -355,6 +355,7 @@ export function localPost(post: Post): Post {
     title: t(`${slug}.title`),
     deck: t(`${slug}.deck`),
     description: t(`${slug}.description`),
+    ogImage: localCard(postPath(post)),
     sections: post.sections.map((s) => ({ id: s.id, title: t(`${slug}#${s.id}`) })),
   };
 }

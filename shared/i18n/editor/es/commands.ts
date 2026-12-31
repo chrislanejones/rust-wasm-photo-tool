@@ -60,7 +60,7 @@ export const commands = {
   "commands.tool.create.pins.body": "Pon marcadores con números o letras para señalar algo",
   "commands.tool.create.selectObjects": "Seleccionar objetos",
   "commands.tool.create.selectObjects.body":
-    "Elige varias anotaciones con clic, Shift+clic o un recuadro, y muévelas, alinéalas o elimínalas juntas",
+    "Elige varias anotaciones con clic, Mayús + clic o un recuadro, y muévelas, alinéalas o elimínalas juntas",
   "commands.tool.create.arrow": "Flechas y diagramas",
   "commands.tool.create.arrow.body": "Flechas y 30 formas para diagramas: de flujo, básicas y flechas de bloque",
   "commands.tool.create.emoji": "Emoji",
@@ -249,10 +249,15 @@ export const commands = {
   "commands.shortcuts.dev": "Herramientas de desarrollo",
   "commands.shortcuts.dev.toggleDiagnosticsWindow": "Mostrar u ocultar la ventana de diagnóstico",
   "commands.shortcuts.dev.celebration": "Celebrar las novedades",
-  // Keycaps that are words. Ctrl, Alt, Shift, PgUp and Delete stay as printed on the key.
+  // Keycaps, as a keyboard in this language prints them. Ctrl, Alt and PgUp stay as they are.
   "commands.shortcuts.key.space": "Espacio",
   "commands.shortcuts.key.click": "Clic",
   "commands.shortcuts.key.scroll": "Rueda",
+  "commands.shortcuts.key.shift": "Mayús",
+  "commands.shortcuts.key.enter": "Intro",
+  "commands.shortcuts.key.esc": "Esc",
+  "commands.shortcuts.key.delete": "Supr",
+  "commands.shortcuts.key.backspace": "Retroceso",
   "commands.shortcuts.toggle": "Presiona <keys>{keys}</keys> para abrir o cerrar esta ventana",
 
   // The Voice button. What a person says to it is in voiceWords.ts.
@@ -334,8 +339,8 @@ export const commands = {
   "commands.ui.row.selected": ", selección actual",
   "commands.ui.row.forward": "Traer hacia adelante",
   "commands.ui.row.backward": "Enviar hacia atrás",
-  "commands.ui.row.toFront": "{move} (Shift: al frente)",
-  "commands.ui.row.toBack": "{move} (Shift: al fondo)",
+  "commands.ui.row.toFront": "{move} (Mayús: al frente)",
+  "commands.ui.row.toBack": "{move} (Mayús: al fondo)",
   "commands.ui.row.duplicate": "Duplicar",
   "commands.ui.row.delete": "Eliminar",
   // Storage on the server

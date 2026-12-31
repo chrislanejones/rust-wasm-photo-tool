@@ -5,7 +5,7 @@ export default {
   "eyebrow": "Fonctions · {count}, d’après la liste du dépôt",
   "heading": "Tout ce que fait l’éditeur, en mots simples.",
   "lede":
-    "Annotez une capture d’écran, retouchez une photo, préparez des fichiers à envoyer. Les outils de retouche tournent sur votre propre machine et sont gratuits. Cherchez une fonction ou allez droit à un groupe. Chaque ligne commence par une explication simple ; ouvrez-la pour lire le détail technique, en anglais.",
+    "Annotez une capture d’écran, retouchez une photo, préparez des fichiers à envoyer. Les outils de retouche tournent sur votre propre machine et sont gratuits. Cherchez une fonction ou allez droit à un groupe. Chaque ligne commence par une explication simple ; ouvrez-la pour lire le détail technique.",
   "note.title": "Vous ne savez pas comment ça s’appelle ?",
   "note.body": "Cherchez par tâche : flouter, recadrer, compresser.",
 
@@ -67,7 +67,7 @@ export default {
   "group.hood.blurb": "La mécanique qui garde le reste rapide et cohérent.",
 
   "new": "Tout juste sorti",
-  "new.lede": "Les {count} dernières notes de fonctions, tirées directement du <a>Trail Log</a> et en anglais, pour que cette page ne prenne pas de retard.",
+  "new.lede": "Les {count} dernières notes de fonctions, tirées directement du <a>Trail Log</a>, pour que cette page ne prenne pas de retard.",
   "months": "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.",
   "close": "Il y en a {count}, et celles de retouche sont toutes gratuites.",
   "close.log": "Voir les sorties du mois",

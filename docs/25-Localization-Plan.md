@@ -164,9 +164,9 @@ card, share-page dates, and errors from the server.
   `es/`, `fr/`, `en-GB/` sit beside it. A page downloads its own words, in its
   own language only.
 - 18 pages in four languages first; the 13 tool pages, Architecture and the
-  Trail Log followed, so 33 of 34 now. The Design System is English only and
-  keeps its plain address; a link to it from a Spanish or French page carries a
-  small "EN".
+  Trail Log followed, and the Design System was the 34th and last. What is
+  English only (a post not translated yet) keeps its plain address, and a link to it from a
+  Spanish or French page carries a small "EN".
 - A tool page's label, summary and opening paragraph are the menu's (`site.ts`);
   the rest is `toolPages.ts`. `data/toolPages.ts` holds only its shape.
 - One document speaks one language. Changing it is a page load, so nothing on
@@ -178,10 +178,16 @@ card, share-page dates, and errors from the server.
 - **A release never waits for a translation.** The feature cards and the
   What's coming entries change with releases, so a new one shows in English,
   marked `lang="en"`, until its lines are added to `es/` and `fr/`
-  (`featureCards.ts`, `comingItems.ts`). Rewording an English entry leaves its
+  (`featureCards.ts`, `comingItems.ts`, and `featureNotes.ts` for the
+  engineering lines and "Just shipped"). Rewording an English entry leaves its
   translations behind silently: update or delete them.
 - `404.html` stays one English file, as finding F expected. A bad address under
   `/es/` is drawn again in Spanish in the browser, still with status 404.
+  Without scripts it stays English; what that needs is under "The 404 without
+  scripts" below.
+- The picture shown when a page is shared is in the page's language. The English
+  ones are committed (`gen-og-images.mjs`); the build draws the rest, the posts'
+  too, from the translated titles (`scripts/og-cards.mjs`).
 - The editor opened from a translated page gets `?lang=`. "Match browser" reads
   it for that tab, then `ih_lang`, then the browser (`app/src/lib/languageHint.ts`).
   A language picked in Settings always wins, and tells the website.
@@ -190,9 +196,8 @@ card, share-page dates, and errors from the server.
 - Spanish and French legal pages are summaries that link to the English, which
   is the version that applies.
 
-Stays English: release notes (the Trail Log's entries, "Just shipped", the
-feature list's engineering lines), the Design System, screenshots,
-and the pictures shown when a page is shared.
+Stays English: the Trail Log's entries, screenshots, and the Design System's PDF.
+The posts' recordings are the US English ones.
 No native speaker has read the Spanish or the French.
 
 **Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
@@ -211,6 +216,30 @@ edited too.
 To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
 (`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and
 its title and description to `es/seo.ts` and `fr/seo.ts`.
+
+### The 404 without scripts: needs a hosting change, not built
+
+A crawler, or a reader with scripts off, gets the English 404 at a bad address
+under `/es`, `/fr` or `/en-gb`. Vercel serves only the root `404.html`, so a
+translated one needs a rule in `marketing/vercel.json`, after the real files:
+
+```json
+"rewrites": [
+  { "source": "/es/:path*", "destination": "/es/404", "statusCode": 404 },
+  { "source": "/fr/:path*", "destination": "/fr/404", "statusCode": 404 },
+  { "source": "/en-gb/:path*", "destination": "/en-gb/404", "statusCode": 404 }
+]
+```
+
+- **The risk is a soft 404.** Without `statusCode` those pages answer 200, which
+  is the bug the site removed its catch-all rewrite to fix. `statusCode` on a
+  rewrite is in the types of `@vercel/routing-utils` (6.6.6) but not in the
+  rewrite documentation, so prove it on a preview deployment first:
+  `curl -I <preview>/es/nada` has to say 404.
+- The prerender would write `es/404`, `fr/404` and `en-gb/404` with `noindex`,
+  and the local preview server (`vite.config.ts`) would need the same rule.
+- If a preview answers 200, leave it: one English 404 with the right status is
+  better than a translated one search engines index.
 
 ## Checked against the code (master `7e42378b`)
 

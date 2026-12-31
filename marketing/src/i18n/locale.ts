@@ -21,9 +21,9 @@ export const HTML_LANG: Record<Locale, string> = { "en-US": "en", "en-GB": "en-G
 /** Open Graph's form. It has no plain Spanish or French. */
 export const OG_LOCALE: Record<Locale, string> = { "en-US": "en_US", "en-GB": "en_GB", es: "es_ES", fr: "fr_FR" };
 
-/** The pages that exist in every language, besides the posts. The rest are
- *  English only and live at their plain address: the Design System, and a post
- *  nobody has translated yet (posts/translated.ts). */
+/** The pages that exist in every language, besides the posts. What is left is
+ *  English only and lives at its plain address: a post nobody has translated
+ *  yet (posts/translated.ts). */
 const TRANSLATED = [
   "/",
   "/features",
@@ -44,6 +44,7 @@ const TRANSLATED = [
   "/privacy-policy",
   "/terms-of-service",
   "/architecture",
+  "/design-system",
   "/trail-log",
   "/photo-editor",
   "/image-compressor",
@@ -69,6 +70,10 @@ export const slugIn = (path: string) => /^\/blog\/([^/]+)$/.exec(path)?.[1] ?? "
 
 /** Whether a page, or a post, exists in every language. */
 export const isTranslated = (path: string): boolean => isTranslatedPage(path) || isTranslatedPost(slugIn(path));
+
+/** Where a translated page's or post's share card goes, in the page's language.
+ *  The prerender draws it there. */
+export const localCard = (path: string) => `/og${PREFIX[locale()]}/${path === "/" ? "default" : path.slice(1)}.png`;
 
 /** A path that matches no route, for the 404 page. */
 export const NO_PAGE = "/__not_found__";

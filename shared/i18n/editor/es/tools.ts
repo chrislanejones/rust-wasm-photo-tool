@@ -109,7 +109,7 @@ export const tools = {
     "Suaviza (Desenfocar), pixela (Pixelar) o censura por completo (Sólido) lo que recorras en la capa activa. <kbd>Ctrl+]</kbd>/<kbd>Ctrl+[</kbd> agranda o reduce el pincel.",
   "tools.paint.pen": "Pluma",
   "tools.paint.pen.info":
-    "Haz clic para colocar puntos y arrastra para sacar controles Bézier. El anillo del primer punto muestra la unión: punteado mientras el trazado está abierto, azul continuo cuando un clic ahí uniría los extremos o cuando ya están unidos. <kbd>Enter</kbd> cierra el trazado y lo deja seleccionado, para que cambies su estilo con Trazo y Fondo. <kbd>Esc</kbd> lo termina abierto y quita la selección; <kbd>Backspace</kbd> deshace un punto.",
+    "Haz clic para colocar puntos y arrastra para sacar controles Bézier. El anillo del primer punto muestra la unión: punteado mientras el trazado está abierto, azul continuo cuando un clic ahí uniría los extremos o cuando ya están unidos. <kbd>Intro</kbd> cierra el trazado y lo deja seleccionado, para que cambies su estilo con Trazo y Fondo. <kbd>Esc</kbd> lo termina abierto y quita la selección; <kbd>Retroceso</kbd> deshace un punto.",
   "tools.paint.smart": "Pincel inteligente",
   "tools.paint.smart.on": "Pincel inteligente: Sí",
   "tools.paint.smart.title": "Evita que el pincel se salga de los bordes de los objetos",
@@ -198,13 +198,13 @@ export const tools = {
   // Shapes, Pins, Arrows & Diagram Shapes.
   "tools.shapes.title": "Formas",
   "tools.shapes.info":
-    "Elige una forma y su color de relleno, y arrastra en el lienzo para dibujarla. La forma tiene relleno y no tiene contorno hasta que le des uno en Trazo. La puedes editar hasta que la confirmes: arrastra los controles para cambiar su tamaño, el gancho de abajo para girarla (Shift la ajusta a 15°), los puntos dentro de las esquinas para redondearlas (Shift redondea solo una) y, en un círculo, el control ovalado de la izquierda para estirarlo en un óvalo.",
+    "Elige una forma y su color de relleno, y arrastra en el lienzo para dibujarla. La forma tiene relleno y no tiene contorno hasta que le des uno en Trazo. La puedes editar hasta que la confirmes: arrastra los controles para cambiar su tamaño, el gancho de abajo para girarla (Mayús la ajusta a 15°), los puntos dentro de las esquinas para redondearlas (Mayús redondea solo una) y, en un círculo, el control ovalado de la izquierda para estirarlo en un óvalo.",
   "tools.shapes.pins": "Marcadores",
   "tools.shapes.pins.info":
     "Haz clic en el lienzo para colocar marcadores en secuencia, con números o letras, en el orden en que los pones.",
   "tools.shapes.arrows": "Flechas y diagramas",
   "tools.shapes.arrows.info":
-    "Una flecha de una o dos puntas, o una de 30 formas para diagramas: símbolos de flujo, formas básicas y flechas de bloque. Arrastra en el lienzo para dibujarla. Con Shift, los extremos de una flecha se ajustan a 0/90/180/270°; una forma cambia de tamaño, gira y se rellena como cualquier otra.",
+    "Una flecha de una o dos puntas, o una de 30 formas para diagramas: símbolos de flujo, formas básicas y flechas de bloque. Arrastra en el lienzo para dibujarla. Con Mayús, los extremos de una flecha se ajustan a 0/90/180/270°; una forma cambia de tamaño, gira y se rellena como cualquier otra.",
   "tools.shapes.shape": "Forma",
   "tools.shapes.rect": "Rectángulo",
   "tools.shapes.circle": "Círculo",
@@ -278,7 +278,7 @@ export const tools = {
   // Pins: numbered steps and callouts. The leader joins a callout to its label.
   "tools.pins.steps": "Pasos",
   "tools.pins.steps.info":
-    "Los pasos se renumeran solos: si eliminas un marcador, los demás se recorren; si en Siguiente pones un número ya usado, se inserta un paso ahí. Solo los marcadores de la capa activa forman una secuencia; los de otra capa conservan su número. Una llamada es un marcador unido a una etiqueta por un conector: escribe la etiqueta y presiona Enter. En Conector eliges una línea simple o una flecha para la próxima llamada. Arrastra el marcador o la etiqueta y el conector los sigue; elimina el marcador y se van los tres. La etiqueta usa la fuente, el tamaño y el color de la herramienta Texto.",
+    "Los pasos se renumeran solos: si eliminas un marcador, los demás se recorren; si en Siguiente pones un número ya usado, se inserta un paso ahí. Solo los marcadores de la capa activa forman una secuencia; los de otra capa conservan su número. Una llamada es un marcador unido a una etiqueta por un conector: escribe la etiqueta y presiona Intro. En Conector eliges una línea simple o una flecha para la próxima llamada. Arrastra el marcador o la etiqueta y el conector los sigue; elimina el marcador y se van los tres. La etiqueta usa la fuente, el tamaño y el color de la herramienta Texto.",
 
   // What a click drops.
   "tools.pins.drop": "Colocar",
@@ -315,7 +315,7 @@ export const tools = {
   "tools.select.howDrag": "Presiona, arrastra y suelta en el lienzo.",
   "tools.select.howClick": "Haz clic en el lienzo para seleccionar.",
   "tools.select.keys":
-    "<kbd>Alt+A</kbd> selecciona todo, <kbd>Alt+D</kbd> quita la selección, <kbd>Ctrl+J</kbd> copia la selección a una capa nueva y <kbd>Ctrl+Shift+J</kbd> la corta. En Combinar (Nueva, Agregar, Restar o Intersecar), en el panel Revisar (<kbd>Alt+R</kbd>) y en el menú del clic derecho, eliges si esto reemplaza la selección o se suma a ella; <kbd>Shift</kbd> agrega y <kbd>Alt</kbd> resta por una sola vez, sin importar lo que esté elegido.",
+    "<kbd>Alt+A</kbd> selecciona todo, <kbd>Alt+D</kbd> quita la selección, <kbd>Ctrl+J</kbd> copia la selección a una capa nueva y <kbd>Ctrl+Mayús+J</kbd> la corta. En Combinar (Nueva, Agregar, Restar o Intersecar), en el panel Revisar (<kbd>Alt+R</kbd>) y en el menú del clic derecho, eliges si esto reemplaza la selección o se suma a ella; <kbd>Mayús</kbd> agrega y <kbd>Alt</kbd> resta por una sola vez, sin importar lo que esté elegido.",
   "tools.select.nothing": "Nada seleccionado",
   "tools.select.settings": "Ajustes: {mode}",
   "tools.select.tolerance": "Tolerancia",
@@ -336,7 +336,7 @@ export const tools = {
   "tools.select.copy.title": "Copiar la selección a una capa nueva (Ctrl+J)",
   "tools.select.copy.menu": "Copiar a capa nueva",
   "tools.select.cut": "Cortar",
-  "tools.select.cut.title": "Cortar la selección a una capa nueva: la quita de esta (Ctrl+Shift+J)",
+  "tools.select.cut.title": "Cortar la selección a una capa nueva: la quita de esta (Ctrl+Mayús+J)",
   "tools.select.cut.menu": "Cortar a capa nueva",
   "tools.select.delete": "Eliminar",
   "tools.select.delete.title": "Eliminar la selección: borra los píxeles seleccionados",
@@ -432,7 +432,7 @@ export const tools = {
   // Layers.
   "tools.layers.title": "Capas",
   "tools.layers.info":
-    "Elige una capa; todos los controles de abajo actúan sobre ella. <b>Mover</b> arrastra su contenido en el lienzo. <b>Cambiar tamaño</b> abre un recuadro para escalarlo o moverlo; presiona Enter o haz clic fuera para confirmarlo (Esc cancela). Ninguno de los dos es definitivo hasta que lo confirmas. <kbd>Ctrl+M</kbd> activa o desactiva Mover.",
+    "Elige una capa; todos los controles de abajo actúan sobre ella. <b>Mover</b> arrastra su contenido en el lienzo. <b>Cambiar tamaño</b> abre un recuadro para escalarlo o moverlo; presiona Intro o haz clic fuera para confirmarlo (Esc cancela). Ninguno de los dos es definitivo hasta que lo confirmas. <kbd>Ctrl+M</kbd> activa o desactiva Mover.",
   "tools.layers.layer": "Capa",
   "tools.layers.layer.title": "Capa sobre la que actúan estos controles",
 
@@ -514,7 +514,7 @@ export const tools = {
   "tools.guides.title": "Guías",
   "tools.guides.locked": "Bloqueadas",
   "tools.guides.info":
-    "Agrega guías horizontales o verticales a distancias iguales y arrástralas en el lienzo para moverlas. Bloquear impide moverlas; <kbd>Delete</kbd>/<kbd>Backspace</kbd> quita la guía seleccionada.",
+    "Agrega guías horizontales o verticales a distancias iguales y arrástralas en el lienzo para moverlas. Bloquear impide moverlas; <kbd>Supr</kbd>/<kbd>Retroceso</kbd> quita la guía seleccionada.",
   "tools.guides.h": "H",
   "tools.guides.h.title": "Agregar guía horizontal",
   "tools.guides.v": "V",
@@ -549,7 +549,7 @@ export const tools = {
   "tools.paste.title": "Imagen pegada",
   "tools.paste.titleSize": "Imagen pegada · {width} × {height}",
   "tools.paste.info":
-    "Arrastra el recuadro para moverlo, sus controles para cambiar el tamaño y la perilla para girarlo. Colocar fija la imagen en la capa (Enter); Eliminar la quita (Esc).",
+    "Arrastra el recuadro para moverlo, sus controles para cambiar el tamaño y la perilla para girarlo. Colocar fija la imagen en la capa (Intro); Eliminar la quita (Esc).",
   "tools.paste.compress": "Tamaño y compresión",
   "tools.paste.compress.title": "Tamaño y compresión: conserva solo los píxeles que necesitas",
 
@@ -563,7 +563,7 @@ export const tools = {
   "tools.paste.delete": "Eliminar",
   "tools.paste.delete.title": "Eliminar: quita la imagen pegada (Esc)",
   "tools.paste.place": "Colocar",
-  "tools.paste.place.title": "Colocar: fija la imagen en la capa (Enter)",
+  "tools.paste.place.title": "Colocar: fija la imagen en la capa (Intro)",
 
   // Crop, Transform and Color Picker.
   "tools.crop.title": "Recortar",

@@ -99,7 +99,7 @@ export const canvas = {
   // Review › Reselect. `{object}` is a name such as "Square #1".
   "canvas.reselect.pick": "Seleccionar objetos",
   "canvas.reselect.pick.title":
-    "Seleccionar objetos (V): haz clic, Shift+clic o arrastra un recuadro en el lienzo",
+    "Seleccionar objetos (V): haz clic, Mayús + clic o arrastra un recuadro en el lienzo",
   "canvas.reselect.empty": "Agrega texto o una forma para reseleccionarlo o eliminarlo",
   "canvas.reselect.row": "Reseleccionar {object}",
   "canvas.reselect.delete": "Eliminar {object}",
@@ -120,7 +120,7 @@ export const canvas = {
   "canvas.combine.subtract": "Restar",
   "canvas.combine.intersect": "Intersecar",
   "canvas.combine.new.title": "Cada selección reemplaza a la anterior",
-  "canvas.combine.add.title": "Agregar a la selección (o mantén presionada Shift)",
+  "canvas.combine.add.title": "Agregar a la selección (o mantén presionada Mayús)",
   "canvas.combine.subtract.title": "Restar de la selección (o mantén presionada Alt)",
   "canvas.combine.intersect.title": "Conservar solo donde coinciden las dos",
   // `{shift}` and `{alt}` are keys on the keyboard.
@@ -392,7 +392,7 @@ export const canvas = {
   // The bar under a selected shape.
   "canvas.shape.bar": "Acciones de la forma",
   "canvas.shape.apply": "Aplicar",
-  "canvas.shape.apply.title": "Aplicar (Enter)",
+  "canvas.shape.apply.title": "Aplicar (Intro)",
   "canvas.shape.cancel": "Cancelar",
   "canvas.shape.cancel.title": "Cancelar (Esc)",
   "canvas.shape.duplicate": "Duplicar",
@@ -424,9 +424,9 @@ export const canvas = {
   "canvas.shape.connectFrom": "Conectar desde aquí: arrastra hasta otra forma",
   // A shape's handles, on hover.
   "canvas.shape.oval":
-    "Óvalo: arrastra para estirar el círculo en un óvalo (con Shift vuelve a ser redondo)",
+    "Óvalo: arrastra para estirar el círculo en un óvalo (con Mayús vuelve a ser redondo)",
   "canvas.shape.radius":
-    "Radio de esquina: arrastra para redondear todas las esquinas; con Shift, solo esta",
+    "Radio de esquina: arrastra para redondear todas las esquinas; con Mayús, solo esta",
   "canvas.shape.radius.single": "Radio de esquina: arrastra para redondear las esquinas",
 
   // Several objects selected.
@@ -461,7 +461,7 @@ export const canvas = {
   "canvas.text.box": "Texto",
   "canvas.text.placeholder": "Escribe texto…",
   "canvas.callout.label": "Etiqueta de la llamada",
-  "canvas.callout.placeholder": "Etiqueta y Enter",
+  "canvas.callout.placeholder": "Etiqueta e Intro",
 
   // Placing a pasted image.
   "canvas.paste.bar": "Acciones de la imagen pegada",
@@ -476,8 +476,8 @@ export const canvas = {
   "canvas.paste.delete": "Eliminar",
   "canvas.paste.delete.title": "Eliminar: quita la imagen pegada (Esc)",
   "canvas.paste.place": "Colocar",
-  "canvas.paste.place.title": "Colocar: fija la imagen en la capa (Enter)",
-  "canvas.paste.rotate": "Girar (Shift ajusta a 15°)",
+  "canvas.paste.place.title": "Colocar: fija la imagen en la capa (Intro)",
+  "canvas.paste.rotate": "Girar (Mayús ajusta a 15°)",
 
   // Perspective: the four-cornered box. `{target}` is a layer's name or a kind
   // of object ("Text", "Square").
@@ -545,9 +545,9 @@ export const canvas = {
   "canvas.batch.exception": "Excepción",
   "canvas.batch.exception.photo": "Excepción: {name}",
   "canvas.batch.crop":
-    "Marco de recorte, {ratio}. Arrastra para moverlo, arrastra una esquina para cambiar su tamaño, arrastra con Shift para soltar la proporción. Enter recorta todas las fotos. Las teclas de flecha lo mueven, más y menos cambian su tamaño, 0 lo restablece.",
+    "Marco de recorte, {ratio}. Arrastra para moverlo, arrastra una esquina para cambiar su tamaño, arrastra con Mayús para soltar la proporción. Intro recorta todas las fotos. Las teclas de flecha lo mueven, más y menos cambian su tamaño, 0 lo restablece.",
   "canvas.batch.redact":
-    "Recuadro de censura {number}. Arrastra para moverlo, haz doble clic para quitarlo. Las teclas de flecha lo mueven, Delete lo quita.",
+    "Recuadro de censura {number}. Arrastra para moverlo, haz doble clic para quitarlo. Las teclas de flecha lo mueven, Supr lo quita.",
   "canvas.batch.redact.title": "Arrastra para mover · doble clic para quitar",
 
   // Over the old photo while a slow one opens.
