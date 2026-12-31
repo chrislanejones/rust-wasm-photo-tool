@@ -43,7 +43,7 @@ import {
   type PhotoOplogManifest,
 } from "@/lib/dexie/db";
 import { USE_OPLOG_PERSISTENCE } from "@/lib/dexie/flags";
-import { engineHolds } from "@/lib/engineDocument";
+import { engineHolds, getEngineDocument } from "@/lib/engineDocument";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { whenStrokeQuiet } from "@/lib/strokeGate";
@@ -441,25 +441,35 @@ export function setActiveOplogPhoto(photoId: string | null): void {
 /** Land the outgoing photo's save right now, and wait out one already running.
  *  Call before switching photos, while the engine still holds the outgoing
  *  document. Runs inside the document queue, so it saves directly: queueing here
- *  would wait on itself. */
+ *  would wait on itself.
+ *
+ *  ASKS THE ENGINE, not only `pendingSave` (12-31-2026). `onOplogFlush` arms
+ *  that slot after about nine round trips to the engine, and a switch right
+ *  after an edit gets here first: the slot was empty, nothing was saved, and the
+ *  photo's OLDER log on disk stayed good. Restore prefers the log to the
+ *  working copy, so coming back showed the photo without its last edit. */
 export async function flushPendingOplogSave(tool: object): Promise<void> {
   if (!hasPersistExports(tool)) return;
   const job = cancelPendingSave();
   try {
-    if (job?.tool === tool) await saveOplogNow(tool, job.photoId);
-    else await inFlight;
+    if (job?.tool === tool) {
+      await saveOplogNow(tool, job.photoId);
+      return;
+    }
+    await inFlight; // a save that just landed moves the binding read below
+    const photoId = getEngineDocument();
+    if (!photoId || !isOplogPersistenceEnabled()) return;
+    if ((await unsavedLogOps(tool, photoId)) !== null) await saveOplogNow(tool, photoId);
   } catch (e) {
     console.warn("[oplog-persist] flush-on-switch failed", e);
     bound = null; // unknown disk state ⇒ the next save rewrites
   }
 }
 
-/** Debounced change detector — call after every engine flush (cheap: three
- *  number reads + a map lookup when inactive). */
-export async function onOplogFlush(tool: object): Promise<void> {
-  if (!isOplogPersistenceEnabled() || !hasPersistExports(tool)) return;
-  const photoId = activePhotoId;
-  if (!photoId) return;
+/** Does the engine's log hold something the one on disk doesn't? The ops not
+ *  on disk yet, or null when there is nothing to save. Retires the log on disk
+ *  when it no longer describes the document. */
+async function unsavedLogOps(tool: OplogPersistWasm, photoId: string): Promise<number | null> {
   // The log stopped describing the document ⇒ never write it, and retire
   // whatever is already on disk (it describes a document the user no longer
   // has). Checked BEFORE oplog_active(), which is false in this case too.
@@ -469,14 +479,14 @@ export async function onOplogFlush(tool: object): Promise<void> {
   // this photo's: `setActiveOplogPhoto` cancels it on every photo switch.
   if (!(await isLogTrustworthy(tool))) {
     cancelPendingSave();
-    void invalidatePersistedLog(photoId, "unrecorded edit or multi-layer");
-    return;
+    await invalidatePersistedLog(photoId, "unrecorded edit or multi-layer");
+    return null;
   }
   // ADR-024 — a TRUTHY TRAP, and one of the 36 sites no gate could see before
   // v8.21. Un-awaited, the Promise is truthy, `!` makes it false, and this
   // early return stops firing: every flush would fall through to schedule a
   // save for a document with no log at all.
-  if (!(await tool.oplog_active())) return; // no log yet — nothing to save
+  if (!(await tool.oplog_active())) return null; // no log yet — nothing to save
   // A live log with ZERO ops is never persisted: it has nothing the working
   // copy doesn't already carry, and its lazily-captured base may predate
   // unlogged setup edits (the 2026-07-14 A/B: a default import's base was the
@@ -491,8 +501,8 @@ export async function onOplogFlush(tool: object): Promise<void> {
   // on one value while the no-op comparison below used another. Read once.
   const len = await tool.oplog_op_count();
   if (len === 0) {
-    void invalidatePersistedLog(photoId, "empty live log");
-    return;
+    await invalidatePersistedLog(photoId, "empty live log");
+    return null;
   }
   const gen = await tool.oplog_generation();
   const cursor = await tool.oplog_cursor();
@@ -510,14 +520,24 @@ export async function onOplogFlush(tool: object): Promise<void> {
     // this is the only thing that would ever notice it.
     seen.verifiedRevision === (await readRevision(tool))
   ) {
-    return; // nothing new
+    return null; // nothing new
   }
+  return seen && gen === seen.generation ? len - seen.opCount : len;
+}
+
+/** Debounced change detector — call after every engine flush (cheap: three
+ *  number reads + a map lookup when inactive). */
+export async function onOplogFlush(tool: object): Promise<void> {
+  if (!isOplogPersistenceEnabled() || !hasPersistExports(tool)) return;
+  const photoId = activePhotoId;
+  if (!photoId) return;
+  const backlog = await unsavedLogOps(tool, photoId);
+  if (backlog === null) return;
   // Already past its debounce. It reads the log when it starts, so it will carry
   // this change too, and leaving it armed keeps the 20 s bound on the wait.
   if (pendingSave?.timer === null && pendingSave.tool === tool && pendingSave.photoId === photoId) {
     return;
   }
-  const backlog = seen && gen === seen.generation ? len - seen.opCount : len;
   cancelPendingSave();
   const delay = backlog >= OPS_PER_FORCED_SAVE ? 0 : DEBOUNCE_MS;
   const job: PendingSave = { tool, photoId, timer: null };

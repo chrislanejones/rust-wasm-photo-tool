@@ -4,6 +4,14 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — an edit made just before a reload can be lost (filed 12-31-2026, from #806)
+
+On a photo reopened from its saved edit log: move Brightness, reload at once, press Resume editing. The photo comes
+back without that edit, 6 of 6 (reloaded with no wait; longer waits were not measured). #806 fixed the same
+loss on a photo switch, where the app can wait for the save. A closing page can't, and the log on disk, one edit old,
+is preferred to the working copy. One way out: mark the saved log stale when an edit starts, and fresh again when its
+save lands, so an interrupted save falls back to the working copy.
+
 ## FIXED 12-31-2026 (`fix/qc-1231` in Spanish and French, #802 in English) — the Perspective panel's status line was cut off (filed 12-31-2026)
 
 `tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ended in an

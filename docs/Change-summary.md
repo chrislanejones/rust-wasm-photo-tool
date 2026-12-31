@@ -13098,6 +13098,8 @@ test: every one uses a stand-in.
 | Languages › Send a correction | In the editor, in Voice's help and on every Spanish and French page: it opens the Contact page with the page, the line and its words filled in. Nothing is sent before Send (#789) |
 | Languages › For a native reader | Every line with its English, and pictures of the pages and panels, in `docs/i18n/`. Checks for one word per thing, for a label that doesn't fit, and for a translation whose English moved (#789) |
 | Edit › Perspective, Distort, Skew | The status line wraps, so "stays editable" can be read, in all four languages (#793, #802) |
+| Gallery › Switching photos | An edit made just before switching photos is kept when the photo had been reopened from its saved edit log. The switch left the older log in place, so the photo came back without that edit. Older than this release; its release check found it (#806) |
+| Gallery › Full screen | The button is as tall as its neighbours. Signed out, it is off and says so, and no longer opens sign-in (#799) |
 | Create › Emoji | The picker's search box and group names are in Spanish and French, in the picker library's own words (#802) |
 | Website › 404 | A wrong address gets its 404 page in the address's language with scripts off too (#802) |
 | Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, and three smaller ones after it, fixed above (#790, #801, #802, `docs/qc/qc-1231.md`) |
