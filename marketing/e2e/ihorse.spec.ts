@@ -49,15 +49,18 @@ async function open(page: Page) {
 const layerNames = (page: Page) =>
   page.locator(".ihv-lrow .ihv-name").allTextContents();
 
-/** The canvas's pixels, read back. */
-const pixels = (page: Page) =>
+/** The canvas's pixels as one short digest. The picture is 6 million numbers:
+ *  handing them to the test took 24 s a time, so they stay in the page. */
+const fingerprint = (page: Page) =>
   page
     .locator("canvas.ihv-canvas")
-    .evaluate((c: HTMLCanvasElement) =>
-      Array.from(
-        c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data,
-      ),
-    );
+    .evaluate(async (c: HTMLCanvasElement) => {
+      const { data } = c
+        .getContext("2d")!
+        .getImageData(0, 0, c.width, c.height);
+      const sum = await crypto.subtle.digest("SHA-256", data);
+      return `${c.width}x${c.height} ${Array.from(new Uint8Array(sum), (n) => n.toString(16).padStart(2, "0")).join("")}`;
+    });
 
 test("direct load opens the sample, with every part of a project to look at", async ({
   page,
@@ -98,15 +101,20 @@ test("the layers panel hides, fades and reorders, and the privacy note follows",
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("1 hidden layer, saved in full")).toHaveCount(0);
 
-  const before = await pixels(page);
-  // Opacity and order are set on the selected layer.
+  // Opacity and order are set on the selected layer. Selecting one lets go of
+  // the picked object, whose outline goes too, so "before" is after that.
   await page.getByRole("button", { name: /^Warm tone/ }).click();
-  await page.getByRole("slider", { name: "Opacity of Warm tone" }).fill("0");
+  const opacity = page.getByRole("slider", { name: "Opacity of Warm tone" });
+  await expect(opacity).toBeVisible();
+  const before = await fingerprint(page);
+  await opacity.fill("0");
   await expect(page.locator(".ihv-detail .ihv-opacity-value")).toHaveText("0%");
   await expect(page.getByText("1 layer at 0% opacity")).toBeVisible();
-  expect(await pixels(page), "fading a layer redraws the picture").not.toEqual(
-    before,
-  );
+  await expect
+    .poll(() => fingerprint(page), {
+      message: "fading a layer redraws the picture",
+    })
+    .not.toBe(before);
 
   await page.getByRole("button", { name: /^Notes/ }).click();
   await page.getByRole("button", { name: "Move Notes down" }).click();
@@ -172,41 +180,55 @@ test("the layers drawn here match the picture the editor saved", async ({
     .getByRole("button", { name: "Every word here stays editable" })
     .click();
   await expect(page.getByTestId("ih-object")).toHaveCount(0);
-  const drawn = await pixels(page);
+  const canvas = page.locator("canvas.ihv-canvas");
+  // Keep the drawn pixels in the page, and compare them there.
+  const drawn = await canvas.evaluateHandle((c: HTMLCanvasElement) =>
+    c.getContext("2d")!.getImageData(0, 0, c.width, c.height),
+  );
+  const drawnIs = await fingerprint(page);
   await page.getByRole("button", { name: "As saved" }).click();
-  const saved = await pixels(page);
-  expect(drawn.length).toBe(saved.length);
+  await expect
+    .poll(() => fingerprint(page), { message: "the saved picture is shown" })
+    .not.toBe(drawnIs);
   // Pixels, overlay, mask and opacity are the engine's own math: away from
   // the text and shapes (drawn by this page, close but not exact), the two
   // agree to within rounding. Rows 780–900 are snow, with no objects.
-  const W = 1536;
-  let worst = 0;
-  let total = 0;
-  let n = 0;
-  for (let y = 780; y < 900; y++) {
-    for (let x = 20; x < 1516; x++) {
-      for (let k = 0; k < 3; k++) {
-        const i = (y * W + x) * 4 + k;
-        const d = Math.abs(drawn[i] - saved[i]);
-        worst = Math.max(worst, d);
-        total += d;
-        n++;
-      }
-    }
-  }
+  const { sameSize, worst, snow, whole } = await canvas.evaluate(
+    (c: HTMLCanvasElement, before) => {
+      const saved = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+      const W = saved.width;
+      const off = (i: number) => Math.abs(before.data[i] - saved.data[i]);
+      let worst = 0;
+      let total = 0;
+      let n = 0;
+      for (let y = 780; y < 900; y++)
+        for (let x = 20; x < 1516; x++)
+          for (let k = 0; k < 3; k++) {
+            const d = off((y * W + x) * 4 + k);
+            worst = Math.max(worst, d);
+            total += d;
+            n++;
+          }
+      let all = 0;
+      for (let i = 0; i < saved.data.length; i += 4)
+        for (let k = 0; k < 3; k++) all += off(i + k);
+      return {
+        sameSize: before.width === W && before.height === saved.height,
+        worst,
+        snow: total / n,
+        whole: all / ((saved.data.length / 4) * 3),
+      };
+    },
+    drawn,
+  );
+  expect(sameSize).toBe(true);
   // Each layer drawn rounds once, and the nativity stacks up to 18 of them
   // here, so rounding can add up to 3 (it was 2 with the old 5-layer sample;
   // measured 12-21-2026: 289 of 535,680 values off by 3, none by more).
   expect(worst, "no pixel off by more than rounding").toBeLessThanOrEqual(3);
   // Over the whole picture, objects included, the mean stays small.
-  let all = 0;
-  for (let i = 0; i < drawn.length; i += 4)
-    for (let k = 0; k < 3; k++) all += Math.abs(drawn[i + k] - saved[i + k]);
-  expect(
-    all / ((drawn.length / 4) * 3),
-    "mean difference over the whole picture",
-  ).toBeLessThan(4);
-  expect(total / n).toBeLessThan(0.5);
+  expect(whole, "mean difference over the whole picture").toBeLessThan(4);
+  expect(snow).toBeLessThan(0.5);
 });
 
 test("on a wide screen the picture stays in view while the layer list scrolls", async ({
