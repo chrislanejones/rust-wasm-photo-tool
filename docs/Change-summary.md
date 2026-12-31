@@ -13097,8 +13097,10 @@ test: every one uses a stand-in.
 | Privacy › Edit backup | The online backup of an edited photo no longer has your undo steps, so the picture from before a blur or an erase stays in your browser. Layers, text, shapes and masks are still in it, and so is what they cover. A photo opened from a backup says in History that its undo steps stayed behind. Backups made before this keep their steps until the photo is backed up again or deleted (#794, ADR-128) |
 | Languages › Send a correction | In the editor, in Voice's help and on every Spanish and French page: it opens the Contact page with the page, the line and its words filled in. Nothing is sent before Send (#789) |
 | Languages › For a native reader | Every line with its English, and pictures of the pages and panels, in `docs/i18n/`. Checks for one word per thing, for a label that doesn't fit, and for a translation whose English moved (#789) |
-| Edit › Perspective, Distort, Skew | In Spanish and French the status line wraps, so "stays editable" can be read. In English it is still cut off (#793) |
-| Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, fixed above (#790, `docs/qc/qc-1231.md`) |
+| Edit › Perspective, Distort, Skew | The status line wraps, so "stays editable" can be read, in all four languages (#793, #802) |
+| Create › Emoji | The picker's search box and group names are in Spanish and French, in the picker library's own words (#802) |
+| Website › 404 | A wrong address gets its 404 page in the address's language with scripts off too (#802) |
+| Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, and three smaller ones after it, fixed above (#790, #801, #802, `docs/qc/qc-1231.md`) |
 | Tests | The site's `/ihorse` layers test takes 2 s, not 53 (#787). Two editor tests that failed at random wait for what they need: the save-back check waits through the file swap (#796), and the paste tests wait for the photo to be on the canvas (#805) |
 | CI | A warning on every run while the live editor uses a backend that CI does not deploy to (#788) |
 | Docs | The languages week, as built, in ADR-125, ADR-126 and the localization plan (#791), and a runbook for moving the live editor to the production backend. Nothing in it has been run (#792). The live backend got the storage quota's code and its backfill on 12-30, by hand (#798) |

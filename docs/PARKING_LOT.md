@@ -4,7 +4,7 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## FIXED in Spanish and French 12-31-2026 (`fix/qc-1231`), OPEN in English — the Perspective panel's status line is cut off (filed 12-31-2026)
+## FIXED 12-31-2026 (`fix/qc-1231` in Spanish and French, #802 in English) — the Perspective panel's status line was cut off (filed 12-31-2026)
 
 `tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ended in an
 ellipsis in Edit › Perspective, Distort and Skew, at 1024 and 1440 px. In Spanish and French the row now
