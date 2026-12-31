@@ -247,6 +247,22 @@ translated one needs a rule in `marketing/vercel.json`, after the real files:
 - If a preview answers 200, leave it: one English 404 with the right status is
   better than a translated one search engines index.
 
+## Night 6: tools for a native reader, as built (12-31-2026)
+
+| Command | What it does | In the gate? |
+| --- | --- | --- |
+| `pnpm i18n:glossary` | One word per concept: 66 terms in `shared/i18n/glossary.ts`. A line that says one another way fails unless `glossaryAllowed.ts` lists it. `node scripts/i18n/glossary.mjs --list` prints what a native reader has to settle | Yes, it fails (`scripts/guardrails.sh`, so CI too) |
+| `pnpm i18n:stale` | Translations whose English changed since they were stamped | Yes, as `WARN` lines; never a failure |
+| `pnpm i18n:stamp [line…]` | Stamps new lines, or the named ones once their translation is right again (`shared/i18n/hashes.json`) | No |
+| `e2e/i18n-fit.spec.ts` | Every tool, menu and Settings tab in es and fr: no label is cut off | Yes, with a change to a Spanish or French dictionary, and in the full suite |
+| `pnpm i18n:pack` | Writes the reviewer's files and pictures, `docs/i18n/` | No |
+
+**Changing English:** the gate lists the lines it made stale. Fix the translations or read them and find them
+right, then `pnpm i18n:stamp <line>`. **A new line** needs `pnpm i18n:stamp` once it is translated.
+
+**Corrections** come through the Contact page's Translation topic (`shared/i18n/correction.ts`): page, line, what it
+says now, what it should say. The line's name is the one in the reviewer's files and in every check above.
+
 ## Checked against the code (master `7e42378b`)
 
 What the plan above meets when it lands, read from the source, nothing built.

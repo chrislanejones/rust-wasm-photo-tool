@@ -1,6 +1,6 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { editorES } from "../shared/i18n/editor/es";
 import { editorFR } from "../shared/i18n/editor/fr";
@@ -13,6 +13,9 @@ import { editorFR } from "../shared/i18n/editor/fr";
 // One page per language and width, and the places in a loop on it, because
 // starting the editor costs more than looking at a panel. A photo's name is the
 // person's own word and may be cut.
+//
+// `pnpm i18n:pack` runs the same walk with I18N_SHOTS set, to photograph every
+// place for the reviewer and note which words are in it. The gate never sets it.
 
 type Words = Record<string, string | undefined>;
 const LANGS = [
@@ -79,9 +82,31 @@ async function settled(page: Page) {
   }, { intervals: [60, 60, 60, 100] }).toBe(true);
 }
 
+const SHOTS = process.env.I18N_SHOTS;
+
+/** For the reviewer's pack: what the place looks like, and every word in it. */
+async function photograph(page: Page, place: string) {
+  const { lang, width, words } = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    width: innerWidth,
+    words: [
+      document.body.innerText,
+      ...[...document.querySelectorAll("body *")].flatMap((el) => [
+        ...[...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent!),
+        ...["aria-label", "title", "placeholder"].map((a) => el.getAttribute(a) ?? ""),
+      ]),
+    ].map((w) => w.replace(/\s+/g, " ").trim()).filter(Boolean),
+  }));
+  const name = `${width === 360 ? "phone" : "editor"}-${place.replace(/^topbar\./, "").replace(/[^a-z-]+/g, "-")}`;
+  mkdirSync(join(SHOTS!, lang), { recursive: true });
+  await page.screenshot({ path: join(SHOTS!, lang, `${name}.png`), animations: "disabled" });
+  writeFileSync(join(SHOTS!, lang, `${name}.json`), JSON.stringify({ surface: "editor", place, words }));
+}
+
 /** Looks at a place, and again until what it saw is no longer an animation's. */
 async function sweep(page: Page, words: Words, found: string[], place: string) {
   await settled(page);
+  if (SHOTS) await photograph(page, place);
   let cut = await look(page);
   for (let again = 0; cut.length && again < 4; again++) {
     await page.waitForTimeout(150);
