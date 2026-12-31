@@ -2,10 +2,12 @@ import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { editorEnGB } from "../shared/i18n/editor/en-GB";
+import { editorEnUS } from "../shared/i18n/editor/en-US";
 import { editorES } from "../shared/i18n/editor/es";
 import { editorFR } from "../shared/i18n/editor/fr";
 
-// Spanish and French fit their boxes: every tool panel with its sections open,
+// All four languages fit their boxes: every tool panel with its sections open,
 // every Settings tab, the top bar's menus and panes, the canvas menu, the help
 // sheets, and the phone app. A label may wrap; it may not be cut, end in an
 // ellipsis, or run past its box.
@@ -19,6 +21,8 @@ import { editorFR } from "../shared/i18n/editor/fr";
 
 type Words = Record<string, string | undefined>;
 const LANGS = [
+  { lang: "en-US", locale: "en-US", words: editorEnUS as Words },
+  { lang: "en-GB", locale: "en-GB", words: { ...editorEnUS, ...editorEnGB } as Words },
   { lang: "es", locale: "es-ES", words: editorES as Words },
   { lang: "fr", locale: "fr-FR", words: editorFR as Words },
 ];

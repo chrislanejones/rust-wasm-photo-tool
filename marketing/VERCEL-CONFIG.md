@@ -38,6 +38,18 @@ The consequence to know about: a route in `App.tsx` with no entry in `ROUTES`
 deliberate — the mistake shows up on the first click instead of silently serving
 the wrong page.
 
+## `rewrites` — a 404 in the address's language
+
+Vercel serves only the root `404.html`. A bad `/es/`, `/fr/` or `/en-gb/` address
+got that English file, and JavaScript drew it again in the right language, so
+without JavaScript it stayed English. The rule sends those addresses to
+`dist/<language>/404.html`, and `statusCode: 404` keeps the status.
+
+It runs after the filesystem check, so a page that exists is never touched.
+**Do not drop `statusCode`**: without it every bad address under a prefix
+answers 200, the soft 404 described above. `vite preview` reads this rule from
+`vercel.json` (`vite.config.ts`), and `e2e/languages.spec.ts` checks it there.
+
 ## `redirects` — the www redirect
 
 One hostname holds the ranking signal. `www` is a separate origin to a crawler,
