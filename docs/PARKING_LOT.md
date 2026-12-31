@@ -27,7 +27,7 @@ the 207 backfill cannot have run on the real accounts: `storageUsage` was not on
 | --- | --- |
 | 1. Bring `brave-ant-608` up to `master` | By hand: docs/12-Deploying.md, "The Convex deployment" |
 | 2. Run the backfill there | Dry run, `apply`, dry run again: 0 mismatches |
-| 3. Move the site to `pastel-alligator-180` | Data, file storage, server variables, then Vercel's `VITE_CONVEX_URL`. Its own project |
+| 3. Move the site to `pastel-alligator-180` | Data, file storage, server variables, then Vercel's `VITE_CONVEX_URL`. Its own project: [runbook](runbooks/backend-cutover.md) |
 | 4. Drop `--warn` from `live-backend-check` in `ci.yml` | A mismatch then fails the job |
 
 Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
