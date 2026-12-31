@@ -149,6 +149,25 @@ test("a wrong address is a 404 in its own language, also for a page that has no 
   expect(errors).toEqual([]);
 });
 
+// A crawler, a link preview, or a reader without JavaScript gets only the file.
+test("a wrong address is a 404 in its own language before any script runs", async ({ request }) => {
+  for (const [path, lang, title, heading] of [
+    ["/nothing", "en", "Page not found", "That trail doesn’t go"],
+    ["/en-gb/nothing", "en-GB", "Page not found", "That trail doesn’t go"],
+    ["/es/nada", "es", "Página no encontrada", "Ese sendero no lleva"],
+    ["/es/blog/not-translated-yet", "es", "Página no encontrada", "Ese sendero no lleva"],
+    ["/fr/rien", "fr", "Page introuvable", "Ce sentier ne mène"],
+  ] as const) {
+    const response = await request.get(path);
+    const html = await response.text();
+    expect(response.status(), path).toBe(404);
+    const found = [`<html lang="${lang}">`, `<title>${title}`, heading, 'content="noindex'].map((words) => html.includes(words));
+    expect(found, `${path}: language, title, heading, noindex`).toEqual([true, true, true, true]);
+  }
+  // A page that exists is still itself.
+  expect((await request.get("/es/pricing")).status()).toBe(200);
+});
+
 test.describe("a reader whose browser is in Spanish", () => {
   test.use({ locale: "es-MX" });
 

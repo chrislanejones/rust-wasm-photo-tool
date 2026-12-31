@@ -10,12 +10,21 @@ import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { useResolvedTheme } from "@/lib/useTheme";
 import { shortcutLabel } from "@/lib/platform";
-import { t, useT } from "@/lib/i18n";
+import { t, useLocale, useT } from "@/lib/i18n";
+import type { Locale } from "../../../../../shared/i18n/locales";
 
 // The emoji list is ~80 KB gzipped. Imported at the top it rode in the main
 // chunk on every load; emoji-mart takes `data` as an async function, so the
 // list is fetched the first time the picker opens and never before.
 const loadEmojiData = async () => (await import("@emoji-mart/data")).default;
+
+// The picker's own words (search, group names), from the same package. English
+// is built in. Given as `i18n` and never as `locale`, which would make the
+// library fetch the words from a CDN.
+const EMOJI_WORDS: Partial<Record<Locale, () => Promise<unknown>>> = {
+  es: async () => (await import("@emoji-mart/data/i18n/es.json")).default,
+  fr: async () => (await import("@emoji-mart/data/i18n/fr.json")).default,
+};
 
 const SIZE_PRESETS = [8, 16, 24, 32] as const;
 const HARDNESS_PRESETS = [0, 33, 66, 100] as const;
@@ -71,6 +80,7 @@ export function StampSettingsPanel({
   const [internalMode, setInternalMode] = useState<StampMode>("clone");
   const mode = activeMode ?? internalMode;
   const emojiTheme = useResolvedTheme();
+  const locale = useLocale();
   // The stroke stabilizer is a ToolSettings field shared by paint, eraser,
   // blur and the clone stamp; this panel is handed StampSettings, so it reads
   // and writes the one shared field directly rather than growing a copy.
@@ -159,7 +169,10 @@ export function StampSettingsPanel({
               <>
                 <div className="emoji-picker-host">
                   <Picker
+                    // It reads its words once, when it is made.
+                    key={locale}
                     data={loadEmojiData}
+                    i18n={EMOJI_WORDS[locale]}
                     onEmojiSelect={(e: { native: string }) =>
                       onEmojiChange?.(e.native)
                     }
