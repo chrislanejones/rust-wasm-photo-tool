@@ -78,9 +78,9 @@ const app = (
  * runs. Hydrating before it resolves would leave the whole page inert until it
  * did. */
 void preloadRoute(window.location.pathname).then(() => {
-  // 404.html is one English file served for every bad address, /es/nothing
-  // included (Vercel has no 404 per folder). There the words don't match, so
-  // the page is drawn again in the address's language.
+  // Each language has its own 404.html, reached by a rewrite in vercel.json. A
+  // host without that rule sends the English one for /es/nothing. There the
+  // words don't match, so the page is drawn again in the address's language.
   const translated = document.documentElement.lang === HTML_LANG[pageLocale];
   if (!translated) {
     document.documentElement.lang = HTML_LANG[pageLocale];
