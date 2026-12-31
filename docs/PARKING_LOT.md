@@ -4,6 +4,14 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — the Perspective panel's status line is cut off in Spanish and French (filed 12-31-2026)
+
+`tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ends in an
+ellipsis in Edit › Perspective, Distort and Skew, at 1024 and 1440 px, in both languages. The row is
+`truncate`, and its tooltip has only the first half, so "stays editable" is nowhere to be read. The only
+clip `e2e/i18n-fit.spec.ts` found; its two `test.fixme` cases stand for it. The way out that changes no
+words: let the row wrap (`PerspectiveSettings.tsx`).
+
 ## FIXED 12-30-2026 (`fix/quota-reads-counter-again`) — #729, the storage quota that reads the byte counter, waited for the 207 backfill (filed 12-27-2026)
 
 Taken out of the v10.13 train until the backfill had run. Chris reported it done on 12-30-2026, and the
