@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { classify, laneOf } from "./classify.mjs";
+import { classify, laneOf, plan } from "./classify.mjs";
 import { ROOT, git } from "./fingerprint.mjs";
 
 const REGISTRY_DIR = "app/src/features/registry/";
@@ -57,6 +57,20 @@ test("a test file follows its area's lane", () => {
     assert.ok(path, `no tracked test for an expected ${lane} case`);
     assert.equal(laneOf(path).lane, lane, path);
   }
+});
+
+test("Mouse Companion alone is L0 and starts no Image Horse build or browser", () => {
+  const files = tracked("mouse-companion/**");
+  assert.ok(files.length > 0, "no tracked files under mouse-companion/");
+  const c = classify({ files });
+  assert.equal(c.lane, "L0", JSON.stringify(c.files.filter((f) => f.lane !== "L0")));
+  const p = plan(c);
+  assert.deepEqual([p.rust, p.wasm, p.appBuild, p.e2e.mode, p.unit], [false, false, false, "none", "none"]);
+});
+
+test("Mouse Companion does not lower the lane of a change beside it", () => {
+  assert.equal(classify({ files: ["mouse-companion/src/app.cpp", "src/ops.rs"] }).lane, "L3");
+  assert.equal(laneOf("mouse-companion-other/x.cpp").lane, "L3");
 });
 
 test("the L3 registry files key nothing by one feature's id (its proof lives in its *.feature.ts)", () => {

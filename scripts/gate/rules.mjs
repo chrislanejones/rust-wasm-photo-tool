@@ -132,6 +132,14 @@ export const LANE_RULES = [
     why: "documentation",
     paths: ["**/*.md", "docs/**", "LICENSE", ".design-sync/**"],
   },
+  // ── L0: Mouse Companion, a separate C++ desktop app ──────────────────────
+  // Nothing in Image Horse builds, imports or ships it, so none of these
+  // checks can see a mistake in it. Its own are: ctest (mouse-companion/README.md).
+  {
+    lane: "L0",
+    why: "separate desktop app (its own ctest)",
+    paths: ["mouse-companion/**"],
+  },
   // ── L2: engine, canvas, brushes, image operations, workers ───────────────
   {
     lane: "L2",

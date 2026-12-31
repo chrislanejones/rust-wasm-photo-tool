@@ -22,6 +22,10 @@ How a file gets its lane: [`scripts/gate/rules.mjs`](../scripts/gate/rules.mjs),
 files. A path no rule names is **L3**. Editing the rules, the classifier or a
 workflow is L3.
 
+`mouse-companion/` is a separate C++ desktop app that Image Horse neither builds
+nor ships, so it is L0. The gate does **not** compile or test it: run its own
+`ctest` (see [its README](../mouse-companion/README.md)).
+
 A test file takes the lane of the area it tests: a test beside one feature is
 that feature's lane, a test of an L3 area stays L3. So whatever proves ONE
 feature lives with that feature, never as a row in an L3 file: a shortcut's
