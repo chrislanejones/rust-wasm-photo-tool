@@ -28,6 +28,20 @@ the 207 backfill cannot have run on the real accounts: `storageUsage` was not on
 
 Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
 
+## OPEN — Spanish and French: what the languages week left (filed 12-31-2026)
+
+| Open | |
+| --- | --- |
+| **No native speaker has read them** | Editor, site, blog and voice. Send `docs/i18n/review-es.md` and `review-fr.md`. Both stay Beta until then |
+| 132 lines say a glossary word another way | The same reader settles them: `node scripts/i18n/glossary.mjs --list` |
+| No real recognizer has heard a Spanish or French command | Every test uses a stand-in. Try the help sheet's phrases with a microphone |
+| The emoji picker is English | "Search", "Frequently used", the group names. They are the library's own |
+| A new stamp says "APPROVED" | It needs a word in each language, and it is what gets stamped |
+| Settings › Feature Flags is English | The flags' names and descriptions (`featureFlags`) |
+| The Perspective status line is cut off in **English** | Found by QC 12-31, `docs/qc/qc-1231.md`. The sweep measures only Spanish and French |
+| "¿Borra todo?", "Supprime tout ?" | Voice asks before a delete by putting a question mark on the order. For the reader |
+| The site's report-only security policy doesn't list `clerk.imagehorse.app` | It blocks nothing now. It would block sign-in once enforced (ADR-122): `script-src`, `connect-src` and `frame-src` in `vercel.json` |
+
 ## FIXED 12-30-2026 (`fix/quota-reads-counter-again`) — #729, the storage quota that reads the byte counter, waited for the 207 backfill (filed 12-27-2026)
 
 Taken out of the v10.13 train until the backfill had run. Chris reported it done on 12-30-2026, and the

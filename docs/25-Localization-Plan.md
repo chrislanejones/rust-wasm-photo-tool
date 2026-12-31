@@ -2,7 +2,8 @@
 
 [← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
-> **Status: all three nights built** (2026-12-24).
+> **Status: built, and checked in four languages** (2026-12-31). What is left is under
+> [Week of 12-28-2026](#week-of-12-28-2026-as-built).
 > [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
 > is accepted. See Night [1](#night-1-as-built), [2](#night-2-as-built) and
 > [3, as built](#night-3-as-built).
@@ -262,6 +263,25 @@ right, then `pnpm i18n:stamp <line>`. **A new line** needs `pnpm i18n:stamp` onc
 
 **Corrections** come through the Contact page's Translation topic (`shared/i18n/correction.ts`): page, line, what it
 says now, what it should say. The line's name is the one in the reviewer's files and in every check above.
+
+## Week of 12-28-2026, as built
+
+| Night of | What | Pull requests |
+| --- | --- | --- |
+| 12-28 | v10.13 out with the editor and 33 pages in four languages. Voice in Spanish and French. Trail Log dates | #749, #755, #759 |
+| 12-29 | The blog in Spanish, French and British spelling, and its QC. The v10.14 train | #762, #764, #767, #770 |
+| 12-30 | Voice hears more ways to say it. Sign-in, numbers, keys, the Design System page, share pictures. The posts in plain words | #766, #774, #775, #783 |
+| 12-31, morning | Tools for a native reader, and corrections | #789 |
+| 12-31, night | QC of everything in four languages, and one fix | `qc/1231`, `fix/qc-1231` |
+
+**Left:**
+
+- **A native reader**, for Spanish and for French. Everything they need is in [docs/i18n](i18n/README.md). Until then both
+  stay Beta.
+- 132 lines that say a glossary word another way. The reader settles them.
+- The emoji picker, a new stamp's "APPROVED" and the Feature Flags tab are still English.
+- No real recognizer has heard a Spanish or French command.
+- The 404 without scripts, above.
 
 ## Checked against the code (master `7e42378b`)
 

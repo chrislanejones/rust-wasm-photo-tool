@@ -51,6 +51,7 @@ on them.
 | [QC runs](qc/) | `imagehorse-qc` write-ups, one per run, with their screenshots |
 | [Day logs](day-logs/) | what a day or a night of work did, with its screenshots (older ones in [archive/day-logs](archive/day-logs/)) |
 | [Benchmarks](benchmarks/) | measured numbers behind engine decisions |
+| [Spanish and French](i18n/README.md) | the files for a native reader, the checks, and how a correction becomes an edit |
 | [Archive](archive/README.md) | superseded documents and finished handoffs, kept for their reasoning |
 
 ## Why some names stay put

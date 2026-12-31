@@ -91,3 +91,19 @@ touch `PREFS_FORMAT`. Mitigation: a round-trip test over every key of
 - The privacy policy names `ih_lang` in the PR that first sets it.
 - Adding a fifth language later is a new value in the list. A build that does
   not know it reads it as `auto`, so that change needs its own format bump.
+
+## As built, week of 12-28-2026
+
+The decision above held. What the week added to it:
+
+| | As built |
+| --- | --- |
+| **Four languages** | en-US, en-GB, es and fr in the editor, on all 34 static pages and in the six blog posts. The recordings are in US English and their player says so in Spanish and French |
+| **Sign-in** | Clerk's window follows the app's language, with Clerk's own translations (#774) |
+| **Numbers and keys** | `1,2 Mo`, `4,5 s`; Mayús, Maj, Intro, Entrée, as the keyboard prints them (#774) |
+| **Beta** | Español and Français keep their badge until a native speaker has read them. Nobody has |
+| **Corrections** | "Send a correction" opens Contact with the page, the line and its words filled in. They travel after the `#`, so they reach no server before Send (#789) |
+| **Drift** | A check for one word per thing, one for a label that doesn't fit, one for a translation whose English moved ([docs/i18n](../i18n/README.md)) |
+
+Still English in Spanish and French: the emoji picker, a new stamp's "APPROVED", layer names (saved in the photo),
+the Feature Flags tab, the Trail Log's entries, and the 404 page without scripts.
