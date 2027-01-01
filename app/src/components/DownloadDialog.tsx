@@ -83,6 +83,11 @@ import type { ActiveFormat } from "@/lib/plugins";
 import { ZipRecipePicker } from "@/components/ZipRecipePicker";
 import { CameraInfoPicker } from "@/components/CameraInfoPicker";
 import { ExportSizeLimit, type ExportSizeLimitWiring } from "@/components/ExportSizeLimit";
+import { QualityProof, type QualityPick } from "@/components/QualityProof";
+import { resultHead } from "@/lib/exportUnderLimit";
+import { canProof } from "@/lib/qualityProof";
+import { cameraInfoOf } from "@/lib/exif/cameraInfo";
+import { usePreferences } from "@/lib/preferences";
 import { useExportLimitStore } from "@/stores/useExportLimitStore";
 import { recipeName } from "@/lib/recipeText";
 import { useZipRecipe } from "@/stores/useZipRecipeStore";
@@ -371,8 +376,24 @@ function ExportBody({
   const limitActive = limitShown && limitOn;
   const measured = limitActive && limitStatus === "done" ? limitOutcome : null;
   const limitBlocks = limitActive && !measured?.fits;
+  // Compare qualities (QualityProof): a quality picked by eye, with its
+  // measured file. It belongs to this open dialog and to these exact inputs:
+  // another photo, edit, size, format or camera info and it no longer
+  // applies, and Resize & Compress's Quality is never written.
+  const [prefs] = usePreferences();
+  const cameraInfo = cameraInfoOf(prefs);
+  const proofKey = sizeLimit ? `${sizeLimit.docKey}|${sizeLimit.format}|${cameraInfo}` : "";
+  const [proofing, setProofing] = React.useState(false);
+  const [picked, setPicked] = React.useState<QualityPick | null>(null);
+  const pick = limitShown && picked?.key === proofKey ? picked : null;
+  // `ext` is what the browser will really write, so an AVIF it can only save
+  // as PNG has no quality to compare.
+  const proofShown =
+    limitShown && !limitActive && !!sizeLimit && canProof(sizeLimit.format) && ext === RECIPE_EXT[sizeLimit.format];
+  const pickUsed = pick && !limitActive ? pick : null;
   const download = () => {
-    if (!limitActive) onDownload();
+    if (pickUsed) sizeLimit?.download(pickUsed.blob);
+    else if (!limitActive) onDownload();
     else if (measured?.fits) sizeLimit?.download(measured.blob);
   };
   // On Selected the recipe's format is what gets written — or, under a
@@ -397,7 +418,9 @@ function ExportBody({
     ? recipeName(recipe)
     : measured
       ? RECIPE_LABEL[measured.format]
-      : (labelFormat ?? plainLabel);
+      : pickUsed
+        ? resultHead(t, { ...pickUsed, bytes: pickUsed.blob.size, lossless: false })
+        : (labelFormat ?? plainLabel);
   const fileTitle = `${fileName.value.trim() || fileName.defaultStem}${fileExt}`;
 
   // How compressed it is, on the footer's right: the open image's size against
@@ -424,6 +447,11 @@ function ExportBody({
       measured && active
         ? sizeDeltaPercent({ byteSize: measured.bytes, originalByteSize: active.originalByteSize })
         : null;
+    compressed = d === null ? "" : compressedBy(d);
+  } else if (pickUsed) {
+    const d = active
+      ? sizeDeltaPercent({ byteSize: pickUsed.blob.size, originalByteSize: active.originalByteSize })
+      : null;
     compressed = d === null ? "" : compressedBy(d);
   } else if (scope === "selected") {
     compressed = compressedBy(active ? deltaOf(active) : 0);
@@ -518,11 +546,37 @@ function ExportBody({
           )}
         </div>
 
+        {/* 3¼. Compare qualities — a lossy Selected export, limit off. */}
+        {proofShown && sizeLimit && (
+          <div className="flex items-center gap-2">
+            <span data-testid="export-quality" className="text-xs tabular-nums text-text-primary">
+              {t("exportProof.quality", { quality: pick?.quality ?? sizeLimit.maxQuality })}
+            </span>
+            <PanelAction className="ml-auto" onClick={() => setProofing(true)}>
+              {t("exportProof.open")}
+            </PanelAction>
+          </div>
+        )}
+        {proofShown && proofing && sizeLimit && (
+          <QualityProof
+            inputKey={proofKey}
+            format={sizeLimit.format}
+            cameraInfo={cameraInfo}
+            quality={pick?.quality ?? sizeLimit.maxQuality}
+            prepare={sizeLimit.prepare}
+            onOpenChange={setProofing}
+            onUse={(next) => {
+              setPicked(next);
+              setProofing(false);
+            }}
+          />
+        )}
+
         {/* 3½. Under N KB — opt-in, Selected raster only. */}
         {limitShown && sizeLimit && (
           <ExportSizeLimit
             format={sizeLimit.format}
-            maxQuality={sizeLimit.maxQuality}
+            maxQuality={pick?.quality ?? sizeLimit.maxQuality}
             docKey={sizeLimit.docKey}
             prepare={sizeLimit.prepare}
             onResize={sizeLimit.onResize}

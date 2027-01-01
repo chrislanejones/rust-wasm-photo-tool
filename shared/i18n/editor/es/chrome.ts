@@ -214,6 +214,29 @@ export const chrome = {
   "exportLimit.resize": "Cambiar tamaño…",
   "exportLimit.compare": "Comparar…",
 
+  // Export › Compare qualities
+  "exportProof.open": "Comparar calidades…",
+  "exportProof.title": "Comparar calidades",
+  "exportProof.quality": "Calidad {quality}",
+  "exportProof.body": "La misma parte de la imagen editada al 100 %, en {format}. Cada tamaño es el del archivo completo.",
+  "exportProof.overview": "Elegir un detalle",
+  "exportProof.overview.hint": "Haz clic o arrastra en la imagen para elegir un detalle. Las flechas también lo mueven.",
+  "exportProof.overview.at": "Detalle: {x} % a lo ancho, {y} % hacia abajo",
+  "exportProof.pair": "Mostrar",
+  "exportProof.tiles": "Calidad",
+  "exportProof.tile": "Calidad {quality}, {size}, {bytes} bytes",
+  "exportProof.tile.waiting": "Calidad {quality}, midiendo",
+  "exportProof.failed": "No se pudo crear la calidad {quality}.",
+  "exportProof.failed.format": "Este navegador no puede escribir {format}.",
+  "exportProof.retry": "Reintentar",
+  "exportProof.retry.label": "Reintentar la calidad {quality}",
+  "exportProof.error": "No se pudo leer la imagen.",
+  "exportProof.measuring": "Medidas: {done} de {total}…",
+  "exportProof.done": "No se guarda nada hasta que descargues.",
+  "exportProof.use": "Usar calidad {quality}",
+  "exportProof.use.none": "Elige una calidad",
+  "exportProof.cancel": "Cancelar",
+
   // Export › Limit file size › Compare
   "exportCompare.title": "Comparar editada y exportada",
   "exportCompare.body":

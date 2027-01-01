@@ -215,6 +215,29 @@ export const chrome = {
   "exportLimit.resize": "Redimensionner…",
   "exportLimit.compare": "Comparer…",
 
+  // Export › Compare qualities
+  "exportProof.open": "Comparer les qualités…",
+  "exportProof.title": "Comparer les qualités",
+  "exportProof.quality": "Qualité {quality}",
+  "exportProof.body": "La même partie de l'image modifiée à 100 %, en {format}. Chaque taille est celle du fichier entier.",
+  "exportProof.overview": "Choisir un détail",
+  "exportProof.overview.hint": "Cliquez ou faites glisser sur l'image pour choisir un détail. Les flèches le déplacent aussi.",
+  "exportProof.overview.at": "Détail : {x} % en largeur, {y} % en hauteur",
+  "exportProof.pair": "Afficher",
+  "exportProof.tiles": "Qualité",
+  "exportProof.tile": "Qualité {quality}, {size}, {bytes} octets",
+  "exportProof.tile.waiting": "Qualité {quality}, mesure en cours",
+  "exportProof.failed": "Impossible de créer la qualité {quality}.",
+  "exportProof.failed.format": "Ce navigateur ne peut pas écrire {format}.",
+  "exportProof.retry": "Réessayer",
+  "exportProof.retry.label": "Réessayer la qualité {quality}",
+  "exportProof.error": "Impossible de lire l'image.",
+  "exportProof.measuring": "Mesurées : {done} sur {total}…",
+  "exportProof.done": "Rien n'est enregistré avant le téléchargement.",
+  "exportProof.use": "Utiliser la qualité {quality}",
+  "exportProof.use.none": "Choisissez une qualité",
+  "exportProof.cancel": "Annuler",
+
   // Export › Limit file size › Compare
   "exportCompare.title": "Comparer Modifiée et Exportée",
   "exportCompare.body":
