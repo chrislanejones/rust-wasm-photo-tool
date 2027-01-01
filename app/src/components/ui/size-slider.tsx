@@ -161,6 +161,10 @@ interface DotsSliderProps extends CommonProps {
   /** Shown IN PLACE of the preset row, the track keeping the presets' scale —
    *  a row's alternate form while Alt is held (Corner Radius's corners). */
   presetsSlot?: ReactNode;
+  /** False: the caller draws these quick values itself (Resize & Compress's
+   *  grid), so this row never does. The track is the no-circles one, legal
+   *  ends included, and the input stays the same element. */
+  presetRow?: boolean;
 }
 
 type SizeSliderProps = PlainSliderProps | DotsSliderProps;
@@ -261,8 +265,8 @@ export function SizeSlider(props: SizeSliderProps) {
           // so, or the Alt form in its place) over the track, which keeps the
           // presets' scale. The row is a sibling slot BEFORE the input, so
           // the input stays the same element when the circles come and go.
-          const { presets, corner, renderPreset, variant = "dots", presetsSlot } = props;
-          const rowDrawn = presetsSlot == null && (presetsShown || presetFocus);
+          const { presets, corner, renderPreset, variant = "dots", presetsSlot, presetRow = true } = props;
+          const rowDrawn = presetRow && presetsSlot == null && (presetsShown || presetFocus);
           const stops = trackStops(presets, fieldMin, fieldMax, rowDrawn);
           return (
             <>

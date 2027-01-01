@@ -4,16 +4,13 @@ import type { ScrubNumberFieldProps } from "@/components/ui/scrub-number-field";
 import type { ControlRowProps } from "@/components/ui/control-row";
 import { NumberField } from "@/components/ui/number-field";
 import { useT } from "@/lib/i18n";
+import { SCALE_PRESETS } from "@/lib/resizePresets";
 
 /** The compact boxes' input: no native spinner (Chromium reserves ~15px for
  *  it, which clipped "2000" to "200" in the 218px dock column) and the 6px
  *  padding step. The arrow keys still step the value; typing is the point. */
 const COMPACT_INPUT =
   "px-1.5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
-
-/** Scale's quick values. Exported for a caller that draws Scale itself
- *  (Resize's compact panel, `withScale={false}`). */
-export const SCALE_PRESETS = [10, 25, 50, 75, 100] as const;
 
 interface Props {
   /** Width / height as strings (controlled — lets the field hold transient input). */
