@@ -7,7 +7,8 @@
 // the file half only, so a test can hand it a fake handle.
 import { t } from "@/lib/i18n";
 import { IHORSE_EXTENSION, IHORSE_MIMETYPE } from "./format";
-import { deleteStoredProjectHandle, loadStoredProjectHandles, storeProjectHandle } from "./handleStore";
+import { deleteStoredProjectHandle, loadStoredProjects, storeProjectHandle } from "./handleStore";
+import { forgetAllProjectFiles, forgetProjectFile, projectFileRemembered } from "./projectFile";
 
 /** The part of a writable stream used here. */
 interface ProjectWritable {
@@ -91,8 +92,12 @@ let loaded: Promise<void> | null = null;
 /** Read the stored pairs into memory, once per page. A pair set since the
  *  page opened wins over a stored one. Never rejects. */
 export function loadRememberedProjectHandles(): Promise<void> {
-  loaded ??= loadStoredProjectHandles().then((stored) => {
-    for (const [photoId, handle] of stored) if (!handles.has(photoId)) handles.set(photoId, handle);
+  loaded ??= loadStoredProjects().then((stored) => {
+    for (const [photoId, { handle, edited }] of stored) {
+      if (handles.has(photoId)) continue;
+      handles.set(photoId, handle);
+      projectFileRemembered(photoId, handle.name, edited);
+    }
   });
   return loaded;
 }
@@ -145,6 +150,7 @@ export function projectHandleFor(photoId: string | null | undefined): ProjectFil
 export function forgetProjectHandle(photoId: string): void {
   handles.delete(photoId);
   claims.delete(photoId);
+  forgetProjectFile(photoId);
   void deleteStoredProjectHandle(photoId);
 }
 
@@ -153,6 +159,7 @@ export function forgetAllProjectHandles(): void {
   handles.clear();
   claims.clear();
   checking.clear();
+  forgetAllProjectFiles();
   loaded = null;
 }
 
