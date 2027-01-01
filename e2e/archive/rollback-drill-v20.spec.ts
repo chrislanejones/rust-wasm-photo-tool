@@ -1,5 +1,6 @@
 import { test, expect } from "../guard/test";
 import { guardContext } from "../guard/context";
+import { resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { decodeCapture } from "../../app/src/lib/editPersistence";
 import { encodeArchive } from "../../app/src/lib/editArchive";
@@ -11,12 +12,6 @@ import { engine, exportPng, exposeEngine, ICON, localOnly, photoSize, pick, resu
 //
 //   ROLLBACK_OLD_DIST=<a v10.16 checkout>/www-dist \
 //     pnpm exec playwright test --config e2e/archive/rollback-drill-v20.config.ts
-//
-// Part C also needs that checkout's own archive reader, as a module Node loads:
-//   esbuild app/src/lib/editArchive.ts --bundle --format=esm --platform=node \
-//     --alias:@=./app/src --outfile=reader.mjs     (run in the old checkout)
-//   ROLLBACK_OLD_READER=<absolute path>/reader.mjs
-// Run again 01-01-2027 against v10.17, which also writes v19 logs: green.
 //
 // If the release with ADR-127 ships and we roll back to v10.16, does a photo
 // edited in between still open, with its edit? Both builds are served on ONE
@@ -33,8 +28,9 @@ import { engine, exportPng, exposeEngine, ICON, localOnly, photoSize, pick, resu
 //   B  An edit made in v10.16 opens here, trimmed, never with a stale box.
 //   C  CLOUD COPY ONLY. The archive this build uploads, FRAM section and all,
 //      put in the store as v10.16's own reader decodes it: opens with the edit.
-//      That reader is the one inside the v10.16 bundle's source, which skips a
-//      tag it doesn't know; `editArchive.frame.test.ts` pins the skip.
+//      That reader is imported from the old checkout itself (beside its
+//      www-dist, so ROLLBACK_OLD_DIST must be inside one), and skips a tag it
+//      doesn't know; `editArchive.frame.test.ts` pins the skip.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TRIMMED = "240×360";
@@ -219,12 +215,11 @@ test("rollback drill v20: v10.16 opens the photo WITH its edit, exports it trimm
         };
       }),
   );
-  // v10.16's reader drops nothing but the tag it doesn't know.
-  const { readArchive } = await import(process.env.ROLLBACK_OLD_READER ?? "../../app/src/lib/editArchive");
-  const read = readArchive(archive) as { kind: string; edit: Record<string, unknown> };
-  expect(read.kind).toBe("ok");
-  const { frame: _frame, ...edit } = read.edit;
-  if (process.env.ROLLBACK_OLD_READER) expect(_frame, "v10.16's reader knows no frame").toBeUndefined();
+  // The old checkout's own reader: it drops nothing but the tag it doesn't know.
+  const { readArchive } = await import(resolve(process.env.ROLLBACK_OLD_DIST!, "../app/src/lib/editArchive.ts"));
+  const { kind, edit } = readArchive(archive) as { kind: string; edit: Record<string, unknown> };
+  expect(kind, "the old reader takes the archive").toBe("ok");
+  expect(edit.frame, "and knows no frame").toBeUndefined();
   await old.evaluate(
     async ({ packed, id }) => {
       const edit = JSON.parse(packed, (_k, v) =>

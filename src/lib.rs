@@ -1082,9 +1082,11 @@ impl ImageHorseTool {
         if x == 0 && y == 0 && cw == w && ch == h {
             return; // Already tight — nothing to shrink.
         }
-        // An opened file keeps its own box: only the border goes.
+        // An opened file keeps its own box: only the border goes. A page doesn't:
+        // the drawing can sit inside it, and the document is now the drawing.
         let file = self
             .frame()
+            .filter(|f| f.kind == frame::FrameKind::File)
             .map(|f| f.map(|b| (b.0 - x, b.1 - y, b.2, b.3)));
         self.crop_in_place(x, y, cw, ch);
         self.frame = file;

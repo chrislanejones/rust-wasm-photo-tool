@@ -303,3 +303,63 @@ fn a_log_without_the_op_has_no_box() {
     assert!(r.get_frame().is_empty());
     assert_eq!(exported(&r), (24, 36));
 }
+
+/// The ids of the document's layers, bottom first.
+fn layer_ids(t: &ImageHorseTool) -> Vec<u32> {
+    t.get_layers()
+        .split("\"id\":")
+        .skip(1)
+        .map(|s| s.split(|c: char| !c.is_ascii_digit()).next().unwrap()) // allow: rust-panic
+        .map(|n| n.parse().unwrap()) // allow: rust-panic
+        .collect()
+}
+
+/// Review of #803: the border is rebuilt around what is SHOWN, so paint past
+/// the file's edge was cut for good while its layer was hidden.
+#[test]
+fn a_new_border_keeps_what_a_hidden_layer_drew_past_the_file() {
+    let red = |t: &ImageHorseTool| {
+        let cap = t.capture_composite_excluding_background();
+        cap.rgba
+            .chunks_exact(4)
+            .filter(|p| p[0] == 255 && p[1] == 0 && p[3] == 255)
+            .count()
+    };
+    // On the photo itself, then on a layer above it.
+    for above in [false, true] {
+        let mut t = opened();
+        if above {
+            t.add_layer("Above");
+        }
+        paint(&mut t, 95.0, 30.0); // in the border, right of the file
+        let (drawn, whole) = (red(&t), exported(&t));
+        assert!(drawn > 0 && whole.0 > 80, "painted past the file");
+        let id = t.active_layer_id();
+        t.set_layer_visible(id, false);
+        for pad in [0, 25, 10] {
+            t.set_artboard_border(pad, 9, 9, 9, 255);
+        }
+        t.set_layer_visible(id, true);
+        t.recomposite();
+        assert_eq!(red(&t), drawn, "every painted pixel, above: {above}");
+        assert_eq!(exported(&t), whole, "above: {above}");
+    }
+}
+
+/// Review of #803: with a second Canvas left, a New Canvas's page is still
+/// there when the document shrinks to a drawing INSIDE it, and moving the page
+/// by the drawing's offset went below zero.
+#[test]
+fn deleting_one_of_two_canvases_shrinks_to_the_drawing() {
+    // An empty New Canvas, drawn on well inside its edges.
+    let mut t = open(&[0; 80 * 60 * 4], 80, 60, 2, Some(PAD));
+    assert_eq!(size(&t), (100, 80));
+    paint(&mut t, 50.0, 40.0);
+    let drawn = exported(&t);
+    assert!(drawn.0 < 20 && drawn.1 < 20, "only the drawing");
+    let canvas = layer_ids(&t)[0];
+    assert!(t.duplicate_layer(canvas) > 0);
+    assert!(t.remove_layer(canvas));
+    assert_eq!(size(&t), drawn);
+    assert_eq!(exported(&t), drawn);
+}

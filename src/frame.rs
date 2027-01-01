@@ -121,12 +121,20 @@ impl ImageHorseTool {
     /// The box `set_artboard_border` rebuilds the document around, and the
     /// frame it leaves, both in today's document pixels.
     ///
-    /// An opened file: everything it would export, and the file's own box. Any
-    /// other document: the bottom picture's drawn pixels, as before, which
-    /// become the page (an empty page keeps the one it had).
+    /// An opened file: everything it would export, every pixel its layers hold,
+    /// and the file's own box. The pixels are read layer by layer, hidden and
+    /// masked ones too: the rebuild cuts what lies outside this box, and
+    /// showing the layer again could not bring it back. Any other document: the
+    /// bottom picture's drawn pixels, as before, which become the page (an
+    /// empty page keeps the one it had).
     pub(crate) fn border_box(&self, photo_idx: usize) -> (PageBox, DocFrame) {
         if let Some(file) = self.frame().filter(|f| f.kind == FrameKind::File) {
-            return (self.excluding_background_box(), file);
+            let held = self
+                .layers
+                .iter()
+                .filter(|l| !l.is_canvas())
+                .filter_map(|l| tight_bbox(&l.buf.data, self.width, self.height));
+            return (held.fold(self.excluding_background_box(), union), file);
         }
         let drawn = tight_bbox(&self.layers[photo_idx].buf.data, self.width, self.height);
         let around = drawn.unwrap_or((0, 0, self.width, self.height));

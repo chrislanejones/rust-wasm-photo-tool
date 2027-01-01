@@ -47,14 +47,14 @@ export async function dropWithoutWaiting(page: Page, files: DroppedFile[]): Prom
       const dt = new DataTransfer();
       for (const { name, b64, type, lastModified } of files) {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-        dt.items.add(new File([bytes], name, { type, lastModified }));
+        dt.items.add(new File([bytes], name, { type, ...(lastModified !== undefined && { lastModified }) }));
       }
       const send = (type: string) => !window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
       send("dragenter");
       send("dragover");
       return send("drop");
     },
-    files.map(({ name, bytes, type, lastModified }) => ({ name, type, lastModified, b64: Buffer.from(bytes).toString("base64") })),
+    files.map(({ name, bytes, type, lastModified }) => ({ name, type, b64: Buffer.from(bytes).toString("base64"), lastModified })),
   );
 }
 
