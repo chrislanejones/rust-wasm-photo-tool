@@ -84,6 +84,8 @@ import { ZipRecipePicker } from "@/components/ZipRecipePicker";
 import { CameraInfoPicker } from "@/components/CameraInfoPicker";
 import { ExportSizeLimit, type ExportSizeLimitWiring } from "@/components/ExportSizeLimit";
 import { QualityProof, type QualityPick } from "@/components/QualityProof";
+import { ResponsiveSet } from "@/components/ResponsiveSet";
+import { sanitizeExportStem } from "@/lib/exportFileName";
 import { resultHead } from "@/lib/exportUnderLimit";
 import { canProof } from "@/lib/qualityProof";
 import { cameraInfoOf } from "@/lib/exif/cameraInfo";
@@ -391,6 +393,15 @@ function ExportBody({
   const proofShown =
     limitShown && !limitActive && !!sizeLimit && canProof(sizeLimit.format) && ext === RECIPE_EXT[sizeLimit.format];
   const pickUsed = pick && !limitActive ? pick : null;
+  // Responsive set: its own ZIP of this one photo. It takes the name typed
+  // above, else the photo's own (`naji-480.webp`, no "-revised"), and the
+  // quality in use; a recipe and the limit are for the one plain file.
+  const [settingUp, setSettingUp] = React.useState(false);
+  const prepareSet = scope === "selected" && kind === "raster" ? sizeLimit?.prepareSet : undefined;
+  const setQuality = pick?.quality ?? sizeLimit?.maxQuality ?? 100;
+  const setStem =
+    sanitizeExportStem(fileName.value === fileName.defaultStem ? fileName.defaultStem.replace(/-revised$/, "") : fileName.value) ??
+    "image";
   const download = () => {
     if (pickUsed) sizeLimit?.download(pickUsed.blob);
     else if (!limitActive) onDownload();
@@ -570,6 +581,26 @@ function ExportBody({
               setProofing(false);
             }}
           />
+        )}
+
+        {/* 3⅜. Responsive set — several sizes of this photo in one ZIP. */}
+        {prepareSet && sizeLimit && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-primary">{t("responsiveSet.row")}</span>
+            <PanelAction data-testid="responsive-set-open" className="ml-auto" onClick={() => setSettingUp(true)}>
+              {t("responsiveSet.open")}
+            </PanelAction>
+            {settingUp && (
+              <ResponsiveSet
+                inputKey={`${sizeLimit.docKey}|${cameraInfo}|${setQuality}`}
+                stem={setStem}
+                quality={setQuality}
+                cameraInfo={cameraInfo}
+                prepare={prepareSet}
+                onOpenChange={setSettingUp}
+              />
+            )}
+          </div>
         )}
 
         {/* 3½. Under N KB — opt-in, Selected raster only. */}

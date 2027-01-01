@@ -166,7 +166,7 @@ function ScaleQualityGrid({
         }}
       >
         <div role="row" className={cn(ROW, "h-4 items-center text-center text-2xs tabular-nums")}>
-          <span role="columnheader" className="sr-only">
+          <span role="columnheader" className="whitespace-nowrap text-left text-theme-muted-foreground">
             {t("resize.scale")}
           </span>
           {QUALITY_PRESETS.map((q, i) => (

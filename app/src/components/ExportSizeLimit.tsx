@@ -52,6 +52,7 @@ const ERROR = "text-2xs text-destructive leading-relaxed";
 
 const NAME: Record<ExportFormat, string> = { jpeg: "JPEG", png: "PNG", webp: "WebP", avif: "AVIF" };
 
+import type { PrepareResponsiveSet } from "@/lib/responsiveSet";
 export type PrepareLimitedExport = (choice: CameraInfo) => Promise<{
   width: number;
   height: number;
@@ -84,6 +85,8 @@ export type ExportSizeLimitWiring = ExportSizeLimitProps & {
    *  recipe's own format when it falls on the other side of the canvas rule.
    *  The gallery entry's size can lag an unsaved crop (QC 12-14). */
   size?: { width: number; height: number };
+  /** The capture Responsive set makes its files from; omitted, no button. */
+  prepareSet?: PrepareResponsiveSet;
 };
 
 export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize }: ExportSizeLimitProps) {

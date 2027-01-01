@@ -237,6 +237,38 @@ export const chrome = {
   "exportProof.use.none": "Elige una calidad",
   "exportProof.cancel": "Cancelar",
 
+  // Export › Responsive set
+  "responsiveSet.row": "Varios tamaños para una página web",
+  "responsiveSet.open": "Conjunto adaptable…",
+  "responsiveSet.title": "Conjunto adaptable",
+  "responsiveSet.body": "Un ZIP de la imagen editada en varios tamaños. Cada marca es un archivo.",
+  "responsiveSet.source": "Desde {width} × {height} · Calidad {quality}",
+  "responsiveSet.grid": "Tamaños y formatos",
+  "responsiveSet.width": "Ancho",
+  "responsiveSet.native": "El tamaño de la imagen",
+  "responsiveSet.tooWide": "Más ancho que la imagen",
+  "responsiveSet.unsupported": "Este navegador no puede escribir {format}, así que se omiten esos archivos.",
+  "responsiveSet.jpeg": "JPEG no tiene transparencia: las zonas transparentes quedan blancas.",
+  "responsiveSet.html": "Incluir ejemplo HTML",
+  "responsiveSet.html.alt": "Texto alternativo",
+  "responsiveSet.html.hint":
+    "Di qué muestra la imagen; si lo dejas vacío, los lectores de pantalla la omiten. Ajusta el valor sizes de muestra (100vw) al diseño de tu página.",
+  "responsiveSet.html.sizesNote":
+    "sizes es una muestra y depende de tu diseño: 100vw significa que la imagen es tan ancha como la ventana.",
+  "responsiveSet.status.none": "Marca al menos un tamaño.",
+  "responsiveSet.status.count": { one: "{count} imagen por crear.", other: "{count} imágenes por crear." },
+  "responsiveSet.status.html": "Más 1 archivo HTML.",
+  "responsiveSet.status.making": "Creando {n} de {total}: {file}",
+  "responsiveSet.status.stopping": "Se detendrá después de {file}…",
+  "responsiveSet.status.failed": "No se pudo crear {files}.",
+  "responsiveSet.status.ready": "{done} de {total} imágenes listas.",
+  "responsiveSet.status.done": { one: "{count} imagen · {size}.", other: "{count} imágenes · {size} en total." },
+  "responsiveSet.status.zipFailed": "No se pudo crear el ZIP. Inténtalo de nuevo.",
+  "responsiveSet.stop": "Detener",
+  "responsiveSet.close": "Cerrar",
+  "responsiveSet.rest": "Crear las otras {count}",
+  "responsiveSet.partial": "Descargar las listas ({count})",
+
   // Export › Limit file size › Compare
   "exportCompare.title": "Comparar editada y exportada",
   "exportCompare.body":

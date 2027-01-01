@@ -235,6 +235,38 @@ export const chrome = {
   "exportProof.use.none": "Choose a quality",
   "exportProof.cancel": "Cancel",
 
+  // Export › Responsive set
+  "responsiveSet.row": "Several sizes for a web page",
+  "responsiveSet.open": "Responsive set…",
+  "responsiveSet.title": "Responsive set",
+  "responsiveSet.body": "One ZIP of the edited image in several sizes. Each tick is one file.",
+  "responsiveSet.source": "From {width} × {height} · Quality {quality}",
+  "responsiveSet.grid": "Sizes and formats",
+  "responsiveSet.width": "Width",
+  "responsiveSet.native": "The image's own size",
+  "responsiveSet.tooWide": "Wider than the image",
+  "responsiveSet.unsupported": "This browser can't write {format}, so those files are left out.",
+  "responsiveSet.jpeg": "JPEG has no transparency: clear areas become white.",
+  "responsiveSet.html": "Include HTML example",
+  "responsiveSet.html.alt": "Alt text",
+  "responsiveSet.html.hint":
+    "Say what the image shows; left empty, screen readers skip it. Set the page's sample sizes value (100vw) to match your own layout.",
+  "responsiveSet.html.sizesNote":
+    "sizes is a sample and depends on your layout: 100vw means the image is as wide as the window.",
+  "responsiveSet.status.none": "Tick at least one size.",
+  "responsiveSet.status.count": { one: "{count} image to make.", other: "{count} images to make." },
+  "responsiveSet.status.html": "Plus 1 HTML file.",
+  "responsiveSet.status.making": "Making {n} of {total}: {file}",
+  "responsiveSet.status.stopping": "Stopping after {file}…",
+  "responsiveSet.status.failed": "Couldn't make {files}.",
+  "responsiveSet.status.ready": "{done} of {total} images are ready.",
+  "responsiveSet.status.done": { one: "{count} image · {size}.", other: "{count} images · {size} in total." },
+  "responsiveSet.status.zipFailed": "Couldn't make the ZIP. Try again.",
+  "responsiveSet.stop": "Stop",
+  "responsiveSet.close": "Close",
+  "responsiveSet.rest": "Make the other {count}",
+  "responsiveSet.partial": "Download finished ({count})",
+
   // Export › Limit file size › Compare
   "exportCompare.title": "Compare Edited and Export",
   "exportCompare.body":

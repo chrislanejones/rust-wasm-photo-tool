@@ -26,6 +26,7 @@ import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 import { activateSubTool } from "@/features/tools/activateSubTool";
 import { subToolByKey } from "@/features/tools/toolGroups";
 import type { ExportSizeLimitWiring } from "@/components/ExportSizeLimit";
+import type { PrepareResponsiveSet } from "@/lib/responsiveSet";
 
 export function useExportSizeLimit({
   stamp,
@@ -82,11 +83,21 @@ export function useExportSizeLimit({
   // The camera info source is read once per photo, not once per encode.
   const sourceTiffCache = useRef<{ key: string; tiff: Uint8Array<ArrayBuffer> | null } | null>(null);
 
+  const readSourceTiff = useCallback(async () => {
+    const entry = photos.find((p) => p.id === activePhotoId);
+    if (!entry) return null;
+    const key = compareBaselineKey(entry) ?? "";
+    if (sourceTiffCache.current?.key !== key) {
+      const orig = await getOriginal(key);
+      sourceTiffCache.current = { key, tiff: orig ? readExifTiff(new Uint8Array(orig.bytes), orig.mimeType) : null };
+    }
+    return sourceTiffCache.current.tiff;
+  }, [photos, activePhotoId]);
+
   const prepare = useCallback(
     async (choice: CameraInfo) => {
       const tool = stamp.toolRef.current;
       if (!tool) return null;
-      const entry = photos.find((p) => p.id === activePhotoId) ?? null;
       const format = exportFormat;
       // ATOMIC CAPTURE (ADR-024): pixels and the size that describes them in
       // one call, once per search — every encode below reuses them.
@@ -96,15 +107,7 @@ export function useExportSizeLimit({
       const { rgba, width, height } = cap;
       cap.free();
 
-      let sourceTiff: Uint8Array<ArrayBuffer> | null = null;
-      if (entry && carriesSourceTiff(choice, format)) {
-        const key = compareBaselineKey(entry) ?? "";
-        if (sourceTiffCache.current?.key !== key) {
-          const orig = await getOriginal(key);
-          sourceTiffCache.current = { key, tiff: orig ? readExifTiff(new Uint8Array(orig.bytes), orig.mimeType) : null };
-        }
-        sourceTiff = sourceTiffCache.current.tiff;
-      }
+      const sourceTiff = carriesSourceTiff(choice, format) ? await readSourceTiff() : null;
 
       return {
         width,
@@ -122,7 +125,43 @@ export function useExportSizeLimit({
           ),
       };
     },
-    [stamp, exportFormat, photos, activePhotoId, exportCanvasBackground, canvasBgTransparent],
+    [stamp, exportFormat, readSourceTiff, exportCanvasBackground, canvasBgTransparent],
+  );
+
+  // Responsive set: ONE capture for every size and format, so they all show
+  // the same picture at the same shape. JPEG's canvas rule decides for all: a
+  // transparent canvas, which JPEG can't write, is left off every file.
+  const prepareSet = useCallback<PrepareResponsiveSet>(
+    async (choice) => {
+      const tool = stamp.toolRef.current;
+      if (!tool) return null;
+      const cap = includeCanvasInExport({ exportCanvasBackground, format: "jpeg", canvasBgTransparent })
+        ? await tool.capture_composite()
+        : await tool.capture_composite_excluding_background();
+      const { rgba, width, height } = cap;
+      cap.free();
+      const sourceTiff = choice === "all" ? null : await readSourceTiff();
+      return {
+        width,
+        height,
+        rgba,
+        finalize: async (blob, format, w, h) =>
+          new Blob(
+            [
+              cameraInfoForReencoded(
+                new Uint8Array(await blob.arrayBuffer()),
+                format,
+                choice,
+                carriesSourceTiff(choice, format) ? sourceTiff : null,
+                w,
+                h,
+              ),
+            ],
+            { type: blob.type },
+          ),
+      };
+    },
+    [stamp, readSourceTiff, exportCanvasBackground, canvasBgTransparent],
   );
 
   const download = useCallback(
@@ -167,6 +206,7 @@ export function useExportSizeLimit({
       canvasBgTransparent,
     ].join(":"),
     prepare,
+    prepareSet,
     onResize,
     download,
     size: recipeOwnSize ? recipeDims : exportDims,
