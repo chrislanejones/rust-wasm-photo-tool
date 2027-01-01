@@ -141,16 +141,16 @@ test("a transparent image: WebP keeps the hole, JPEG fills it white", async ({ p
   await open(page);
   await upload(page, "hole.png", true);
   const dialog = await openExport(page, "WebP");
-  let proof = await openProof(page, dialog);
+  const webp = await openProof(page, dialog);
   const center = async (q: number) => {
     const t = await tilePixels(page, q);
     const i = (Math.floor(t.h / 2) * t.w + Math.floor(t.w / 2)) * 4;
     return Array.from(t.px.subarray(i, i + 4));
   };
   for (const q of QUALITIES) expect((await center(q))[3]).toBe(0);
-  await proof.getByRole("button", { name: "Cancel" }).click();
+  await webp.getByRole("button", { name: "Cancel" }).click();
   await dialog.getByRole("radio", { name: "JPEG", exact: true }).click();
-  proof = await openProof(page, dialog);
+  await openProof(page, dialog);
   for (const q of QUALITIES) for (const c of await center(q)) expect(c).toBeGreaterThan(245);
 });
 
@@ -255,8 +255,8 @@ test("close midway, change format, retry a failed encode: nothing stale or stuck
 
 test("switching photos never carries a pick across", async ({ page }) => {
   await open(page);
-  await upload(page, "one.png");
-  await page.locator('input[type="file"]').first().setInputFiles(join(__dirname, "fixtures/paper-1200x900.png"));
+  // Together: the empty editor's file input goes once a photo is open.
+  await page.locator('input[type="file"]').first().setInputFiles(["paper-1200x900.png", "resize-1600x1200.png"].map((f) => join(__dirname, "fixtures", f)));
   await expect(page.locator(".photo-thumb")).toHaveCount(2, { timeout: 30_000 });
   await page.locator(".photo-thumb").first().click();
   await page.waitForTimeout(1500);
@@ -294,20 +294,23 @@ for (const [name, width, height, tiles] of [
         await page.setViewportSize({ width, height });
         // A dock-width window greets once with a notice, over the dialog.
         if (width <= 1275) {
-          await expect(page.getByRole("dialog")).toHaveCount(2);
-          await page.getByRole("dialog").last().getByRole("button").last().click();
-          await expect(page.getByRole("dialog")).toHaveCount(1);
+          // By attribute: the dialog underneath is hidden from role queries.
+          const dialogs = page.locator('[role="dialog"]');
+          await expect(dialogs).toHaveCount(2);
+          await dialogs.last().getByRole("button").last().click();
+          await expect(dialogs).toHaveCount(1);
         }
         await dialog.getByTestId("export-quality").locator("xpath=following-sibling::button").click();
         const proof = page.getByTestId("quality-proof");
-        await allPainted(proof, QUALITIES.slice(tiles === 4 ? 0 : 2));
+        await allPainted(proof, QUALITIES.slice(0, tiles));
         if (tiles === 2) {
           await expect(proof.locator('[data-testid^="quality-proof-"] canvas').filter({ visible: true })).toHaveCount(3);
-          await proof.getByRole("radio", { name: "50 · 70" }).click();
-          await allPainted(proof, [50, 70]);
-          await sameRegion(proof, [50, 70]);
+          const before = await sameRegion(proof, [50, 70]);
+          await proof.getByRole("radio", { name: "80 · 90" }).click();
+          await allPainted(proof, [80, 90]);
+          expect(await sameRegion(proof, [80, 90]), "the same place").toEqual(before);
         }
-        const r = await sameRegion(proof, [50, 70]);
+        const r = await sameRegion(proof, tiles === 4 ? QUALITIES : [80, 90]);
         expect(r[2]).toBeGreaterThan(120);
         expect(r[3]).toBeGreaterThan(70);
         const bad = await proof.evaluate((el) => {
