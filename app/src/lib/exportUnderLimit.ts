@@ -15,9 +15,9 @@
 // the encoder's bytes with the chosen camera info already written in — so the
 // size that decides "under" is the size of the file that downloads.
 import { encodeUnder } from "@/lib/batchResize";
-import { formatFromMime, type ExportFormat } from "@/lib/exportImage";
+import { formatFromMime, formatName, type ExportFormat } from "@/lib/exportImage";
 import { KB } from "@/lib/format";
-import { formatNumber, t } from "@/lib/i18n";
+import { formatNumber, t, type useT } from "@/lib/i18n";
 
 /** Bytes in one Export "KB". */
 const EXPORT_KB_BYTES = KB;
@@ -127,6 +127,17 @@ export async function searchUnderLimit(opts: {
     lossless: false,
     encodes: r.encodes,
   };
+}
+
+/** "149 KB · WebP · Quality 19": the result line, Compare's summary, and the
+ *  footer's for a quality picked in Compare qualities. */
+export function resultHead(
+  say: ReturnType<typeof useT>,
+  outcome: Pick<LimitOutcome, "bytes" | "format" | "quality" | "lossless">,
+): string {
+  const size = decimalKb(outcome.bytes);
+  const format = formatName(outcome.format);
+  return outcome.lossless ? `${size} · ${format}` : say("exportLimit.result", { size, format, quality: outcome.quality });
 }
 
 /** The smallest whole-KB limit the measured miss would meet. */

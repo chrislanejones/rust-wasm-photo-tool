@@ -22,7 +22,7 @@ import { restoreLayerStack, restoreStoredText } from "@/lib/restoreLayerStack";
 export const EXPORT_FORMATS = ["png", "jpeg", "webp", "avif"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
-const MIME: Record<ExportFormat, string> = {
+export const MIME: Record<ExportFormat, string> = {
   png: "image/png",
   jpeg: "image/jpeg",
   webp: "image/webp",

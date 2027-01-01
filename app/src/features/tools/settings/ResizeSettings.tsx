@@ -1,11 +1,12 @@
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 // ===== FILE: app/src/features/tools/settings/ResizeSettings.tsx =====
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scaling, FileArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PanelFoot } from "@/components/ui/panel-action-bar";
 import { canEncode } from "@/lib/encodeSupport";
-import { DimensionFields, SCALE_PRESETS } from "@/components/DimensionFields";
+import { DimensionFields } from "@/components/DimensionFields";
+import { useAdaptiveDensity, useExtraFits } from "@/components/ui/panel-density";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { useScaleBaseline } from "@/hooks/useScaleBaseline";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -26,7 +27,10 @@ import { ActionTile } from "@/components/ui/action-tile";
 import { WeightMeter } from "@/components/ui/weight-meter";
 import { KB, MB } from "@/lib/format";
 import { formatNumber, t, useT, type MessageKey } from "@/lib/i18n";
+import { QUALITY_PRESETS, SCALE_PRESETS, scaledSize } from "@/lib/resizePresets";
 import { useMeasuredWeight } from "./useMeasuredWeight";
+import { gridRoomNeeded, ScaleQualityPicker } from "./ScaleQualityGrid";
+import { useResizeView } from "./resizeView";
 
 /** Resampling method → Rust filter code (see `resize_with_filter`). */
 const FILTER_CODE = {
@@ -48,10 +52,6 @@ const METHOD_TITLES = {
   "catmull-rom": "resize.method.catmullRom.info",
   nearest: "resize.method.nearest.info",
 } as const satisfies Record<ResampleMethod, MessageKey>;
-
-/** The four quick values above the Quality track — the same preset row Paint's
- *  Opacity and Hardness use. 100 is not among them; see the SizeSlider below. */
-const QUALITY_PRESETS = [50, 70, 80, 90] as const;
 
 /** The preview row, WebP first: it is what shows a photo's real savings. */
 const PREVIEW_FORMATS: readonly ExportFormat[] = ["webp", "jpeg", "png", "avif"];
@@ -225,10 +225,8 @@ export function ResizeSettings({
   const { setBoth, restoreBaseline } = useScaleBaseline(width, height, setWidth, setHeight);
   const handlePercentChange = useCallback(
     (pct: number) => {
-      setBoth(
-        String(Math.max(1, Math.round((imageWidth * pct) / 100))),
-        String(Math.max(1, Math.round((imageHeight * pct) / 100))),
-      );
+      const s = scaledSize(imageWidth, imageHeight, pct);
+      setBoth(String(s.w), String(s.h));
     },
     [imageWidth, imageHeight, setBoth],
   );
@@ -456,6 +454,23 @@ export function ResizeSettings({
     },
   ]);
 
+  // The grid (ScaleQualityGrid) is offered where the preset rows are drawn, a
+  // comfortable panel, and only when the fit check finds room for it.
+  const tall = useAdaptiveDensity() === "comfortable";
+  const extraFits = useExtraFits();
+  const gridOffered = tall && extraFits;
+  const { view, setView } = useResizeView();
+  const gridShown = gridOffered && view === "grid";
+  // When a shorter window takes the switch and grid away from under the
+  // keyboard, focus goes to Scale, which sets what the grid's rows set.
+  const clusterRef = useRef<HTMLDivElement>(null);
+  const gridFocusLost = useRef(false);
+  useLayoutEffect(() => {
+    if (gridOffered || !gridFocusLost.current) return;
+    gridFocusLost.current = false;
+    clusterRef.current?.querySelector<HTMLInputElement>('input[type="range"]')?.focus();
+  }, [gridOffered]);
+
   return (
     // In the Tools body this column grows to the body's height while Apply
     // (the PanelFoot below) has room to sit at the foot: styles.css "Commit
@@ -488,6 +503,26 @@ export function ResizeSettings({
           onPercentChange={handlePercentChange}
           onToggleLock={() => setLockAspect((v) => !v)}
         />
+        <div ref={clusterRef} data-fit-extra={tall ? gridRoomNeeded(gridOffered, view) : undefined}>
+        {gridOffered && (
+          <ScaleQualityPicker
+            view={view}
+            onViewChange={setView}
+            imageWidth={imageWidth}
+            imageHeight={imageHeight}
+            width={newW}
+            height={newH}
+            quality={quality}
+            onPick={(scale, q) => {
+              handlePercentChange(scale);
+              onQualityChange(q);
+            }}
+            weightFormat={FORMAT_LABELS[own]}
+            weight={main.bytes !== null ? kb(main.bytes) : canMeasure && measureApply && !main.failed ? "…" : "—"}
+            disabled={disabled}
+            focusLost={gridFocusLost}
+          />
+        )}
         <ControlCluster>
           {/* The edited dot + reset are W/H's (per-photo, §9): Scale is the
               row that reads them as one number. */}
@@ -498,6 +533,7 @@ export function ResizeSettings({
             onChange={handlePercentChange}
             restoreBaseline={restoreBaseline}
             presets={SCALE_PRESETS}
+            presetRow={!gridShown}
             variant="numbers"
             min={10}
             max={100}
@@ -523,6 +559,7 @@ export function ResizeSettings({
             value={quality}
             onChange={onQualityChange}
             presets={QUALITY_PRESETS}
+            presetRow={!gridShown}
             variant="numbers"
             min={10}
             max={100}
@@ -535,6 +572,7 @@ export function ResizeSettings({
             }}
           />
         </ControlCluster>
+        </div>
 
         {/* Named for what is inside, never "Advanced" (CollapsibleSection).
             Shut, it still says which kernel the next resize uses. Its state

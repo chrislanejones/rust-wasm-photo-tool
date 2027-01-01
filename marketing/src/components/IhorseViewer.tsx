@@ -47,15 +47,15 @@ import ViewerLoading from "./ViewerLoading";
  * be picked out on the picture; the whole thing can be written out as a .ora,
  * a PSD or a PNG. Nothing is uploaded.
  *
- * The sample is "Gifts at the Manger", the nativity the home page opens as a
- * .psd, saved as a project by the editor itself (`pnpm sample:ihorse nativity`
+ * The sample is "Naji in the Snow", the scene the home page opens as a
+ * .psd, saved as a project by the editor itself (`pnpm sample:ihorse naji`
  * in the repo writes it). It is fetched once the page has finished loading
  * (lib/afterLoad.ts), so the prerender writes the empty state and the sample
  * replaces it without slowing the page itself.
  */
 
-export const IHORSE_SAMPLE_URL = "/samples/gifts-at-the-manger.ihorse";
-const IHORSE_SAMPLE_NAME = "Gifts-at-the-Manger.ihorse";
+export const IHORSE_SAMPLE_URL = "/samples/naji-in-the-snow.ihorse";
+const IHORSE_SAMPLE_NAME = "Naji-in-the-Snow.ihorse";
 
 /** The stage's views. "apart" lifts the layers off each other in 3D. */
 type View = IhView | "apart";
