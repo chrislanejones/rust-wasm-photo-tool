@@ -82,7 +82,7 @@ import type {
 import type { ActiveFormat } from "@/lib/plugins";
 import { ZipRecipePicker } from "@/components/ZipRecipePicker";
 import { CameraInfoPicker } from "@/components/CameraInfoPicker";
-import { ExportSizeLimit, type ExportSizeLimitWiring } from "@/components/ExportSizeLimit";
+import { ExportSizeLimit, type ExportSizeLimitWiring, type InnerWindow } from "@/components/ExportSizeLimit";
 import { QualityProof, type QualityPick } from "@/components/QualityProof";
 import { ResponsiveSet } from "@/components/ResponsiveSet";
 import { sanitizeExportStem } from "@/lib/exportFileName";
@@ -195,14 +195,12 @@ interface DownloadDialogProps {
   sizeLimit?: ExportSizeLimitWiring;
 }
 
-interface InnerWindow {
-  close: (() => void) | null;
-}
-
 export function DownloadDialog({ open, onOpenChange, ...rest }: DownloadDialogProps) {
   /** Closes the window open over this one (Compare qualities, Responsive
    *  set), when there is one. */
   const inner = React.useRef<InnerWindow>(null);
+  /** The same for Limit file size's Compare, which its own row opens. */
+  const compare = React.useRef<InnerWindow>(null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* ~600px (max-w-xl, 576): the format tiles fit four across. Capped at
@@ -214,12 +212,13 @@ export function DownloadDialog({ open, onOpenChange, ...rest }: DownloadDialogPr
         // Radix hands Escape to a new top window a moment after it is drawn.
         // Until then this one still hears it, and would close with both.
         onEscapeKeyDown={(e) => {
-          if (!inner.current?.close) return;
+          const close = inner.current?.close ?? compare.current?.close;
+          if (!close) return;
           e.preventDefault();
-          inner.current.close();
+          close();
         }}
       >
-        <ExportBody {...rest} innerRef={inner} />
+        <ExportBody {...rest} innerRef={inner} compareRef={compare} />
       </DialogContent>
     </Dialog>
   );
@@ -243,7 +242,11 @@ function ExportBody({
   svg,
   sizeLimit,
   innerRef,
-}: Omit<DownloadDialogProps, "open" | "onOpenChange"> & { innerRef: React.Ref<InnerWindow> }) {
+  compareRef,
+}: Omit<DownloadDialogProps, "open" | "onOpenChange"> & {
+  innerRef: React.Ref<InnerWindow>;
+  compareRef: React.Ref<InnerWindow>;
+}) {
   const t = useT();
   const multi = photoCount > 1;
   const pickedRecipe = useZipRecipe();
@@ -638,6 +641,7 @@ function ExportBody({
         {/* 3½. Under N KB — opt-in, Selected raster only. */}
         {limitShown && sizeLimit && (
           <ExportSizeLimit
+            innerRef={compareRef}
             format={sizeLimit.format}
             maxQuality={pick?.quality ?? sizeLimit.maxQuality}
             docKey={sizeLimit.docKey}

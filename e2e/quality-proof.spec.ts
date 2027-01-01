@@ -259,8 +259,13 @@ test("close midway, change format, retry a failed encode: nothing stale or stuck
 test("Escape the instant a window opens over Export closes that window only", async ({ page }) => {
   await open(page);
   await upload(page, "noise.png");
-  await openExport(page, "WebP");
-  for (const name of ["Compare qualities…", "Responsive set…"]) {
+  const dialog = await openExport(page, "WebP");
+  for (const name of ["Compare qualities…", "Responsive set…", "Compare…"]) {
+    if (name === "Compare…") {
+      // The measured file's Compare, under Limit file size.
+      await dialog.getByRole("switch", { name: "Limit file size" }).click();
+      await expect(dialog.getByRole("button", { name, exact: true })).toBeVisible({ timeout: 60_000 });
+    }
     // Pressed in the page as the second window lands, before any frame: a
     // press from here would always be too late to catch it.
     const left = await page.evaluate(async (label) => {
