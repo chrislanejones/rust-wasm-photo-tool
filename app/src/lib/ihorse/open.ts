@@ -160,13 +160,15 @@ export async function openIhorseAsNewPhoto(
   // What the file holds is the project as restored: read right after the
   // restore, before the turn's save, which can wait, and watched from there,
   // so an edit made meanwhile reads edited (projectFile.ts).
+  // The restore is inside the try: its own save can throw after the watch
+  // began (CodeRabbit on #804).
   const track: { save?: ProjectSave } = {};
-  const opened = await restoreOpenedPhoto(photoId, toolRef, async (t) => {
-    const restored = await restoreIhorse(t, project);
-    if (photoId) track.save = beginProjectFileSave(photoId, await projectMarkOf(t).catch(() => null));
-    return restored;
-  });
   try {
+    const opened = await restoreOpenedPhoto(photoId, toolRef, async (t) => {
+      const restored = await restoreIhorse(t, project);
+      if (photoId) track.save = beginProjectFileSave(photoId, await projectMarkOf(t).catch(() => null));
+      return restored;
+    });
     return await afterRestore(file, photoId, opened, toolRef, project, track.save);
   } finally {
     if (track.save) endProjectFileSave(track.save);

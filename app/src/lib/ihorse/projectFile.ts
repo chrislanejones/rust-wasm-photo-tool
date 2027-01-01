@@ -86,6 +86,9 @@ export interface ProjectSave {
   readonly photoId: string;
   /** null: an older wasm that can't say, which reads edited. */
   readonly mark: ProjectMark | null;
+  /** Where the current load started, for a photo switched away from and
+   *  back while the save runs: each load is compared only with itself. */
+  since: ProjectMark | null;
   changed: boolean;
 }
 
@@ -94,7 +97,7 @@ const saving = new Map<string, Set<ProjectSave>>();
 /** Start watching for changes made while `photoId` is saved (or opened). End
  *  it with `projectFileSaved`, or `endProjectFileSave` if nothing was saved. */
 export function beginProjectFileSave(photoId: string, mark: ProjectMark | null): ProjectSave {
-  const save: ProjectSave = { photoId, mark, changed: false };
+  const save: ProjectSave = { photoId, mark, since: mark, changed: false };
   let all = saving.get(photoId);
   if (!all) saving.set(photoId, (all = new Set()));
   all.add(save);
@@ -180,7 +183,11 @@ function observe(photoId: string, mark: ProjectMark): void {
   if (g.documentPhotoId !== photoId) return;
   if (g.documentRevision !== mark.documentRevision) return; // read before a load landed
   for (const s of saving.get(photoId) ?? []) {
-    if (s.mark && sameLoad(mark, s.mark) && moved(mark, s.mark)) s.changed = true;
+    if (!s.since) continue; // reads edited already
+    // A later load (a switch back while the save runs) starts from its own
+    // first look; revisions are never compared across loads.
+    if (!sameLoad(mark, s.since)) s.since = mark;
+    else if (moved(mark, s.since)) s.changed = true;
   }
   const file = useProjectFileStore.getState().files[photoId];
   if (!file || file.edited) return;

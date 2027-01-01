@@ -133,6 +133,15 @@ describe("projectFile", () => {
     expect(file("A").edited).toBe(false);
   });
 
+  it("an edit on a later load, while the save still runs, counts (review of #804)", () => {
+    const save = beginProjectFileSave("A", mark({ editRevision: 10 }));
+    onPhoto("A", 2); // switched away and back before the write finished
+    observeProjectDocument("A", mark({ documentRevision: 2, editRevision: 3 })); // its start
+    observeProjectDocument("A", mark({ documentRevision: 2, editRevision: 4 })); // an edit on it
+    landed(save, "Card.ihorse", true);
+    expect(file("A").edited).toBe(true);
+  });
+
   it("a look during the save at the state it saved doesn't count", () => {
     const save = beginProjectFileSave("A", mark({ editRevision: 10 }));
     observeProjectDocument("A", mark({ editRevision: 10 }));
