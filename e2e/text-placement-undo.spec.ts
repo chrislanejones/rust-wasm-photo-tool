@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint } from "./annotation-benchmark-harness";
 import { findCallouts, type CalloutShape, type CalloutText } from "../app/src/lib/callouts";
+import { FRAME_OPS } from "./frame-harness";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Night 10-24 §1 — undoing a text's Placement never loses work.
@@ -272,7 +273,7 @@ test.describe("undoing a text's Placement never loses work (Night 10-24 §1)", (
     await expect.poll(() => layer(page)).toEqual(before);
     const log = await oplog(page);
     expect(log.status).not.toContain("broken");
-    expect(log.cursor, "the undo replayed the log").toBe(1);
+    expect(log.cursor, "the undo replayed the log").toBe(FRAME_OPS + 1);
     await expect(editor(page), "no editor left open over the undone text").toHaveCount(0);
   });
 

@@ -24,6 +24,7 @@
 // THE FILE IS UNTRUSTED INPUT. Somebody else may have made it. `parseManifest`
 // checks every number before any of it reaches the engine, and refuses a file
 // a newer Image Horse wrote in a way this one cannot read.
+import { parseFrame, type DocFrame } from "@/lib/docFrame";
 import type { PersistedAnnotation, PersistedShape } from "@/lib/editPersistence";
 import { FileError, fileMessage, type FileMessage } from "@/lib/fileMessage";
 import { t } from "@/lib/i18n";
@@ -87,6 +88,10 @@ export interface IhorseManifest {
   name: string;
   width: number;
   height: number;
+  /** Where the opened file sits in the document (ADR-127). Optional: absent, or
+   *  read by a version before it, the project exports trimmed to what is
+   *  drawn. No version bump. */
+  frame?: DocFrame;
   /** Index into `layers` of the layer that was selected. */
   activeLayer: number;
   /** The export quality the photo had (0..100), when it had one. */
@@ -232,6 +237,7 @@ export function parseManifest(raw: string): IhorseManifest {
     name: typeof v.name === "string" && v.name.trim() ? v.name.slice(0, 200) : "Project",
     width,
     height,
+    ...(parseFrame(v.frame) ? { frame: parseFrame(v.frame) } : {}),
     activeLayer: Math.min(layers.length - 1, Math.max(0, active)),
     ...(finite(v.exportQuality) ? { exportQuality: Math.min(100, Math.max(0, Math.round(v.exportQuality))) } : {}),
     layers,

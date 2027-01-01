@@ -1,3 +1,4 @@
+import { giveFrames, readFrames, writeFrames, type DocFrame } from "./docFrame";
 import { logDiagnostic } from "./diagnosticsLog";
 import { hasLayerStyles, readLayerStyles, readStyle, writeLayerStyles, type MaskList } from "./layerStyles";
 import { parseSnapshotAnnotations, parseShapes, type SavedBranch, type SavedEdit, type SnapEntry, type PersistedAnnotation, type PersistedShape, type PersistedLayer } from "./editPersistence";
@@ -19,6 +20,8 @@ import { parseSnapshotAnnotations, parseShapes, type SavedBranch, type SavedEdit
 //                                                            Color Overlays
 //                                                         -- "BRCH": Time Machine
 //                                                            branches (ADR-113)
+//                                                         -- "FRAM": where the opened
+//                                                            file sits (ADR-127)
 
 const MAGIC = 0x49485354; // "IHST"
 /** v3 appends a per-snapshot annotations JSON blob after each PNG so
@@ -71,6 +74,12 @@ const TAG_MASK = 0x4b53414d;
  *  photo without its branches (ADR-118); no `COMPAT` bump (ADR-113, amended
  *  12-17). Layout at `encodeBranchSection`. */
 const TAG_BRCH = 0x48435242;
+/** "FRAM": where the opened file sits (ADR-127), one box for the canvas, one
+ *  for each undo then redo step, one for each branch step, in `docFrame.ts`'
+ *  layout. Written only when some document has one. Always last, so a BRCH
+ *  section is where it was. A reader without the tag skips it and exports the
+ *  photo trimmed (ADR-118); no `COMPAT` bump. */
+const TAG_FRAM = 0x4d415246;
 /** `png_ref` meaning "this step's own composite PNG" (one layer, no overlays:
  *  the same pixels, so they are not stored twice). */
 const SAME_AS_COMPOSITE = 0xffffffff;
@@ -99,6 +108,8 @@ export function encodeArchive(
   /** The Time Machine branches (ADR-113). Absent or empty: no BRCH section,
    *  and the archive is byte for byte what it was. */
   branches?: SavedBranch[],
+  /** Where the opened file sits (ADR-127); the steps carry their own. */
+  frame?: DocFrame,
 ): Uint8Array {
   const labelBytes = (s: string) => enc.encode(s);
   const annBytes = enc.encode(annotationsJson);
@@ -146,6 +157,10 @@ export function encodeArchive(
   const branchSection = branches && branches.length > 0
     ? encodeBranchSection(branches, pool, maskList, [canvasPng, ...steps.map((s) => s.png)])
     : null;
+  const frames = [frame, ...[...steps, ...(branches ?? []).flatMap((b) => b.steps)].map((s) => s.frame)];
+  const w = partsWriter();
+  if (frames.some(Boolean)) writeFrames(w.u32, frames);
+  const frameSection = frames.some(Boolean) ? w.join() : null;
   // The compat word is in the header sum above; v6 + trailer writes it in the
   // trailer instead, after the trailer's magic.
   if (WRITE_VERSION < 7) size += 4; // trailer magic
@@ -153,6 +168,7 @@ export function encodeArchive(
   if (stepSection) size += 4 + 4 + stepSection.length;
   if (maskSection) size += 4 + 4 + maskSection.length;
   if (branchSection) size += 4 + 4 + branchSection.length;
+  if (frameSection) size += 4 + 4 + frameSection.length;
   const buf = new ArrayBuffer(size);
   const view = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -204,7 +220,7 @@ export function encodeArchive(
 
   // The section table: v7's tail, or the v6 trailer (magic, compat, table).
   if (WRITE_VERSION < 7) { w32(TRAILER_MAGIC); w32(COMPAT); }
-  w32((stepSection ? 1 : 0) + (maskSection ? 1 : 0) + (branchSection ? 1 : 0));
+  w32((stepSection ? 1 : 0) + (maskSection ? 1 : 0) + (branchSection ? 1 : 0) + (frameSection ? 1 : 0));
   if (stepSection) {
     w32(TAG_STEP);
     wbytes(stepSection);
@@ -214,10 +230,15 @@ export function encodeArchive(
     w32(TAG_MASK);
     wbytes(maskSection);
   }
-  // Last: it names the pool and the masks the two above wrote.
+  // After both: it names the pool and the masks they wrote.
   if (branchSection) {
     w32(TAG_BRCH);
     wbytes(branchSection);
+  }
+  // Last: it counts the branch steps too.
+  if (frameSection) {
+    w32(TAG_FRAM);
+    wbytes(frameSection);
   }
 
   return u8;
@@ -609,6 +630,26 @@ function decodeStepSection(data: Uint8Array, steps: SnapEntry[]): Uint8Array[] {
   return pool;
 }
 
+/** Read a FRAM section onto the canvas and the steps. The branch steps' boxes
+ *  come last, and are used only when BRCH read whole. */
+function decodeFrameSection(
+  data: Uint8Array,
+  docs: Array<{ frame?: DocFrame }>,
+  branchSteps: SnapEntry[],
+): void {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let pos = 0;
+  const frames = readFrames(() => {
+    if (pos + 4 > data.length) throw new Error("FRAM section truncated");
+    const v = view.getUint32(pos, true);
+    pos += 4;
+    return v;
+  });
+  const extra = frames.slice(docs.length);
+  giveFrames(docs, frames.slice(0, docs.length));
+  if (extra.length === branchSteps.length) giveFrames(branchSteps, extra);
+}
+
 /** Read a MASK section onto the live layers and the steps' layers. One that
  *  won't read is dropped on its own, said once: the photo then opens without
  *  its masks and overlays, as every archive before the section did, and keeps
@@ -817,6 +858,7 @@ export function readArchive(data: Uint8Array): ArchiveRead {
   // What a BRCH section continues: the STEP pool and the MASK list as read.
   let pool: Uint8Array[] | undefined;
   let masks: Uint8Array[] | undefined;
+  let branchSteps: SnapEntry[] = [];
   try {
     const count = r32();
     for (let i = 0; i < count; i++) {
@@ -834,6 +876,7 @@ export function readArchive(data: Uint8Array): ArchiveRead {
         // photo, its steps and its masks are already read.
         try {
           const read = decodeBranchSection(body, pool, masks, [canvasPng, ...undoStack.map((s) => s.png), ...redoStack.map((s) => s.png)]);
+          branchSteps = read.flatMap((b) => b.steps);
           const kept = branchesInHistory(read, undoStack.length, redoStack.length);
           if (kept.length < read.length) {
             logDiagnostic("CONVEX_DB", `Archive BRCH: ${read.length - kept.length} of ${read.length} branches fork from a step this archive doesn't hold; opening without them.`);
@@ -841,6 +884,12 @@ export function readArchive(data: Uint8Array): ArchiveRead {
           if (kept.length > 0) edit.branches = kept;
         } catch (e) {
           logDiagnostic("CONVEX_DB", `Archive BRCH section didn't read (${(e as Error).message}); opening without its branches.`);
+        }
+      } else if (tag === TAG_FRAM) {
+        try {
+          decodeFrameSection(body, [edit, ...undoStack, ...redoStack], branchSteps);
+        } catch (e) {
+          logDiagnostic("CONVEX_DB", `Archive FRAM section didn't read (${(e as Error).message}); the photo exports trimmed to what is drawn.`);
         }
       }
     }

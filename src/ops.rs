@@ -334,7 +334,14 @@ use serde::{Deserialize, Serialize};
 /// A v18-or-older log has no `SmartStroke`; its Smart strokes, if any, were
 /// recorded as `Stroke` and still replay as one (what those bytes say).
 /// Pinned by `tests/oplog_v19_smart_stroke.rs` on real v18 bytes.
-pub const OP_FORMAT_VERSION: u8 = 19;
+///
+/// **20** (ADR-127): [`Op::Frame`] appended at index 31 — where the opened
+/// file sits in the document. The base's annotation tuple is unchanged: the
+/// box is said by the log's FIRST op, joined to the first step, and a restore
+/// reads it back as the base's own ([`base_frame`]). A log without one (every
+/// v19 log) has no frame, which exports as it did. A v19 build meeting a v20
+/// log fails as `UnsupportedVersion(20)` and opens the saved archive.
+pub const OP_FORMAT_VERSION: u8 = 20;
 
 /// Number of ops between keyframe snapshots. Replay restores the nearest
 /// keyframe at or before the target, then applies the remainder.
@@ -1339,6 +1346,19 @@ pub enum Op {
         strength: u8,
         canvas: Option<CanvasParams>,
     },
+    /// v20 (ADR-127) — the document's frame: where the opened file sits, and
+    /// what the box is (`kind` 1 = file, 2 = New Canvas page, 0 = none; see
+    /// `frame::FrameKind`). Changes no pixel. The recorder writes it once, in
+    /// front of the log's first op and joined to it, because the base document
+    /// has no field for it. Appended after [`Op::SmartStroke`] (index 31);
+    /// same rule as every variant since v2.
+    Frame {
+        kind: u8,
+        x: u32,
+        y: u32,
+        w: u32,
+        h: u32,
+    },
 }
 
 impl Op {
@@ -1403,6 +1423,8 @@ impl Op {
             Op::TextColorAlpha { .. } => "Text Color",
             // A panel restyle, like sloppiness: the stroke's color row.
             Op::ShapeStrokeAlpha { .. } => "Edit Shape",
+            // Never a step's name: `gesture_labels` names the op it joins.
+            Op::Frame { .. } => "Edit",
         }
     }
 }
@@ -2036,6 +2058,8 @@ pub struct Document {
     /// The artboard fill under `pixels`, when the document has one. `None` for
     /// a single-layer (`load_image`) document.
     pub canvas: Option<CanvasParams>,
+    /// Where the opened file sits (ADR-127). In no saved base: [`base_frame`].
+    pub frame: Option<crate::frame::DocFrame>,
     /// Runtime replay pixels, shared by cloned keyframes. Persistence restores from op 0, where
     /// the first Adjustments op reconstructs it; no pixel payload is encoded.
     adjustment_base: Option<std::sync::Arc<[u8]>>,
@@ -2048,6 +2072,7 @@ impl Document {
             texts: Vec::new(),
             shapes: Vec::new(),
             canvas: None,
+            frame: None,
             adjustment_base: None,
         }
     }
@@ -2293,6 +2318,9 @@ pub fn apply(op: &Op, doc: &mut Document) {
         doc.adjustment_base = None;
     }
     match op {
+        Op::Frame { kind, x, y, w, h } => {
+            doc.frame = crate::frame::DocFrame::from_parts(*kind, *x, *y, *w, *h);
+        }
         Op::FillRegion { rect, color } => {
             let c = [color.r, color.g, color.b, color.a];
             let x0 = rect.x.max(0);
@@ -2320,6 +2348,9 @@ pub fn apply(op: &Op, doc: &mut Document) {
             let flat = doc.pixels_flat();
             let (out, nw, nh) = crate::transform::crop(&flat, ow, oh, cx, cy, rect.w, rect.h);
             doc.pixels.blit_from_flat(&out, nw, nh);
+            if (nw, nh) != (ow, oh) {
+                doc.frame = None; // as `crop_in_place` drops it
+            }
             // ...and annotations shifted by the crop origin, exactly as
             // `crop_in_place` shifts them.
             let dx = -(cx as i32);
@@ -2657,7 +2688,32 @@ pub struct OpLog {
 /// Source of [`OpLog`] ids.
 static NEXT_LOG_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+/// The frame of the document a saved log starts from: what its first op says,
+/// or none (every log before v20).
+pub fn base_frame(ops: &[Op]) -> Option<crate::frame::DocFrame> {
+    match ops.first() {
+        Some(&Op::Frame { kind, x, y, w, h }) => {
+            crate::frame::DocFrame::from_parts(kind, x, y, w, h)
+        }
+        _ => None,
+    }
+}
+
 impl OpLog {
+    /// The op that says the base's frame, when the next op is the log's first
+    /// and the base has one to say.
+    pub fn unsaid_base_frame(&self) -> Option<Op> {
+        let frame = self.live.frame.filter(|_| self.cursor == 0)?;
+        let [kind, x, y, w, h] = frame.parts();
+        Some(Op::Frame {
+            kind: kind as u8,
+            x,
+            y,
+            w,
+            h,
+        })
+    }
+
     /// This log's id (see the field).
     pub fn id(&self) -> u64 {
         self.id
@@ -2883,7 +2939,12 @@ impl OpLog {
         let mut out: Vec<(usize, &'static str)> = Vec::new();
         let mut i = 0;
         while i < self.ops.len() {
-            let label = self.ops[i].label();
+            // The base's frame rides in front of the first step (ADR-127).
+            let named = match self.ops[i] {
+                Op::Frame { .. } => self.ops.get(i + 2).unwrap_or(&self.ops[i]),
+                _ => &self.ops[i],
+            };
+            let label = named.label();
             let mut end = i + 1;
             while end + 1 < self.ops.len() && matches!(self.ops[end], Op::SameGesture) {
                 end += 2;
@@ -5131,8 +5192,8 @@ mod v2_migration_tests {
         let blob = encode_annotations(&[], &[a_styled_star(2), a_shape(3)], None);
         assert_eq!(blob[0], OP_FORMAT_VERSION, "writes the current version");
         assert_eq!(
-            OP_FORMAT_VERSION, 19,
-            "19 adds Op::SmartStroke (ADR-116); earlier op indices stay fixed"
+            OP_FORMAT_VERSION, 20,
+            "20 adds Op::Frame (ADR-127); earlier op indices stay fixed"
         );
         let (_, shapes, _) = decode_annotations(&blob).unwrap(); // allow: rust-panic
         assert_eq!(
@@ -5336,6 +5397,17 @@ mod v2_migration_tests {
             }),
             30,
             "SmartStroke (v19)"
+        );
+        assert_eq!(
+            idx(&Op::Frame {
+                kind: 1,
+                x: 0,
+                y: 0,
+                w: 1,
+                h: 1
+            }),
+            31,
+            "Frame (v20)"
         );
     }
 

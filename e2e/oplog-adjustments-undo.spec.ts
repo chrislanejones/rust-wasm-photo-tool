@@ -2,6 +2,7 @@ import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
+import { FRAME_OPS } from "./frame-harness";
 
 interface Probe {
   broken: boolean;
@@ -88,7 +89,7 @@ async function state(page: Page, count: number): Promise<Probe> {
   await expect.poll(async () => (await probe(page)).undo).toBe(count);
   const p = await probe(page);
   expect(p.broken).toBe(false);
-  expect(p.cursor).toBe(count);
+  expect(p.cursor).toBe(count && FRAME_OPS + count);
   return p;
 }
 

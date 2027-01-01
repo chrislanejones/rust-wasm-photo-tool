@@ -204,7 +204,7 @@ export function useEditPersistence() {
           // No undo steps, redo steps or Time Machine branches (ADR-128): a
           // step holds the picture from before a blur or an erase. They stay
           // in the local copy written above.
-          const archive = encodeArchive(canvasW, canvasH, canvasPng, [], [], annotationsJson, shapesJson, layers, activeLayerId, cap.exportQuality);
+          const archive = encodeArchive(canvasW, canvasH, canvasPng, [], [], annotationsJson, shapesJson, layers, activeLayerId, cap.exportQuality, undefined, cap.frame);
 
           // ── END OF THE SYNCHRONOUS CAPTURE ──────────────────────────────
           // Everything above reads the engine, and there is not a single

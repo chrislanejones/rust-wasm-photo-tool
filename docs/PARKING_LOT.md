@@ -253,13 +253,12 @@ closes and the shape is gone. Both listeners are on the window's capture phase (
 same thing for picked shapes (`useAnnotationSelection` asks whether a bubble is open) but not for this.
 Red pin: V6 in `e2e/archive/qc-1224-voice.spec.ts`.
 
-## OPEN — a PNG with clear margins loses them (filed 12-18-2026, looked into 12-27-2026)
+## FIXED 12-31-2026 (`feat/keep-file-frame`, ADR-127) — a PNG with clear margins loses them (filed 12-18-2026)
 
 An 800×600 PNG with a 240×360 picture in it exports 240×360, and a photo
 flattened onto a clear canvas (820×620 document, 800×600 file) reads its trimmed
 size. The recommended pick (card d27-margin) is to keep the file's full size.
-**Not built: it needs a saved field, so an ADR comes first.**
-That is [ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-still-trimmed.md) (Proposed 12-29-2026).
+It needed a saved field, so an ADR came first: [ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-still-trimmed.md) (accepted and built 12-31-2026).
 
 - The margin goes at IMPORT, not at export. `set_artboard_border` rebuilds the
   document around the drawn pixels: measured, the 800×600 file opens as a
@@ -274,9 +273,10 @@ That is [ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-
 
 The other three rows of this list were fixed 12-27-2026
 (`fix/resize-compress-leftovers`): Compress on an edited photo, the panel
-weighing the lit format, and the empty clear canvas. One edge is left of the
-last: a canvas drawn on, emptied, saved and REOPENED still exports with its
-border, because the page's place is only remembered while the photo is open.
+weighing the lit format, and the empty clear canvas. The last had
+one edge left, fixed with ADR-127: a canvas drawn on, emptied, saved and
+REOPENED exported with its border, because the page's place was only remembered
+while the photo was open.
 
 ## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
 

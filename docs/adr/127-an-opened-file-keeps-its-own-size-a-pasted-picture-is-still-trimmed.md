@@ -1,6 +1,6 @@
 # ADR-127: An opened file keeps its own size; a pasted picture is still trimmed
 
-- **Status:** **Proposed** 2026-12-29 (card d28-margin, not saved when this was written). Nothing is built.
+- **Status:** **Accepted** 2026-12-31 (ADR checklist, d31b-adr127, recommended). Built in this branch, on its own.
 - **Date:** 2026-12-29
 - **Deciders:** Chris
 - **Relates to:** ADR-016 (the Canvas layer), ADR-070 (one op-log version per release), ADR-112 (the archive trailer), ADR-117 (`.ihorse`), ADR-118 (a format change opens in the release before it)
@@ -145,7 +145,7 @@ no format change.
 - It is an **L3** change: engine, op log and archive. It wants a release of its
   own bump, not a night beside other format work.
 
-### Tests it will need (not written)
+### Tests it needed (written: see As built)
 
 | Test | Proves |
 | --- | --- |
@@ -167,3 +167,35 @@ no format change.
 2. A drop into the **gallery** opens a photo, and a drop onto the **canvas** adds
    to one. Is it right that the two differ here? (Recommended: yes. They already
    do different things.)
+
+## As built
+
+Night 12-31-2026, op log v20.
+
+- **The field** is `src/frame.rs`: one box and its kind (1 file, 2 page), in
+  place of `pages`. `frame()` checks the box where it is read. Every place that
+  sets the document's size moves it or drops it; `tests/file_frame.rs` drives
+  each, with undo and redo.
+- **An AI result keeps the box the file had**, rather than becoming a new file.
+  The model is sent the whole document, border included, so calling the result
+  "the file" would add a border on every run. A result of another size has none.
+- **The border setting on a New Canvas** still goes around its bottom picture's
+  drawn pixels, as before. Only an opened file's box holds it open.
+- **The op log's base has no room for a new field** (its tuple is at postcard's
+  limit), so the log says the box in its first op, `Op::Frame`, joined to the
+  first step. It is no undo step. A document with a frame has two more ops.
+- **The capture** the autosave reads carries the boxes too (its version is 5;
+  it is never stored).
+- **Rollback, measured** (`e2e/archive/rollback-drill-v20.spec.ts`, v10.16's
+  production build on the same IndexedDB): it opens the photo with its edit and
+  its undo steps, exports it trimmed, and writes no byte of the v20 log. One
+  thing the table above doesn't say: v10.16 saves a photo again when it can't
+  read its log, so **opening** a photo there is enough to lose the field. A
+  photo not opened during the rollback keeps it.
+
+| Test | Where |
+| --- | --- |
+| Opens, exports, reload, saved edit alone, a drop on it, emptied canvas, `.ihorse` | `e2e/opened-file-size.spec.ts` (all five red on v10.16) |
+| Pasted on a clear canvas | `e2e/pasted-picture-size.spec.ts`, unedited |
+| Log v20, and a log v10.16's engine wrote | `tests/oplog_v20_frame.rs` |
+| The `FRAM` section, skipped, damaged, with branches | `app/src/lib/editArchive.frame.test.ts` |

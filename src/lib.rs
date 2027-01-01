@@ -36,6 +36,7 @@ mod edges;
 mod effects;
 pub mod exif;
 mod fonts;
+mod frame;
 mod history;
 pub mod image_diff;
 mod layer;
@@ -583,14 +584,10 @@ pub struct ImageHorseTool {
     /// Canvas dimensions, shared by every layer.
     width: u32,
     height: u32,
-    /// Where the page sits inside its artboard border: `(document size, page
-    /// box)`, read only when nothing is drawn. An empty page has no pixels to
-    /// measure, so without this it exported at the border's size (500×500 came
-    /// out 520×520). Kept per document size, so an undone border, resize or
-    /// rotation finds the old page again whichever way undo rebuilt it. Lives
-    /// in memory only: a document reopened from its record or log has none and
-    /// answers the whole document.
-    pages: Vec<((u32, u32), PageBox)>,
+    /// Where the opened file, or a New Canvas's page, sits in the document
+    /// (ADR-127, `src/frame.rs`). Read it with `frame()`, which checks the box.
+    /// ⚠️ Whatever sets `width` or `height` moves this or drops it.
+    pub(crate) frame: Option<frame::DocFrame>,
     /// Cached composite of all visible layers; `data_ptr`/`data_len` expose
     /// this to JS for a zero-copy blit. Rebuilt by `recomposite()`.
     composite_cache: Vec<u8>,
@@ -884,7 +881,12 @@ impl ImageHorseTool {
     /// A snapshot of `layers` in place of the live stack, everything else as
     /// it is now, no selection (a state the op log replayed).
     #[cfg(feature = "tiles")]
-    fn make_snapshot_of(&self, layers: Vec<Layer>, active: usize, w: u32, h: u32) -> Snapshot {
+    fn make_snapshot_of(
+        &self,
+        layers: Vec<Layer>,
+        active: usize,
+        doc: &crate::ops::Document,
+    ) -> Snapshot {
         Snapshot {
             node: 0,
             png: Default::default(),
@@ -892,8 +894,9 @@ impl ImageHorseTool {
             label: String::new(),
             layers,
             active,
-            width: w,
-            height: h,
+            width: doc.width(),
+            height: doc.height(),
+            frame: doc.frame,
             selection: None,
             selection_only: false,
             export_quality: self.export_quality,
@@ -913,6 +916,7 @@ impl ImageHorseTool {
             active: self.active,
             width: self.width,
             height: self.height,
+            frame: self.frame,
             selection: self.selection.clone(),
             selection_only: false,
             export_quality: self.export_quality,
@@ -987,6 +991,7 @@ impl ImageHorseTool {
         self.active = snap.active.min(self.layers.len().saturating_sub(1));
         self.width = snap.width;
         self.height = snap.height;
+        self.frame = snap.frame;
         // The mask that was live at that moment comes back too — undoing a
         // Delete Selection / Layer Via Cut restores what was selected.
         self.selection = snap.selection;
@@ -1046,7 +1051,7 @@ impl ImageHorseTool {
         self.width = nw;
         self.height = nh;
         if (nw, nh) != (ow, oh) {
-            self.forget_page();
+            self.frame = None; // this size was chosen outright
         }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
@@ -1056,7 +1061,8 @@ impl ImageHorseTool {
     /// opaque pixels. Used after the artboard's backing "Background" layer is
     /// deleted — the inverse of `set_artboard_border` / `load_image_artboard`
     /// growing one — so the padded canvas doesn't linger (and keep exporting)
-    /// once its fill is gone. No-op if the composite is fully transparent, or
+    /// once its fill is gone. An opened file shrinks to its own box, not to its
+    /// drawn pixels (ADR-127). No-op if there is nothing to shrink to, or it is
     /// already tight.
     pub(crate) fn shrink_to_content(&mut self) {
         let (w, h) = (self.width, self.height);
@@ -1070,13 +1076,18 @@ impl ImageHorseTool {
             self.editing_shape_id,
             self.editing_text_id,
         );
-        let Some((x, y, cw, ch)) = tight_bbox(&composite, w, h) else {
+        let Some((x, y, cw, ch)) = self.framed(tight_bbox(&composite, w, h)) else {
             return;
         };
         if x == 0 && y == 0 && cw == w && ch == h {
             return; // Already tight — nothing to shrink.
         }
+        // An opened file keeps its own box: only the border goes.
+        let file = self
+            .frame()
+            .map(|f| f.map(|b| (b.0 - x, b.1 - y, b.2, b.3)));
         self.crop_in_place(x, y, cw, ch);
+        self.frame = file;
     }
 
     /// Composite every layer except the Canvas fill (see
@@ -1123,37 +1134,17 @@ impl ImageHorseTool {
             &self.layers[..]
         };
         let full = composite_layers(layers, w, h, self.editing_shape_id, self.editing_text_id);
-        let bbox = tight_bbox(&full, w, h)
-            .or_else(|| self.page())
+        let bbox = self
+            .framed(tight_bbox(&full, w, h))
             .filter(|&b| b != (0, 0, w, h));
         (full, w, h, bbox)
-    }
-
-    /// The page inside the border, for a document of today's size that still
-    /// has its Canvas (see `pages`).
-    fn page(&self) -> Option<PageBox> {
-        let size = (self.width, self.height);
-        self.canvas_idx()?;
-        self.pages.iter().find(|(s, _)| *s == size).map(|(_, b)| *b)
-    }
-
-    /// Note where the page sits in a document of today's size.
-    fn set_page(&mut self, page: PageBox) {
-        self.forget_page();
-        self.pages.push(((self.width, self.height), page));
-    }
-
-    /// Today's size was chosen outright (a crop, a canvas size): the page is
-    /// the whole document.
-    fn forget_page(&mut self) {
-        let size = (self.width, self.height);
-        self.pages.retain(|(s, _)| *s != size);
     }
 
     /// The box a save or an export crops to, as `(x, y, w, h)` in document px:
     /// `excluding_background_parts`' answer, without building the composite
     /// when one plain layer is all there is to see (the ordinary photo, which
-    /// asks after every edit). Nothing visible means the page (see `pages`).
+    /// asks after every edit). An opened file's box or an empty page's comes from
+    /// `framed`.
     pub(crate) fn excluding_background_box(&self) -> (u32, u32, u32, u32) {
         let (w, h) = (self.width, self.height);
         let skip = usize::from(self.canvas_idx() == Some(0) && self.layers.len() > 1);
@@ -1165,7 +1156,7 @@ impl ImageHorseTool {
                     && only.overlay.is_none()
                     && layer::layer_has_no_overlays(only) =>
             {
-                tight_bbox(&only.buf.data, w, h).or_else(|| self.page())
+                self.framed(tight_bbox(&only.buf.data, w, h))
             }
             _ => self.excluding_background_parts().3,
         };
@@ -1243,7 +1234,7 @@ impl ImageHorseTool {
             next_layer_id: 2,
             width,
             height,
-            pages: Vec::new(),
+            frame: None,
             composite_cache: Vec::new(),
             save_pngs: Default::default(),
             step_pngs: Default::default(),
@@ -1343,7 +1334,7 @@ impl ImageHorseTool {
             return;
         }
         self.layers = vec![base];
-        self.pages.clear();
+        self.frame = None;
         self.active = 0;
         self.next_layer_id = 2;
         self.hist.clear();
@@ -1438,8 +1429,7 @@ impl ImageHorseTool {
         );
 
         self.layers = vec![bg, photo];
-        self.pages.clear();
-        self.set_page((pad, pad, img_w, img_h));
+        self.frame = frame::DocFrame::from_parts(2, pad, pad, img_w, img_h);
         self.active = 1;
         self.next_layer_id = 3;
         self.hist.clear();
@@ -1727,7 +1717,8 @@ impl ImageHorseTool {
         let stale = self.oplog.as_ref().is_some_and(|log| {
             log.is_empty()
                 && (log.live_document().width() != self.width
-                    || log.live_document().height() != self.height)
+                    || log.live_document().height() != self.height
+                    || log.live_document().frame != self.frame)
         });
         if stale {
             self.oplog = Some(crate::ops::OpLog::with_base(self.oplog_doc_from_engine()));
@@ -1759,6 +1750,7 @@ impl ImageHorseTool {
     fn oplog_doc_from_engine(&self) -> crate::ops::Document {
         let mut doc = crate::ops::Document::new(self.width, self.height);
         doc.canvas = self.canvas_params();
+        doc.frame = self.frame;
         if let Some(layer) = self.content_idx().and_then(|i| self.layers.get(i)) {
             doc.pixels
                 .blit_from_flat(&layer.buf.data, layer.buf.width, layer.buf.height);
@@ -1809,6 +1801,10 @@ impl ImageHorseTool {
             // it is inside a gesture (ADR-088). The marker and the op go in
             // together: a log persisted between any two calls is grouped.
             if self.oplog_gesture_ops > 0 {
+                log.append(crate::ops::Op::SameGesture);
+            } else if let Some(frame) = log.unsaid_base_frame() {
+                // The log's first step says where the file sits (ADR-127).
+                log.append(frame);
                 log.append(crate::ops::Op::SameGesture);
             }
             log.append(op);
@@ -1896,7 +1892,8 @@ impl ImageHorseTool {
         let Some(log) = self.oplog.as_ref() else {
             return false;
         };
-        log.live_document().composite_flat() == self.composite_cache
+        log.live_document().frame == self.frame
+            && log.live_document().composite_flat() == self.composite_cache
     }
 
     /// Op-log undo: verify sync, keep the snapshot stacks aligned, seek the
@@ -2050,6 +2047,7 @@ impl ImageHorseTool {
     fn snapshot_is_live(&self, snap: &Snapshot) -> bool {
         snap.width == self.width
             && snap.height == self.height
+            && snap.frame == self.frame
             && snap.layers.len() == self.layers.len()
             && snap
                 .layers
@@ -2160,7 +2158,7 @@ impl ImageHorseTool {
     /// corrupts. This is the sharp edge ADR-016's pre-mortem points at.
     #[cfg(feature = "tiles")]
     fn oplog_restore_into_engine(&mut self) {
-        let (w, h, flat, texts, shapes, canvas) = {
+        let (w, h, flat, texts, shapes, canvas, frame) = {
             let Some(log) = self.oplog.as_ref() else {
                 return;
             };
@@ -2175,10 +2173,12 @@ impl ImageHorseTool {
                 doc.texts.clone(),
                 doc.shapes.clone(),
                 doc.canvas,
+                doc.frame,
             )
         };
         self.width = w;
         self.height = h;
+        self.frame = frame;
         self.restore_canvas_layer(canvas, w, h);
         // After `restore_canvas_layer` the stack has exactly the Canvas the
         // document describes, so a content layer exists at a known index.
@@ -2535,6 +2535,7 @@ impl ImageHorseTool {
         base.texts = texts;
         base.shapes = shapes;
         base.canvas = canvas;
+        base.frame = crate::ops::base_frame(&ops);
         let mut log = crate::ops::OpLog::with_base(base);
         for op in ops {
             log.append(op);
@@ -2546,7 +2547,6 @@ impl ImageHorseTool {
         self.rec_stroke = None;
         self.rec_effect = None;
         self.oplog_restore_into_engine();
-        self.pages.clear();
         // The restored document replaces whatever was loaded; pre-restore
         // snapshots reference the wrong state.
         self.hist.clear();
@@ -2918,6 +2918,9 @@ impl ImageHorseTool {
         for layer in &mut self.layers {
             transform::flip_horizontal(&mut layer.buf.data, w, h);
         }
+        self.frame = self
+            .frame()
+            .map(|f| f.map(|(x, y, w, h)| (self.width - x - w, y, w, h)));
         if let Some(sx) = self.stamp.source_x {
             self.stamp.source_x = Some(self.width as i32 - 1 - sx);
         }
@@ -2930,6 +2933,9 @@ impl ImageHorseTool {
         for layer in &mut self.layers {
             transform::flip_vertical(&mut layer.buf.data, w, h);
         }
+        self.frame = self
+            .frame()
+            .map(|f| f.map(|(x, y, w, h)| (x, self.height - y - h, w, h)));
         if let Some(sy) = self.stamp.source_y {
             self.stamp.source_y = Some(self.height as i32 - 1 - sy);
         }
@@ -2937,9 +2943,9 @@ impl ImageHorseTool {
 
     pub fn rotate_90_cw(&mut self) {
         self.snap("Rotate 90° CW");
-        let page = self
-            .page()
-            .map(|(x, y, w, h)| (self.height - y - h, x, h, w));
+        let frame = self
+            .frame()
+            .map(|f| f.map(|(x, y, w, h)| (self.height - y - h, x, h, w)));
         let (ow, oh) = (self.width as usize, self.height as usize);
         for layer in &mut self.layers {
             let (new_data, new_w, new_h) = transform::rotate_90_cw(&layer.buf.data, ow, oh);
@@ -2948,18 +2954,16 @@ impl ImageHorseTool {
             layer.buf.height = new_h;
         }
         std::mem::swap(&mut self.width, &mut self.height);
-        if let Some(page) = page {
-            self.set_page(page);
-        }
+        self.frame = frame;
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
 
     pub fn rotate_90_ccw(&mut self) {
         self.snap("Rotate 90° CCW");
-        let page = self
-            .page()
-            .map(|(x, y, w, h)| (y, self.width - x - w, h, w));
+        let frame = self
+            .frame()
+            .map(|f| f.map(|(x, y, w, h)| (y, self.width - x - w, h, w)));
         let (ow, oh) = (self.width as usize, self.height as usize);
         for layer in &mut self.layers {
             let (new_data, new_w, new_h) = transform::rotate_90_ccw(&layer.buf.data, ow, oh);
@@ -2968,9 +2972,7 @@ impl ImageHorseTool {
             layer.buf.height = new_h;
         }
         std::mem::swap(&mut self.width, &mut self.height);
-        if let Some(page) = page {
-            self.set_page(page);
-        }
+        self.frame = frame;
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
@@ -3234,15 +3236,13 @@ impl ImageHorseTool {
                 }
             }
         }
-        // The page scales with the photo, by the same rounding as its rect.
-        let page = self
-            .page()
-            .map(|(x, y, w, h)| scale_rect((x, y, w, h), (ow, oh), (new_w, new_h)));
+        // The frame scales with the photo, by the same rounding as its rect.
+        let frame = self
+            .frame()
+            .map(|f| f.map(|b| scale_rect(b, (ow, oh), (new_w, new_h))));
         self.width = new_w;
         self.height = new_h;
-        if let Some(page) = page {
-            self.set_page(page);
-        }
+        self.frame = frame;
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
@@ -3386,7 +3386,7 @@ impl ImageHorseTool {
         self.width = new_w;
         self.height = new_h;
         if !same_size {
-            self.forget_page();
+            self.frame = None; // this size was chosen outright
         }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
@@ -3404,9 +3404,10 @@ impl ImageHorseTool {
     /// A "jumbo" document therefore snaps straight back to photo + border, and
     /// repeated calls never accumulate (idempotent).
     ///
-    /// The PHOTO content is the tight non-transparent bounding box of the photo
-    /// layer (the first CONTENT layer; for a single-layer photo-only doc, the
-    /// sole layer). The document is rebuilt to that box plus `2*pad` on every
+    /// The PHOTO content is the opened file's own box, clear margins and all
+    /// (ADR-127), or without one the tight non-transparent bounding box of the
+    /// photo layer (the first CONTENT layer; for a single-layer photo-only doc,
+    /// the sole layer). The document is rebuilt to that box plus `2*pad` on every
     /// side WITHOUT resampling (the photo's pixels are re-blitted at the border
     /// offset), the bottom **Canvas** layer is refilled solid to the full new
     /// size, and the photo is placed at `(pad, pad)`. A document that has no
@@ -3428,30 +3429,23 @@ impl ImageHorseTool {
         let backing_present = self.canvas_idx() == Some(0);
         let photo_idx = self.layers.iter().position(|l| !l.is_canvas()).unwrap_or(0);
 
-        // Tight non-transparent bounding box of the photo layer = its native
-        // size and position within the current document. Shared with
-        // `photo_bounds` so the number the status bar reports and the number
-        // the artboard is rebuilt from cannot disagree.
-        let (bx, by, pw, ph) = self.layer_content_bbox(photo_idx);
+        // What the border goes around: an opened file's own box, with anything
+        // drawn past it, or the photo layer's drawn pixels (ADR-127).
+        let ((bx, by, pw, ph), frame) = self.border_box(photo_idx);
 
         let new_w = pw + 2 * pad;
         let new_h = ph + 2 * pad;
         // Offset that lands the photo's top-left at (pad, pad) in the new doc.
         let off_x = pad as i32 - bx as i32;
         let off_y = pad as i32 - by as i32;
-
-        // An empty page keeps its size and moves with the border; anything drawn
-        // is the page itself.
-        let empty = tight_bbox(&self.layers[photo_idx].buf.data, ow, oh).is_none();
-        let page = match self.page().filter(|_| empty) {
-            Some((x, y, w, h)) => (
+        let frame = frame.map(|(x, y, w, h)| {
+            (
                 (x as i32 + off_x).max(0) as u32,
                 (y as i32 + off_y).max(0) as u32,
                 w,
                 h,
-            ),
-            None => (pad, pad, pw, ph),
-        };
+            )
+        });
 
         self.snap("Canvas Border");
 
@@ -3537,7 +3531,7 @@ impl ImageHorseTool {
 
         self.width = new_w;
         self.height = new_h;
-        self.set_page(page);
+        self.frame = Some(frame);
         self.stamp.source_x = None;
         self.stamp.source_y = None;
         self.editing_shape_id = None;
