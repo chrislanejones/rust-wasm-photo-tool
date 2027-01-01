@@ -17,6 +17,8 @@ const env = vi.hoisted(() => {
     throws: new Set<string>(),
     asPng: new Set<string>(),
     gate: null as Promise<void> | null,
+    zipGate: null as Promise<void> | null,
+    zips: 0,
     saved: [] as { name: string; blob: Blob }[],
   };
 });
@@ -33,13 +35,24 @@ vi.mock("@/lib/applyRecipe", () => ({
     return { blob: new Blob([new Uint8Array(1000)], { type }), width: r.size.size, height: Math.round((h * r.size.size) / w) };
   },
 }));
+vi.mock("@/lib/responsiveSet", async (original) => {
+  const real = await original<typeof import("@/lib/responsiveSet")>();
+  return {
+    ...real,
+    zipSet: async (...a: Parameters<typeof real.zipSet>) => {
+      env.zips++;
+      await env.zipGate;
+      return real.zipSet(...a);
+    },
+  };
+});
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
 import { DownloadDialog } from "./DownloadDialog";
 import type { ExportSizeLimitWiring } from "./ExportSizeLimit";
 
 beforeEach(() => {
-  Object.assign(env, { avif: true, made: [], gate: null, saved: [] });
+  Object.assign(env, { avif: true, made: [], gate: null, zipGate: null, zips: 0, saved: [] });
   env.throws.clear();
   env.asPng.clear();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -167,6 +180,21 @@ it("Stop finishes the file in hand, downloads nothing, and keeps what was made",
   expect(env.made).toHaveLength(1);
   expect(env.saved).toHaveLength(0);
   fireEvent.click(set.getByRole("button", { name: "Make the other 9" }));
+  await waitFor(() => expect(env.saved).toHaveLength(1));
+  expect(env.made).toHaveLength(10);
+});
+
+it("Stop while the ZIP is being made downloads nothing, and the button still does", async () => {
+  let open = () => {};
+  env.zipGate = new Promise<void>((r) => (open = r));
+  const { set } = await openSet();
+  fireEvent.click(primary(set));
+  await waitFor(() => expect(env.zips).toBe(1));
+  fireEvent.click(set.getByRole("button", { name: "Stop" }));
+  await act(async () => open());
+  await waitFor(() => expect(status()).toBe("10 images · 10 KB in total."));
+  expect(env.saved).toHaveLength(0);
+  fireEvent.click(primary(set));
   await waitFor(() => expect(env.saved).toHaveLength(1));
   expect(env.made).toHaveLength(10);
 });

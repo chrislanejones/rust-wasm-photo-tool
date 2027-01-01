@@ -150,7 +150,8 @@ function SetBody({ stem, quality, cameraInfo, prepare, onCancel }: Props & { onC
   const complete = wanted.length > 0 && missing.length === 0;
   const jpeg = wanted.some((c) => c.format === "jpeg");
 
-  const save = async (list: readonly SetFile[]) => {
+  /** `byItself`: the download that follows making the set, which Stop calls off. */
+  const save = async (list: readonly SetFile[], byItself = false) => {
     const signal = closed.current;
     try {
       setBroken(null);
@@ -158,7 +159,7 @@ function SetBody({ stem, quality, cameraInfo, prepare, onCancel }: Props & { onC
         ? responsiveHtml(list, { lang: locale, title: stem, alt: alt.trim(), sizesNote: t("responsiveSet.html.sizesNote") })
         : null;
       const zip = await zipSet(list, html);
-      if (!signal?.aborted) saveBlob(zip, `${stem}-responsive.zip`);
+      if (!signal?.aborted && !(byItself && stop.current)) saveBlob(zip, `${stem}-responsive.zip`);
     } catch (err) {
       if (signal?.aborted) return;
       console.error("Responsive set: making the ZIP failed", err);
@@ -191,7 +192,7 @@ function SetBody({ stem, quality, cameraInfo, prepare, onCancel }: Props & { onC
       if (signal?.aborted) return;
       const list = wanted.flatMap((c) => all.get(cellId(c)) ?? []);
       // Stop on the very last file still means no download by itself.
-      if (!stop.current && list.length === wanted.length) await save(list);
+      if (!stop.current && list.length === wanted.length) await save(list, true);
       if (signal?.aborted) return;
       setRunning(null);
       setStopping(false);
