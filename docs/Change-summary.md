@@ -13133,10 +13133,11 @@ No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 | --- | --- |
 | Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Photos saved before this export as they did; open the original file again to get its margins back (#803, ADR-127) |
 | Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
-| Export › Responsive set | One photo as a ZIP of several widths (480, 768, 1200, 1920) in WebP, AVIF and JPEG, with an optional `index.html` that uses them. Nothing is enlarged. A format the browser can't write is left out and named, and a stopped or failed set never downloads by itself (#810) |
-| Export › Compare qualities | The same detail of your photo at quality 50, 70, 80 and 90, each with its file's measured size. Download writes the one you pick (#810) |
+| Export › Responsive set | One photo as a ZIP of several widths (480, 768, 1200, 1920) in WebP, AVIF and JPEG, with an optional `index.html` that uses them. Nothing is enlarged. A format the browser can't write is left out and named, and a stopped or failed set never downloads by itself (#810, #814) |
+| Export › Compare qualities | The same detail of your photo at quality 50, 70, 80 and 90, each with its file's measured size. Download writes the one you pick (#810, #814) |
 | Enhance › Resize & Compress | In a tall window, a Sliders / Grid switch: one tap sets scale and quality together. Nothing changes until Apply (#810) |
 | Blog | The four narrated posts have a recording in British English, Spanish and French beside the US English one. Those three say "Read by a computer voice", are marked Beta, and have a link to send a correction (#800) |
+| Save project (.ihorse) | A save back into the project's own file asks first if something else has changed that file since: another tab, a synced folder or another app. You can save over it, save a copy, or cancel (#813) |
 | Top bar › Inbox | With only its icon showing, the button is as tall as its neighbors (#812) |
 | Website › samples | The home page and the `.ora`, `.ihorse` and `.psd` viewers show Naji in the Snow. The old samples' addresses lead to the new ones (#811) |
 | Tests | New: `opened-file-size.spec.ts`, `responsive-set.spec.ts`, `quality-proof.spec.ts`, `resize-grid.spec.ts`, `oplog_v20_frame.rs`, `editArchive.frame.test.ts`, and the player in all four languages with its twelve files |
