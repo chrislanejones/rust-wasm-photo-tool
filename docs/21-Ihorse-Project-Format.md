@@ -144,9 +144,16 @@ project you open saves back into the file it came from
   into a file, and again whenever that list changes, not on every Ctrl+S.
 - **If the file was moved or deleted**, or the browser won't allow the write,
   the toast says so and has a **Save As…** button.
+- **The status bar names the file**: `Holiday card.ihorse` with a check while
+  the file holds the photo as it is, `Holiday card.ihorse · edited` once it
+  has changed since. Ctrl+S clears it. A switch to another photo and back,
+  or a reload, keeps what it said; an Undo back to the saved state still
+  reads edited until the next save ([ADR-117 §7](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md)).
 
 Every other browser downloads the file, as before, and Ctrl+S starts that
-download; Ctrl+O opens the browser's file picker. Safari and Firefox have no
+download; Ctrl+O opens the browser's file picker. The status bar names the
+copy you downloaded, marks it edited after a change, and its tooltip says
+Ctrl+S downloads a new copy; that note lasts until the page reloads. Safari and Firefox have no
 way for a page to write a file in place.
 
 Where it is kept: `lib/ihorse/saveTarget.ts` holds which file each photo
@@ -177,6 +184,8 @@ instead of a new one. The page reads it from `window.launchQueue`
 | [lib/ihorse/handleStore.ts](../app/src/lib/ihorse/handleStore.ts) | that list in IndexedDB, across a reload |
 | [lib/ihorse/fileHandles.ts](../app/src/lib/ihorse/fileHandles.ts) | the file a `File` came from: the open picker, a drop |
 | [lib/ihorse/keepProjectFiles.ts](../app/src/lib/ihorse/keepProjectFiles.ts) | loads the list on start; a deleted photo forgets its file |
+| [lib/ihorse/projectFile.ts](../app/src/lib/ihorse/projectFile.ts) | which file each photo is in, and whether it has changed since |
+| [StatusBar/ProjectFileStatus.tsx](../app/src/components/StatusBar/ProjectFileStatus.tsx) | the status bar's file name and **· edited** |
 | [lib/ihorse/launch.ts](../app/src/lib/ihorse/launch.ts) | projects double-clicked on the desktop |
 | [ExportPane.tsx](../app/src/components/ExportPane.tsx) | the Settings section and the sample |
 | [session/layeredDownload.ts](../app/src/app/session/layeredDownload.ts) | the Export dialog's IHORSE and ORA buttons |
@@ -193,9 +202,16 @@ after in a real browser), [addFiles.test.ts](../app/src/lib/ihorse/addFiles.test
 [ihorse-night4.spec.ts](../e2e/ihorse-night4.spec.ts) (save in place, Save As,
 Ctrl+S in a text field, a desktop launch) and
 [ihorse-night5.spec.ts](../e2e/ihorse-night5.spec.ts) (Ctrl+O and a drop save
-back into their file; a reload keeps it) stand in for the pickers; the Night 5
-one hands out real file handles from the browser's private file system, so
-what IndexedDB keeps and what is written back are real.
+back into their file; a reload keeps it) and
+[ihorse-night6.spec.ts](../e2e/ihorse-night6.spec.ts) (the status bar after a
+save, an edit, a switch, a reload, an open and a download) stand in for the
+pickers; the Night 5 and 6 ones hand out real file handles from the browser's
+private file system, so what IndexedDB keeps and what is written back are
+real. [projectFile.test.ts](../app/src/lib/ihorse/projectFile.test.ts) holds
+the rules: what counts as an edit, a new load, an edit during a save, the
+last look at a photo being left, an AI result, and never a false "saved";
+[openProjectFile.test.ts](../app/src/lib/ihorse/openProjectFile.test.ts) runs an
+open with its save held.
 [sample.test.ts](../app/src/lib/ihorse/sample.test.ts) holds the committed sample
 to the current format, and the site's copy to the editor's.
 

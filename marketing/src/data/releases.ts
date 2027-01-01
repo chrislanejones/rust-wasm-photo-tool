@@ -36,6 +36,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.17",
+    date: "2026-12-31",
+    headline: "An edit made just before you switch photos is kept when you come back, and the gallery's Full screen button fits its row and is off when you are signed out.",
+    entries: [
+      { tag: "fix", text: "An edit made just before switching to another photo is no longer lost when you come back. It could happen to a photo you had edited and reopened earlier." },
+      { tag: "fix", text: "The gallery's Full screen button is as tall as its neighbors, and is off when you are signed out instead of opening sign-in." },
+      { tag: "infra", text: "A cloud save, a share link and Send to phone were tried signed in on the live editor, and all three work." },
+    ],
+  },
+  {
     version: "v10.16",
     date: "2026-12-31",
     headline: "An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.",
