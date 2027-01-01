@@ -4,6 +4,7 @@ import { localPost, postFor } from "../data/posts";
 import { locale } from "../i18n/locale";
 import { site } from "../i18n/en-US/site";
 import { words } from "../i18n/words";
+import { SendCorrection } from "./site/LanguagePicker";
 import { PlayIcon, SeekBar, VolumeControl, clock, useNarration } from "./Narration";
 
 /**
@@ -17,6 +18,10 @@ import { PlayIcon, SeekBar, VolumeControl, clock, useNarration } from "./Narrati
  * Each language plays its own recording when it has one (data/narrations.ts).
  * A post without one plays the US English recording, and in Spanish and French
  * the tab says so (Chris, 12-29-2026; card d30-blog-en).
+ *
+ * Those recordings are a machine reading the page and nobody has checked them by
+ * ear, so their players say so, in Beta, with the corrections link (card
+ * d01-audio, 01-01-2027). The US English box is unchanged.
  *
  * Nothing loads until Play is pressed. The duration shown before that comes
  * from `minutes`, so the label is honest from the first paint (and from the
@@ -52,6 +57,11 @@ export default function PostAudio(props: { src: string; minutes: number }) {
       <SeekBar t={shownT} dur={shownDur} onSeek={(v) => (current ? seek(v) : toggle(self))} />
       <span className="au-time">{clock(shownDur)}</span>
       <VolumeControl />
+      {local && locale() !== "en-US" && (
+        <div className="au-note au-machine">
+          <span className="ih-beta">{say("language.beta")}</span> {say("narration.machine")} <SendCorrection />
+        </div>
+      )}
       {current && <p className="au-note">{say("narration.stays")}</p>}
     </div>
   );

@@ -95,9 +95,10 @@ function Choices({ autoFocusOn }: { autoFocusOn?: Locale }) {
   );
 }
 
-/** On a Beta language's pages: the Contact form with this page filled in, and
- *  the words that were selected when it was pressed. */
-function SendCorrection() {
+/** The Contact form with this page filled in, and the words that were selected
+ *  when it was pressed. Under a Beta language's choices, and by a machine-read
+ *  recording (PostAudio). */
+export function SendCorrection() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const at = locale();
@@ -105,8 +106,10 @@ function SendCorrection() {
   // Pressing a link can drop the selection before the click arrives.
   const selected = useRef("");
   const keep = () => (selected.current = window.getSelection()?.toString().trim() ?? "");
-  if (!BETA_LOCALES.includes(at)) return null;
-  const page = pathname.replace(/(.)\/+$/, "$1");
+  // Inside a page the router's address has no language (App.tsx); in the bar
+  // and the footer it does.
+  const plain = pathname.replace(/(.)\/+$/, "$1");
+  const page = readPath(plain).locale === at ? plain : pathIn(at, plain);
   return (
     <a
       className="ih-correct"
@@ -132,7 +135,7 @@ export function LanguageLinks({ className }: { className: string }) {
   return (
     <nav className={className} aria-label={words(site)("language.title")}>
       <Choices />
-      <SendCorrection />
+      {BETA_LOCALES.includes(locale()) && <SendCorrection />}
     </nav>
   );
 }
@@ -183,7 +186,7 @@ export function LanguagePicker() {
       {open && (
         <nav className="ih-lang__list" id="ih-lang-list" aria-label={t("language.title")}>
           <Choices autoFocusOn={current} />
-          <SendCorrection />
+          {BETA_LOCALES.includes(locale()) && <SendCorrection />}
         </nav>
       )}
     </div>

@@ -229,6 +229,7 @@ export const site = defineCopy("site", {
   "narration.box": "Listen to this post",
   "narration.tab": "Listen · narrated · {minutes} min",
   "narration.tabEnglish": "Listen · narrated · {minutes} min",
+  "narration.machine": "Read by a computer voice.",
   "narration.play": "Play the narration",
   "narration.pause": "Pause the narration",
   "narration.stays": "Keeps playing if you go to another page.",
