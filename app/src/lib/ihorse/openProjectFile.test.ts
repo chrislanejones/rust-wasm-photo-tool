@@ -38,7 +38,7 @@ const { observeProjectDocument, projectMarkOf, projectSavesInFlightForTests, res
 );
 
 let revision = 10;
-// An open says where the file sits (ADR-127) before its baseline is read.
+// `set_frame` (ADR-127) is no edit: in the engine it moves no revision.
 const tool = { oplog_edit_revision: async () => revision, set_frame: () => {} } as unknown as ImageHorseTool;
 const toolRef = { current: tool };
 const addPhotos = async () => ({ outcomes: [{ status: "added", photoId: "P" }] }) as never;
