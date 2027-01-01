@@ -268,6 +268,14 @@ export const files = {
   "files.status.syncFailed": "No se pudo sincronizar. Tus cambios siguen guardados en este dispositivo.",
   "files.status.syncRetry": "Intentar de nuevo",
   "files.status.maskEditing": "Editando máscara · el negro oculta, el blanco muestra",
+  // The .ihorse file the photo is saved in, at the right of the status bar. {name} is the file's name;
+  // {key} is the save shortcut as this computer writes it (Ctrl+S, or ⌘S on a Mac).
+  "files.status.project.saved": "Guardado",
+  "files.status.project.edited": "{name} · con cambios",
+  "files.status.project.title": "Esta foto está guardada en {name}. {key} vuelve a guardar en él.",
+  "files.status.project.title.download": "Esta foto está en la copia que descargaste, {name}. {key} descarga una copia nueva.",
+  "files.status.project.edited.title": "Hay cambios desde que se guardó en {name}. {key} los guarda.",
+  "files.status.project.edited.title.download": "Hay cambios desde que descargaste {name}. {key} descarga una copia nueva.",
   "files.status.loading": "Cargando",
   "files.status.loading.title": "Cargando…",
   // How much room the undo history has left.
