@@ -56,6 +56,7 @@ import { IdleScreen } from "@/components/IdleScreen";
 import { MultiTabScreen } from "@/components/MultiTabScreen";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ProjectFileChangedDialog } from "@/components/ProjectFileChangedDialog";
 import { useTabClaim } from "@/hooks/useTabClaim";
 import { Toaster, toast } from "@/components/ui/sonner";
 import { ToolsSidebar } from "@/features/tools";
@@ -2280,6 +2281,9 @@ export function AppShell() {
       >
         {t("deleteAll.body", { count: photos.length })}
       </ConfirmDialog>
+
+      {/* A Ctrl+S whose .ihorse file changed on disk asks before it writes (ADR-117 §8). */}
+      <ProjectFileChangedDialog />
 
       {/* Single-image delete confirm — per-image trashcan + right-click "Delete image". */}
       <ConfirmDialog

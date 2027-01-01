@@ -29,7 +29,11 @@ vi.mock("./read", () => ({
 vi.mock("./fileHandles", () => ({
   takeFileHandle: async () => ({ kind: "file", name: "Card.ihorse" }),
 }));
-vi.mock("./saveTarget", () => ({ rememberProjectHandle: () => {} }));
+const remembered: unknown[][] = [];
+vi.mock("./saveTarget", () => ({
+  rememberProjectHandle: (...a: unknown[]) => remembered.push(a),
+  stampOf: (f: File) => ({ lastModified: f.lastModified, size: f.size }),
+}));
 vi.mock("./handleStore", () => ({ setStoredProjectEdited: async () => {} }));
 
 const { openIhorseAsNewPhoto } = await import("./open");
@@ -84,6 +88,8 @@ describe("an open's baseline (ADR-117 §7)", () => {
     await done;
     expect(useProjectFileStore.getState().files.P).toMatchObject({ name: "Card.ihorse", edited: false });
     expect(projectSavesInFlightForTests()).toBe(0);
+    // The file as it was read, for a later save to compare with (ADR-117 §8).
+    expect(remembered.at(-1)?.[2]).toEqual({ lastModified: file.lastModified, size: file.size });
   });
 
   it("a failed save leaves no watch behind", async () => {

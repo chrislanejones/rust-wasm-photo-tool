@@ -159,6 +159,11 @@ export const files = {
 
   // Image Horse project (.ihorse)
   "files.project.pickerType": "Proyecto de Image Horse",
+  // Ctrl+S found its .ihorse file changed on disk since this app last wrote or opened it (ADR-117 §8). {name} is the file's name.
+  "files.project.changed.title": "Este archivo ha cambiado",
+  "files.project.changed.body": "{name} ha cambiado desde la última vez que Image Horse lo guardó o lo abrió: en otra pestaña, en otro dispositivo o en otra aplicación. Si lo reemplazas, se pierden esos cambios.",
+  "files.project.changed.saveAs": "Guardar como…",
+  "files.project.changed.replace": "Reemplazarlo",
   "files.project.pickFailed": "No se pudo leer el archivo.",
   "files.project.notProject": "Este archivo no es un proyecto de Image Horse.",
   "files.project.notProjectOrDamaged": "Este archivo no es un proyecto de Image Horse, o está dañado.",

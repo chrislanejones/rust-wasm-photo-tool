@@ -153,7 +153,9 @@ test("a project dropped on the window saves back into the file it was dropped fr
   await placeFile(page, "Dropped.ihorse", bytes);
   const before = (await fileState(page, "Dropped.ihorse")).modified;
 
-  await dropFilesOnWindow(page, [{ name: "Dropped.ihorse", bytes }]);
+  // The dropped file carries its date from the disk, as a real drop's does: a
+  // save compares it with the file before writing (ADR-117 §8).
+  await dropFilesOnWindow(page, [{ name: "Dropped.ihorse", bytes, lastModified: before }]);
   await sampleOpened(page);
 
   await page.keyboard.press("Control+s");

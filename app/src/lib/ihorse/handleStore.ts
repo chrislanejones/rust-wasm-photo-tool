@@ -9,7 +9,7 @@
 // Its own database, like the other stores (idbStorage.ts says why), so a
 // failure here can never touch photos, edits or settings. Every call fails
 // quietly: losing this list only means the next save asks where.
-import type { ProjectFileHandle } from "./saveTarget";
+import type { FileStamp, ProjectFileHandle } from "./saveTarget";
 
 const DB_NAME = "image-horse-project-files";
 const STORE = "handles";
@@ -21,13 +21,21 @@ interface Row {
   /** Changed since it was saved into this file (Night 6). Absent in a row
    *  stored before that, which reads as "not known". */
   edited?: boolean;
+  /** The file as this app last wrote or opened it (Night 7): a save that
+   *  finds it different asks before it writes. Absent in a row stored before
+   *  that, or when the file couldn't be read back. */
+  stamp?: FileStamp;
 }
 
 /** A stored pair, and what the status bar last knew about it. */
 export interface StoredProject {
   handle: ProjectFileHandle;
   edited: boolean | undefined;
+  stamp: FileStamp | undefined;
 }
+
+const isStamp = (v: unknown): v is FileStamp =>
+  !!v && typeof (v as FileStamp).lastModified === "number" && typeof (v as FileStamp).size === "number";
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -88,14 +96,16 @@ function inTurn(photoId: string, step: () => Promise<void>): Promise<void> {
 /** Keep `handle` as the file `photoId` saves to. A handle that can't be stored
  *  (a test's stand-in, or storage refused) still works until the page
  *  reloads; then the next save asks where. */
-export function storeProjectHandle(photoId: string, handle: ProjectFileHandle): Promise<void> {
+export function storeProjectHandle(photoId: string, handle: ProjectFileHandle, stamp?: FileStamp | null): Promise<void> {
   if (!available()) return Promise.resolve();
-  return inTurn(photoId, () => putOrClear(photoId, handle));
+  return inTurn(photoId, () => putOrClear(photoId, handle, stamp ?? undefined));
 }
 
-async function putOrClear(photoId: string, handle: ProjectFileHandle): Promise<void> {
+async function putOrClear(photoId: string, handle: ProjectFileHandle, stamp: FileStamp | undefined): Promise<void> {
   try {
-    await run("readwrite", (s) => s.put({ handle, savedAt: Date.now(), edited: false } satisfies Row, photoId));
+    const row: Row = { handle, savedAt: Date.now(), edited: false };
+    if (stamp) row.stamp = { lastModified: stamp.lastModified, size: stamp.size };
+    await run("readwrite", (s) => s.put(row, photoId));
   } catch (err) {
     // The photo may already have a stored file, from before a Save As. Left
     // there, the first Ctrl+S after a reload would write into the file the
@@ -171,7 +181,11 @@ export async function loadStoredProjects(): Promise<Map<string, StoredProject>> 
         if (!cursor) return;
         const row = cursor.value as Partial<Row> | undefined;
         if (typeof cursor.key === "string" && row?.handle?.kind === "file") {
-          out.set(cursor.key, { handle: row.handle, edited: typeof row.edited === "boolean" ? row.edited : undefined });
+          out.set(cursor.key, {
+            handle: row.handle,
+            edited: typeof row.edited === "boolean" ? row.edited : undefined,
+            stamp: isStamp(row.stamp) ? row.stamp : undefined,
+          });
         }
         cursor.continue();
       };

@@ -17,6 +17,7 @@ import {
   pickSaveTarget,
   projectHandleFor,
   projectHandlesSettled,
+  projectStampFor,
   rememberProjectHandle,
   writeToHandle,
   type ProjectFileHandle,
@@ -177,6 +178,21 @@ describe("which file each photo saves to, across a reload (Night 5)", () => {
     await loadRememberedProjectHandles();
     expect(projectHandleFor("p1")?.name).toBe("Kept.ihorse");
     expect(projectHandleFor("p2")).toBe(fresh);
+  });
+
+  it("keeps what the file was like across a reload; a pair from before Night 7 has nothing (ADR-117 §8)", async () => {
+    await freshPage();
+    for (const id of (await loadStoredProjectHandles()).keys()) forgetProjectHandle(id);
+    await settle();
+    rememberProjectHandle("p1", stored("Card.ihorse"), { lastModified: 1234, size: 99 });
+    await storeProjectHandle("p2", stored("Old.ihorse")); // as Night 5 and 6 stored it
+    await settle();
+    await freshPage();
+    await loadRememberedProjectHandles();
+    expect(projectStampFor("p1")).toEqual({ lastModified: 1234, size: 99 });
+    expect(projectStampFor("p2")).toBeUndefined();
+    forgetProjectHandle("p1");
+    expect(projectStampFor("p1")).toBeUndefined();
   });
 
   it("writes a remembered file to the store, and deletes a forgotten one", async () => {
