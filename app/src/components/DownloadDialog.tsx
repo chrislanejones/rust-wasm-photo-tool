@@ -404,6 +404,8 @@ function ExportBody({
   const proofKey = sizeLimit ? `${sizeLimit.docKey}|${sizeLimit.format}|${cameraInfo}` : "";
   const [proofing, setProofing] = React.useState(false);
   const [picked, setPicked] = React.useState<QualityPick | null>(null);
+  // Dropped, not hidden: coming back to the same inputs must not revive it.
+  if (picked && picked.key !== proofKey) setPicked(null);
   const pick = limitShown && picked?.key === proofKey ? picked : null;
   // `ext` is what the browser will really write, so an AVIF it can only save
   // as PNG has no quality to compare.

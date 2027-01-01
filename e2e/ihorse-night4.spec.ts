@@ -38,10 +38,14 @@ async function stubFileSystem(page: Page, launch?: { name: string; base64: strin
     w.__permissionAsks = permissionAsks;
     const handle = (name: string, initial: Blob, fromOpen: boolean) => {
       let granted = !fromOpen;
+      // Like a file on disk: it reads back what was last written, dated by
+      // that write, so a save's "did anything else change it?" check (ADR-117
+      // §8) sees what it would see on a real disk.
+      let disk = new File([initial], name);
       return {
         kind: "file",
         name,
-        getFile: async () => new File([initial], name),
+        getFile: async () => disk,
         queryPermission: async () => (granted ? "granted" : "prompt"),
         requestPermission: async () => {
           permissionAsks.push(name);
@@ -53,6 +57,7 @@ async function stubFileSystem(page: Page, launch?: { name: string; base64: strin
           return {
             write: async (b: Blob) => void parts.push(b),
             close: async () => {
+              disk = new File(parts, name);
               saved.push({ name, bytes: [...new Uint8Array(await new Blob(parts).arrayBuffer())] });
             },
             abort: async () => {},

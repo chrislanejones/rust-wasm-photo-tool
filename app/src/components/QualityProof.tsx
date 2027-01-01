@@ -188,6 +188,8 @@ function ProofBody({ inputKey, format, cameraInfo, quality, prepare, onUse, onCa
   const fourUp = wide && area.h >= FOUR_UP.h;
   const shown = fourUp ? PROOF_QUALITIES : PAIRS[Number(pair)]!;
   const first = shown[0];
+  // A tile that leaves takes its canvas along, so it comes back unpainted.
+  if (painted.some((q) => !shown.includes(q))) setPainted(painted.filter((q) => shown.includes(q)));
   React.useLayoutEffect(() => {
     const a = areaRef.current;
     const b = firstTile.current;
@@ -236,6 +238,7 @@ function ProofBody({ inputKey, format, cameraInfo, quality, prepare, onUse, onCa
           if (alive.current) setCandidates((c) => ({ ...c, [q]: { state: "failed", why: "encode" } }));
         }
       }
+      const drawn: number[] = [];
       for (const [q, bmp] of made) {
         const c = alive.current ? canvases.current.get(q) : undefined;
         if (c) {
@@ -243,10 +246,11 @@ function ProofBody({ inputKey, format, cameraInfo, quality, prepare, onUse, onCa
           c.height = r.h;
           c.getContext("2d")?.drawImage(bmp, 0, 0);
           c.dataset.region = `${r.x},${r.y},${r.w},${r.h}`;
+          drawn.push(q);
         }
         bmp.close();
       }
-      if (alive.current) setPainted(made.map(([q]) => q));
+      if (alive.current) setPainted(drawn);
     }
     painting.current = false;
   }, []);
