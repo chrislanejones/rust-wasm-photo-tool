@@ -168,6 +168,56 @@ it("an edit, a photo, a size or a format retires the pick", async () => {
   expect(w.download).not.toHaveBeenCalled();
 });
 
+it("a retired pick stays retired when its format comes back", async () => {
+  const { w } = wiring();
+  const { dialog, props, rerender } = renderDialog({ sizeLimit: w });
+  const proof = openProof(dialog);
+  await allMeasured();
+  fireEvent.click(proof.getByRole("radio", { name: /^Quality 50/ }));
+  fireEvent.click(use(proof));
+  expect(dialog.getByTestId("export-quality").textContent).toBe("Quality 50");
+  rerender(<DownloadDialog {...props} format="jpeg" ext=".jpg" sizeLimit={{ ...w, format: "jpeg" }} />);
+  rerender(<DownloadDialog {...props} sizeLimit={w} />);
+  expect(dialog.getByTestId("export-quality").textContent).toBe("Quality 80");
+  fireEvent.click(primary(dialog));
+  expect(props.onDownload).toHaveBeenCalledTimes(1);
+  expect(w.download).not.toHaveBeenCalled();
+});
+
+it("two at a time, a tile is painted only while its own canvas holds the picture", async () => {
+  // Too short for four tiles.
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(200);
+  let hold: Promise<void> | null = null;
+  let release = () => {};
+  const pause = () => void (hold = new Promise<void>((r) => (release = r)));
+  vi.stubGlobal("createImageBitmap", async () => (await hold, { width: 1, height: 1, close: () => {} }));
+  const { dialog } = renderDialog({ sizeLimit: wiring({ maxQuality: 50 }).w });
+  const proof = openProof(dialog);
+  const painted = (q: number) => screen.queryByTestId(`quality-proof-${q}`)?.dataset.painted;
+  const show = (pair: string) => fireEvent.click(proof.getByRole("radio", { name: pair }));
+  await allMeasured();
+  await waitFor(() => expect([painted(50), painted(70)]).toEqual(["true", "true"]));
+
+  // Away and back before anything more is decoded: new, empty canvases.
+  pause();
+  show("80 · 90");
+  show("50 · 70");
+  expect([painted(50), painted(70)]).toEqual(["false", "false"]);
+  await act(async () => release());
+  await waitFor(() => expect([painted(50), painted(70)]).toEqual(["true", "true"]));
+
+  // A decode that lands after its tiles have gone painted nothing.
+  show("80 · 90");
+  await waitFor(() => expect(painted(80)).toBe("true"));
+  pause();
+  show("50 · 70");
+  show("80 · 90");
+  const second = release;
+  await act(async () => second());
+  await waitFor(() => expect([painted(80), painted(90)]).toEqual(["true", "true"]));
+  expect(painted(50)).toBeUndefined();
+});
+
 it("new inputs while it is open start over, and a late file never lands", async () => {
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));

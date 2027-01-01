@@ -209,11 +209,13 @@ test("close midway, change format, retry a failed encode: nothing stale or stuck
   // The codec worker is blocked, so encodes run on the page's own canvas,
   // where the first try at JPEG 80 can be made to fail.
   await page.addInitScript(() => {
-    const w = window as unknown as { __proofBitmaps: ImageBitmap[]; __failed: boolean };
+    const w = window as unknown as { __proofBitmaps: Promise<ImageBitmap>[]; __failed: boolean };
     w.__proofBitmaps = [];
     const real = window.createImageBitmap.bind(window);
-    window.createImageBitmap = (async (...a: Parameters<typeof createImageBitmap>) => {
-      const bmp = await real(...a);
+    // Counted when asked for: one that lands after the sheet has closed is the
+    // one most easily leaked.
+    window.createImageBitmap = ((...a: Parameters<typeof createImageBitmap>) => {
+      const bmp = real(...a);
       if (document.querySelector('[data-testid="quality-proof"]')) w.__proofBitmaps.push(bmp);
       return bmp;
     }) as typeof createImageBitmap;
@@ -245,8 +247,11 @@ test("close midway, change format, retry a failed encode: nothing stale or stuck
   await sameRegion(proof);
   await proof.getByRole("button", { name: "Close" }).click();
   await expect(proof).toHaveCount(0);
-  await page.waitForTimeout(300);
-  const open_ = await page.evaluate(() => (window as unknown as { __proofBitmaps: ImageBitmap[] }).__proofBitmaps.map((b) => b.width));
+  const open_ = await page.evaluate(async () => {
+    const all = await Promise.allSettled((window as unknown as { __proofBitmaps: Promise<ImageBitmap>[] }).__proofBitmaps);
+    await new Promise((r) => setTimeout(r, 300));
+    return all.flatMap((b) => (b.status === "fulfilled" ? [b.value.width] : []));
+  });
   expect(open_.length).toBeGreaterThanOrEqual(5);
   expect(open_.every((w) => w === 0), "closed").toBe(true);
 });
