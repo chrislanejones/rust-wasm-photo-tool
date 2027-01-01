@@ -36,6 +36,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.17",
+    date: "2026-12-31",
+    headline: "An edit made just before you switch photos is kept when you come back, and the gallery's Full screen button fits its row and is off when you are signed out.",
+    entries: [
+      { tag: "fix", text: "An edit made just before switching to another photo is no longer lost when you come back. It could happen to a photo you had edited and reopened earlier." },
+      { tag: "fix", text: "The gallery's Full screen button is as tall as its neighbors, and is off when you are signed out instead of opening sign-in." },
+      { tag: "infra", text: "A cloud save, a share link and Send to phone were tried signed in on the live editor, and all three work." },
+    ],
+  },
+  {
     version: "v10.16",
     date: "2026-12-31",
     headline: "An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.",
@@ -47,8 +57,6 @@ export const RELEASES: Release[] = [
       { tag: "feature", text: "In Chrome and Edge, a project opened with Ctrl+O, or dropped on the window, saves back into its own file. A reload remembers which file it was." },
       { tag: "feature", text: "The online edit backup leaves your undo steps out, so the picture from before a blur or an erase stays in your browser. A backup made before this keeps its steps until you back that photo up again or delete it." },
       { tag: "feature", text: "Send a correction: in the editor and on every Spanish and French page, a link opens Contact with the page and its words filled in. Nothing is sent until you press Send." },
-      { tag: "fix", text: "An edit made just before switching to another photo is no longer lost when you come back. It could happen to a photo you had edited and reopened earlier." },
-      { tag: "fix", text: "The gallery's Full screen button is as tall as its neighbours, and is off when you are signed out instead of opening sign-in." },
       { tag: "fix", text: "The Perspective panel's status line wraps instead of being cut off, in every language." },
       { tag: "fix", text: "The emoji picker's search box and group names are in Spanish and French, and a wrong address on the site gets its 404 page in the right language with scripts off too." },
       { tag: "infra", text: "The editor, all 160 pages and 901 voice phrases were checked in US and British English, Spanish and French. No native speaker has read the translations yet." },
