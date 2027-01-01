@@ -147,8 +147,9 @@ test("rollback drill v20: v10.16 opens the photo WITH its edit, exports it trimm
 
   const frame = Buffer.from(await engine<number[]>(page, "return await t.capture_state();"));
   const cap = decodeCapture(new Uint8Array(frame));
+  // As the upload writes it: no undo or redo steps (ADR-128).
   const archive = encodeArchive(
-    cap.canvasW, cap.canvasH, cap.canvasPng, cap.undoStack, cap.redoStack,
+    cap.canvasW, cap.canvasH, cap.canvasPng, [], [],
     JSON.stringify(cap.annotations), JSON.stringify(cap.shapes), cap.layers, cap.activeLayerId, cap.exportQuality,
     undefined, cap.frame,
   );
@@ -247,9 +248,16 @@ test("rollback drill v20: v10.16 opens the photo WITH its edit, exports it trimm
     },
     { packed: JSON.stringify(edit, (_k, v) => (v instanceof Uint8Array ? { __b64: Buffer.from(v).toString("base64") } : v)), id },
   );
-  await resume(old);
-  expect(drawn(await layer(old)), "v10.16 opens the cloud copy WITH the edit").toBe(drawn(painted));
-  expect(await undoCount(old)).toBe(2);
+  // Not resume(): it waits for an undo step, and the cloud copy brings none.
+  await old.reload();
+  await old.getByRole("button", { name: /Resume editing/i }).click({ timeout: 30_000 });
+  await old.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  await expect(old.locator('[aria-busy="true"]')).toHaveCount(0);
+  await exposeEngine(old);
+  await expect
+    .poll(async () => drawn(await layer(old)), { message: "v10.16 opens the cloud copy WITH the edit", timeout: 30_000 })
+    .toBe(drawn(painted));
+  expect(await undoCount(old), "the cloud copy has no undo steps").toBe(0);
   expect((await exportPng(old)).size).toBe(TRIMMED);
   expect(oldErrors, "no page error").toEqual([]);
   await context.close();
