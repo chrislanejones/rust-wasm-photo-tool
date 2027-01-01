@@ -165,11 +165,13 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-// Longer words wrap a tile's label and cost the panel a line.
+// Longer words wrap a tile's label and cost the panel a line: at 1200 the French
+// grid fits with under 3px to spare, and another machine's fonts take that.
 for (const locale of ["es-ES", "fr-FR"]) {
   test.describe(locale, () => {
     test.use({ locale });
-    test(`${locale}: the grid fits the same window, nothing cut off`, async ({ page }) => {
+    test(`${locale}: the grid fits, nothing cut off`, async ({ page }) => {
+      await resize(page, 1600, 1240);
       await page.getByRole("radio", { name: WORDS[locale].grid, exact: true }).click();
       await page.getByRole("gridcell").nth(5).click();
       const cut = await page

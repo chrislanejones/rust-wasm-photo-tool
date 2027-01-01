@@ -231,8 +231,6 @@ test("close midway, change format, retry a failed encode: nothing stale or stuck
   await upload(page, "noise.png");
   const dialog = await openExport(page, "WebP");
   const early = await openProof(page, dialog, false);
-  // Any dialog over another needs a moment before Escape is its own.
-  await page.waitForTimeout(200);
   await page.keyboard.press("Escape");
   await expect(early).toHaveCount(0);
   await expect(dialog).toBeVisible();
@@ -251,6 +249,34 @@ test("close midway, change format, retry a failed encode: nothing stale or stuck
   const open_ = await page.evaluate(() => (window as unknown as { __proofBitmaps: ImageBitmap[] }).__proofBitmaps.map((b) => b.width));
   expect(open_.length).toBeGreaterThanOrEqual(5);
   expect(open_.every((w) => w === 0), "closed").toBe(true);
+});
+
+test("Escape the instant a window opens over Export closes that window only", async ({ page }) => {
+  await open(page);
+  await upload(page, "noise.png");
+  await openExport(page, "WebP");
+  for (const name of ["Compare qualities…", "Responsive set…"]) {
+    // Pressed in the page as the second window lands, before any frame: a
+    // press from here would always be too late to catch it.
+    const left = await page.evaluate(async (label) => {
+      const count = () => document.querySelectorAll('[role="dialog"]').length;
+      const button = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === label)!;
+      const landed = new Promise<void>((done) => {
+        const watch = new MutationObserver(() => {
+          if (count() !== 2) return;
+          watch.disconnect();
+          done();
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+      });
+      button.click();
+      await landed;
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 800));
+      return count();
+    }, name);
+    expect(left, name).toBe(1);
+  }
 });
 
 test("switching photos never carries a pick across", async ({ page }) => {

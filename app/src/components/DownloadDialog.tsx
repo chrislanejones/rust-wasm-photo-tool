@@ -195,15 +195,31 @@ interface DownloadDialogProps {
   sizeLimit?: ExportSizeLimitWiring;
 }
 
+interface InnerWindow {
+  close: (() => void) | null;
+}
+
 export function DownloadDialog({ open, onOpenChange, ...rest }: DownloadDialogProps) {
+  /** Closes the window open over this one (Compare qualities, Responsive
+   *  set), when there is one. */
+  const inner = React.useRef<InnerWindow>(null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* ~600px (max-w-xl, 576): the format tiles fit four across. Capped at
           the window's height with the body scrolling (ColorPickerDialog's
           pattern): in a short window the dialog ran off both edges, its
           Download out of reach, and "Under N KB" makes it taller still. */}
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col">
-        <ExportBody {...rest} />
+      <DialogContent
+        className="flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col"
+        // Radix hands Escape to a new top window a moment after it is drawn.
+        // Until then this one still hears it, and would close with both.
+        onEscapeKeyDown={(e) => {
+          if (!inner.current?.close) return;
+          e.preventDefault();
+          inner.current.close();
+        }}
+      >
+        <ExportBody {...rest} innerRef={inner} />
       </DialogContent>
     </Dialog>
   );
@@ -226,7 +242,8 @@ function ExportBody({
   zipLabel,
   svg,
   sizeLimit,
-}: Omit<DownloadDialogProps, "open" | "onOpenChange">) {
+  innerRef,
+}: Omit<DownloadDialogProps, "open" | "onOpenChange"> & { innerRef: React.Ref<InnerWindow> }) {
   const t = useT();
   const multi = photoCount > 1;
   const pickedRecipe = useZipRecipe();
@@ -397,6 +414,19 @@ function ExportBody({
   // above, else the photo's own (`naji-480.webp`, no "-revised"), and the
   // quality in use; a recipe and the limit are for the one plain file.
   const [settingUp, setSettingUp] = React.useState(false);
+  const innerOpen = proofing || settingUp;
+  React.useImperativeHandle(
+    innerRef,
+    () => ({
+      close: innerOpen
+        ? () => {
+            setProofing(false);
+            setSettingUp(false);
+          }
+        : null,
+    }),
+    [innerOpen],
+  );
   const prepareSet = scope === "selected" && kind === "raster" ? sizeLimit?.prepareSet : undefined;
   const setQuality = pick?.quality ?? sizeLimit?.maxQuality ?? 100;
   const setStem =
