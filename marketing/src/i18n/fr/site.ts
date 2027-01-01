@@ -63,6 +63,7 @@ export default {
   "404.lede": "La page a peut-être été déplacée. Retrouvons le chemin.",
   "404.home": "Aller à l’accueil",
   "404.map": "Voir le plan du site",
+  "winter.naji.alt": "Naji, un cheval alezan au licol bleu à motifs, sous la neige au crépuscule, de la neige dans la crinière et une grange rouge éclairée derrière lui.",
   "404.art": "Un cheval bai sort par un trou déchiré dans la page et regarde en arrière, une carte des sentiers pliée dans la bouche.",
   "404.popular": "Destinations populaires",
   "404.popular.tools": "Découvrir les outils",

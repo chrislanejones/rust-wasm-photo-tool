@@ -67,6 +67,7 @@ export const site = defineCopy("site", {
   "404.lede": "The page may have moved. Let’s get you back on track.",
   "404.home": "Go home",
   "404.map": "Browse the site map",
+  "winter.naji.alt": "Naji, a chestnut horse in a blue and patterned halter, in falling snow at dusk, with snow in his mane and a red barn lit up behind him.",
   "404.art": "A bay horse stepping out through a torn hole in the page, looking back with a folded trail map in its mouth.",
   "404.popular": "Popular destinations",
   "404.popular.tools": "Explore the tools",
