@@ -38,7 +38,8 @@ const { observeProjectDocument, projectMarkOf, projectSavesInFlightForTests, res
 );
 
 let revision = 10;
-const tool = { oplog_edit_revision: async () => revision } as unknown as ImageHorseTool;
+// `set_frame` (ADR-127) is no edit: in the engine it moves no revision.
+const tool = { oplog_edit_revision: async () => revision, set_frame: () => {} } as unknown as ImageHorseTool;
 const toolRef = { current: tool };
 const addPhotos = async () => ({ outcomes: [{ status: "added", photoId: "P" }] }) as never;
 const file = new File([new Uint8Array([1])], "Card.ihorse");
