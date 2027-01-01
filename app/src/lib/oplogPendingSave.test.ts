@@ -323,3 +323,41 @@ describe("a save and the document queue", () => {
     await running;
   });
 });
+
+// A photo switch right after an edit gets to the flush before `onOplogFlush`
+// has finished asking the engine what changed, so no save is pending yet. The
+// flush has to look for itself: restore prefers the log on disk to the working
+// copy, so an older one left standing brings the photo back without that edit.
+describe("a switch right after an edit, before any save is pending", () => {
+  async function editedOnce(): Promise<FakeTool> {
+    const tool = new FakeTool();
+    setActiveOplogPhoto("A");
+    setEngineDocument("A");
+    tool.hold(1);
+    await saveOplogNow(tool, "A");
+    expect(await persistedOps("A")).toEqual([1]);
+    return tool;
+  }
+
+  it("saves the new edit", async () => {
+    const tool = await editedOnce();
+    tool.ops.push(2);
+    tool.cursor = 2;
+    await flushPendingOplogSave(tool);
+    expect(await persistedOps("A")).toEqual([1, 2]);
+  });
+
+  it("retires the log on disk when the edit isn't one it records", async () => {
+    const tool = await editedOnce();
+    tool.undo_count = () => 2; // one more step than the log has
+    await flushPendingOplogSave(tool);
+    expect((await db.oplogManifests.get("A"))?.stale).toBe(true);
+  });
+
+  it("writes nothing when nothing changed", async () => {
+    const tool = await editedOnce();
+    const before = await db.oplogManifests.get("A");
+    await flushPendingOplogSave(tool);
+    expect(await db.oplogManifests.get("A")).toEqual(before);
+  });
+});

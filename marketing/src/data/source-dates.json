@@ -6,7 +6,7 @@
     "app/src/hooks/usePerspectiveTool.ts": "2026-12-24",
     "app/src/lib/ihorse/format.ts": "2026-12-24",
     "app/src/lib/layout.ts": "2026-12-30",
-    "app/src/lib/oplogPersistence.ts": "2026-12-23",
+    "app/src/lib/oplogPersistence.ts": "2026-12-31",
     "app/src/lib/perspectiveLayer.ts": "2026-12-05",
     "app/src/lib/useBreakpoint.ts": "2026-12-30",
     "app/src/stores/useUIStore.ts": "2026-10-30",

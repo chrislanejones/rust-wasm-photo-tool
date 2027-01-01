@@ -12998,7 +12998,6 @@ No engine or photo format change.
 | Settings › General › Language | Match browser, English (US) or English (UK). It takes effect on Apply, sets `<html lang>`, and syncs with the account. The top bar, every Settings pane, the main dialogs and the toasts read their text from typed dictionaries (`shared/i18n`); the English wording is unchanged. Tool panels and errors built in `lib/` are still English only. Spanish and French are not offered yet (#726, ADR-125, `docs/25-Localization-Plan.md`) |
 | Synced settings | New preference `language`; `PREFS_FORMAT` 4 → 5. A rollback drill against a v10.11 build keeps every other preference and drops only `language` (#726) |
 | Gallery › Previous / Next | With two photos or more the desktop Gallery always shows a round Previous / Next pair. It takes the first place every photo in the set leaves room for (either side of the photo, under it around "5 of 9", or the count area), so stepping never moves it. A press goes through the same path as a thumbnail click; both ends stop and keep focus, and PgUp / PgDn still wrap (#724) |
-| Gallery › Full screen | The full-screen button moves to the far right of the wide Gallery, past Delete, with a four-corner icon. The docked column keeps its order (#724) |
 | Gallery › Saved list | Fixed a P0 from QC 12-23: a photo imported and saved before start-up had read the saved gallery replaced it, so the earlier session's photos were gone after a reload. A save now keeps the earlier photos, in the same transaction, until the page has reopened them or you choose Start fresh or Delete all (#732). Reopening the saved gallery also no longer replaces photos already open (#726) |
 | Tests | New: `language.spec.ts`, `gallery-photo-nav.spec.ts`, `gallery-startup-import.spec.ts`, `PhotoNav.test.tsx`, `photoNavPlacement.test.ts`, `usePhotoNavPlacement.test.tsx`, and dictionary checks that fail on a missing key, a mismatched placeholder or an American spelling with no en-GB line. `photo-switch-state` waits for the photo to paint, and `text-align` reads pixels faster (#726) |
 | Docs | ADR-125, the localization plan, 06.1 §12.15, `DESIGN.md` and the design-system page's gallery specimen |
@@ -13098,6 +13097,7 @@ test: every one uses a stand-in.
 | Languages › Send a correction | In the editor, in Voice's help and on every Spanish and French page: it opens the Contact page with the page, the line and its words filled in. Nothing is sent before Send (#789) |
 | Languages › For a native reader | Every line with its English, and pictures of the pages and panels, in `docs/i18n/`. Checks for one word per thing, for a label that doesn't fit, and for a translation whose English moved (#789) |
 | Edit › Perspective, Distort, Skew | The status line wraps, so "stays editable" can be read, in all four languages (#793, #802) |
+| Gallery › Full screen | The button is as tall as its neighbours. Signed out, it is off and says so, and no longer opens sign-in (#799) |
 | Create › Emoji | The picker's search box and group names are in Spanish and French, in the picker library's own words (#802) |
 | Website › 404 | A wrong address gets its 404 page in the address's language with scripts off too (#802) |
 | Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, and three smaller ones after it, fixed above (#790, #801, #802, `docs/qc/qc-1231.md`) |
@@ -13110,3 +13110,18 @@ v10.15 opens one.
 
 No native speaker has read the Spanish or French, and no voice command has been tried against a real recognizer in a
 test: every one uses a stand-in.
+
+## v10.17 Change Summary — 2026-12-31
+
+**An edit made just before you switch photos is kept when you come back, and the gallery's Full screen button fits its row and is off when you are signed out.**
+
+| Area | Change |
+| --- | --- |
+| Gallery › Switching photos | An edit made just before switching photos is kept when the photo had been reopened from its saved edit log. The switch left the older log in place, so the photo came back without that edit. Older than v10.16; a release check found it (#806) |
+| Gallery › Full screen | The button is as tall as its neighbors. Signed out, it is off and says so, and no longer opens sign-in (#799) |
+| Docs | A cloud save, a share link and Send to phone were tried signed in on the live editor with v10.16, and all three work (#807) |
+
+Still open: the same edit can be lost on a **reload** right after it, where the page can't wait for the save. It is in
+the [Parking Lot](PARKING_LOT.md).
+
+No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
