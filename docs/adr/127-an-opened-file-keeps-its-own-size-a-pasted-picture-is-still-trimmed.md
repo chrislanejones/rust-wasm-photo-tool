@@ -191,7 +191,8 @@ Night 12-31-2026, op log v20.
   its undo steps, exports it trimmed, and writes no byte of the v20 log. One
   thing the table above doesn't say: v10.16 saves a photo again when it can't
   read its log, so **opening** a photo there is enough to lose the field. A
-  photo not opened during the rollback keeps it.
+  photo not opened during the rollback keeps it. Run again against v10.17's
+  production build on 01-01-2027, with the same result.
 
 | Test | Where |
 | --- | --- |
