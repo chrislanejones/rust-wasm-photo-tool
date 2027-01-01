@@ -1005,13 +1005,13 @@ const loadOra = () => import("../lib/ora");
 const loadPsd = () => import("../lib/psd");
 const loadIhorse = () => import("../lib/ihorse");
 
-/** The sample, "Gifts at the Manger", in each format the tabs name. The .psd
+/** The sample, "Naji in the Snow", in each format the tabs name. The .psd
  *  opens by itself once the panel scrolls into view, never with the page (it
- *  is about 15 MB); a tab opens the same scene in its own format. */
+ *  is about 8 MB); a tab opens the same scene in its own format. */
 const SAMPLES: Record<Fmt, { url: string; name: string }> = {
-  psd: { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" },
-  ora: { url: "/samples/gifts-at-the-manger.ora", name: "Gifts-at-the-Manger.ora" },
-  ihorse: { url: "/samples/gifts-at-the-manger.ihorse", name: "Gifts-at-the-Manger.ihorse" },
+  psd: { url: "/samples/naji-in-the-snow.psd", name: "Naji-in-the-Snow.psd" },
+  ora: { url: "/samples/naji-in-the-snow.ora", name: "Naji-in-the-Snow.ora" },
+  ihorse: { url: "/samples/naji-in-the-snow.ihorse", name: "Naji-in-the-Snow.ihorse" },
 };
 /** The loader stays up at least this long, so a fast open still shows it. */
 const MIN_LOADING_MS = 900;
@@ -1417,12 +1417,13 @@ function Files() {
 
 function Naji() {
   const t = words(home);
+  const say = words(site);
   return (
     <section className="ih-pad-3xl pf-band--rule pf-naji" id="naji">
       <figure className="pf-print">
         <img
-          src="/images/naji.webp"
-          alt={t("naji.alt")}
+          src={WINTER ? "/images/naji-snow-portrait.webp" : "/images/naji.webp"}
+          alt={WINTER ? say("winter.naji.alt") : t("naji.alt")}
           width="578"
           height="778"
           loading="lazy"

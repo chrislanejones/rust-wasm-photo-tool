@@ -185,7 +185,7 @@ export const formats = defineCopy("formats", {
   "viewer.stage.saved": "The flattened picture saved inside {file}",
   "viewer.stage.layers": "{file}: {shown} of {total} layers showing",
   "viewer.sample.title": "The sample",
-  "viewer.sample.text": "A nativity in 15 layers · opened in this tab · stays on your computer",
+  "viewer.sample.text": "Naji in the snow, in 15 layers · opened in this tab · stays on your computer",
   "viewer.sample.load": "Load the layers",
   "viewer.list": "Layers · top first",
   "viewer.list.label": "Layers, top first",

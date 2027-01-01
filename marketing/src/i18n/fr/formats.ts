@@ -173,7 +173,7 @@ export default {
   "viewer.stage.saved": "L’image aplatie enregistrée dans {file}",
   "viewer.stage.layers": "{file} : {shown} calques visibles sur {total}",
   "viewer.sample.title": "L’exemple",
-  "viewer.sample.text": "Une nativité en 15 calques · ouverte dans cet onglet · reste sur votre ordinateur",
+  "viewer.sample.text": "Naji dans la neige, en 15 calques · ouvert dans cet onglet · reste sur votre ordinateur",
   "viewer.sample.load": "Charger les calques",
   "viewer.list": "Calques · de haut en bas",
   "viewer.list.label": "Calques, de haut en bas",

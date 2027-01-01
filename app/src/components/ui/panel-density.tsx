@@ -35,6 +35,9 @@ export interface PanelBudget {
    *  measurements), so dragging a window edge re-renders the panel only when
    *  the band changes, not on every pixel. */
   density: PanelDensity;
+  /** There is room for the open panel's optional part as well (see
+   *  "OPTIONAL PART" at `usePanelBudget`). */
+  extraFits?: boolean;
 }
 
 const PanelBudgetContext = React.createContext<PanelBudget | null>(null);
@@ -63,6 +66,12 @@ export function usePanelFrame(): PanelDensity | null {
  *  one. */
 export function useAdaptiveDensity(): PanelDensity {
   return usePanelBudgetContext()?.density ?? "compact";
+}
+
+/** Whether the panel's optional part fits: it must also mark itself with
+ *  `data-fit-extra`, the px it still needs. False without a measured budget. */
+export function useExtraFits(): boolean {
+  return usePanelBudgetContext()?.extraFits ?? false;
 }
 
 /**
@@ -164,10 +173,18 @@ const LOWER: Record<PanelDensity, PanelDensity> = { compact: "compact", regular:
  * body closes the window at once, so a section a person opens — however soon
  * — never changes the density under them. A panel that overflows even
  * when compact (Arrows, Text with sections open) simply scrolls, compact.
+ *
+ * OPTIONAL PART. A panel can have one part that is only offered when it fits
+ * on top of its density (Resize & Compress's grid). It carries
+ * `data-fit-extra="<px it still needs>"`: the whole part while it is not
+ * drawn, 0 once it is. The same check, in the same window, answers
+ * `extraFits`, and an overflowing optional part goes before the density steps
+ * down. So the density is what it would be without it.
  */
 export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, contentKey?: string): PanelBudget {
   const [band, setBand] = React.useState<PanelDensity>("compact");
   const [cap, setCap] = React.useState<PanelDensity | null>(null);
+  const [extraFits, setExtraFits] = React.useState(false);
   const settleUntil = React.useRef(0);
   /** The body's height when the fit check last stepped down. */
   const cappedAt = React.useRef<number | null>(null);
@@ -282,9 +299,18 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
         frame = requestAnimationFrame(check);
         return;
       }
+      const over = el.scrollHeight - footSpare(el) - el.clientHeight;
+      const extra = el.querySelector<HTMLElement>("[data-fit-extra]");
+      if (extra) {
+        const fits = over + Number(extra.dataset.fitExtra) <= 1;
+        if (fits !== extraFits) {
+          setExtraFits(fits);
+          return;
+        }
+      }
       // Only a panel that adapts is stepped down: a fixed panel's overflow
       // is not this policy's to fix.
-      if (el.querySelector("[data-panel-density]") && el.scrollHeight - footSpare(el) > el.clientHeight + 1) {
+      if (el.querySelector("[data-panel-density]") && over > 1) {
         cappedAt.current = Math.round(contentHeight(el));
         setCap(LOWER[density]);
         return;
@@ -295,7 +321,7 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
     return () => {
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [ref, density, band, cap, contentKey, bodyMoves]);
+  }, [ref, density, band, cap, contentKey, bodyMoves, extraFits]);
 
-  return React.useMemo(() => ({ density }), [density]);
+  return React.useMemo(() => ({ density, extraFits }), [density, extraFits]);
 }

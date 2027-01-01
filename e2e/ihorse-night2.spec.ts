@@ -72,8 +72,8 @@ async function engineLayers(page: Page): Promise<Array<{ name: string; visible: 
   });
 }
 
-// What Settings opens: Gifts at the Manger, the scene the site's viewer shows
-// (app/src/lib/ihorse/sample.test.ts keeps the two files the same).
+// What Settings opens: Gifts at the Manger, 18 layers the editor saved itself
+// (app/src/lib/ihorse/sample.test.ts reads the same file).
 const NATIVITY = { layers: 18, bottom: "Bethlehem at midnight", hidden: "Private notes" };
 
 async function expectSampleOpen(page: Page): Promise<void> {
