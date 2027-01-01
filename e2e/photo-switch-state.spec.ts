@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { FRAME_OPS } from "./frame-harness";
 
 // Plan §0 — "When I switch photos, is it a feeling or a bug?"
 //
@@ -216,7 +217,8 @@ const activeThumb = (page: Page) =>
     [...document.querySelectorAll('[aria-label^="Select photo"]')].findIndex((t) => t.getAttribute("aria-pressed") === "true"),
   );
 
-/** The edits in each saved log that a reopened photo would be built from. */
+/** The ops in each saved log that a reopened photo would be built from: the
+ *  photo's frame (ADR-127), then its edits. */
 const savedLogOps = (page: Page) =>
   page.evaluate(async () => {
     for (const { name } of await indexedDB.databases()) {
@@ -255,7 +257,7 @@ test("§0.6b an edit released an instant before a switch is kept on a photo reop
     return settled(page);
   };
   await drag(page, "Brightness", 30);
-  await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([1]);
+  await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([FRAME_OPS + 1]);
   const first = await awayAndBack();
   expect(same(first, a0), "the first edit came back").toBe(false);
   await drag(page, "Brightness", -30);
