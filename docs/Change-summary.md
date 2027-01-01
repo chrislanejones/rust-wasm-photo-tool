@@ -13137,6 +13137,7 @@ No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 | Export › Compare qualities | The same detail of your photo at quality 50, 70, 80 and 90, each with its file's measured size. Download writes the one you pick (#810) |
 | Enhance › Resize & Compress | In a tall window, a Sliders / Grid switch: one tap sets scale and quality together. Nothing changes until Apply (#810) |
 | Blog | The four narrated posts have a recording in British English, Spanish and French beside the US English one. Those three say "Read by a computer voice", are marked Beta, and have a link to send a correction (#800) |
+| Top bar › Inbox | With only its icon showing, the button is as tall as its neighbors (#812) |
 | Website › samples | The home page and the `.ora`, `.ihorse` and `.psd` viewers show Naji in the Snow. The old samples' addresses lead to the new ones (#811) |
 | Tests | New: `opened-file-size.spec.ts`, `responsive-set.spec.ts`, `quality-proof.spec.ts`, `resize-grid.spec.ts`, `oplog_v20_frame.rs`, `editArchive.frame.test.ts`, and the player in all four languages with its twelve files |
 
