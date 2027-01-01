@@ -133,16 +133,13 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.16 — 2026-12-31
+### v10.17 — 2026-12-31
 
-**An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.**
+**An edit made just before you switch photos is kept when you come back, and the gallery's Full screen button fits its row and is off when you are signed out.**
 
-Open an `.ihorse` project with Ctrl+O, edit it, press Ctrl+S, and it is saved
-in the same file (Chrome and Edge). The online edit backup now holds the photo
-you see and its layers, but not your undo steps, so the picture from before a
-blur stays in your browser. Every Spanish and French page has a link to send a
-correction. Both languages are still Beta: no native speaker has checked them
-yet.
+Edit a photo you had reopened, switch to another one right away, and come
+back: the edit is still there. Before, the switch could leave the older saved
+log in place. The same loss on a reload is still open, in the Parking Lot.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
