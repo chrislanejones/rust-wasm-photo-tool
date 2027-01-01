@@ -18,10 +18,12 @@ export function InboxButton({ labelClassName, className }: { labelClassName?: st
     <Button size="default" onClick={() => open(true)} title={name} aria-label={name} className={className} data-testid="inbox-button">
       <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
       <span className={labelClassName}>{t("files.transfer.inbox.title")}</span>
+      {/* -my-0.5: the 16px pill takes the icon's 12px of the row, so icon-only
+          this button is as tall as Export, not 4px taller. */}
       <span
         aria-hidden="true"
         data-testid="inbox-count"
-        className="rounded-full bg-theme-primary-foreground px-1.5 text-2xs font-semibold leading-4 text-on-photo"
+        className="-my-0.5 rounded-full bg-theme-primary-foreground px-1.5 text-2xs font-semibold leading-4 text-on-photo"
       >
         {count}
       </span>
