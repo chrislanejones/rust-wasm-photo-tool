@@ -29,6 +29,17 @@ export interface ProjectFileHandle {
   isSameEntry?(other: ProjectFileHandle): Promise<boolean>;
 }
 
+/** The file as this app last wrote or opened it (Night 7). A save compares it
+ *  with the file on disk: anything else that wrote to the file since (another
+ *  tab, a sync service bringing another device's copy, another app) changes
+ *  one or both. */
+export interface FileStamp {
+  readonly lastModified: number;
+  readonly size: number;
+}
+
+export const stampOf = (file: File): FileStamp => ({ lastModified: file.lastModified, size: file.size });
+
 type PickerTypes = { description: string; accept: Record<string, string[]> }[];
 
 interface SavePickerOptions {
@@ -80,6 +91,9 @@ export function canOpenWithHandle(win: Window = window): boolean {
 // Night 5). After a reload the first Ctrl+S brings the browser's permission
 // prompt, and every later one writes without asking.
 const handles = new Map<string, ProjectFileHandle>();
+/** Each photo's file as last written or opened here; none when not known (a
+ *  pair stored before Night 7, or a file that couldn't be read back). */
+const stamps = new Map<string, FileStamp>();
 /** When each photo was last given a file, counted across the page: a later
  *  claim has a bigger number. A pair read from storage has none, so it is
  *  older than any claim made since the page opened. */
@@ -93,9 +107,10 @@ let loaded: Promise<void> | null = null;
  *  page opened wins over a stored one. Never rejects. */
 export function loadRememberedProjectHandles(): Promise<void> {
   loaded ??= loadStoredProjects().then((stored) => {
-    for (const [photoId, { handle, edited }] of stored) {
+    for (const [photoId, { handle, edited, stamp }] of stored) {
       if (handles.has(photoId)) continue;
       handles.set(photoId, handle);
+      if (stamp) stamps.set(photoId, stamp);
       projectFileRemembered(photoId, handle.name, edited);
     }
   });
@@ -110,11 +125,15 @@ export async function projectHandlesSettled(): Promise<void> {
   while (checking.size) await Promise.allSettled([...checking]);
 }
 
-export function rememberProjectHandle(photoId: string, handle: ProjectFileHandle): void {
+/** `photoId` now saves to `handle`, which holds the file as `stamp` read it
+ *  (null: not known, and the next save writes without asking). */
+export function rememberProjectHandle(photoId: string, handle: ProjectFileHandle, stamp: FileStamp | null = null): void {
   handles.set(photoId, handle);
+  if (stamp) stamps.set(photoId, stamp);
+  else stamps.delete(photoId);
   const claim = ++lastClaim;
   claims.set(photoId, claim);
-  void storeProjectHandle(photoId, handle);
+  void storeProjectHandle(photoId, handle, stamp);
   // One file, one photo: when this photo now saves to a file another photo
   // saved to, the other one forgets it, so two photos never take turns
   // overwriting each other's project. Its next save asks where. The check
@@ -147,8 +166,30 @@ export function projectHandleFor(photoId: string | null | undefined): ProjectFil
   return photoId ? handles.get(photoId) : undefined;
 }
 
+export function projectStampFor(photoId: string | null | undefined): FileStamp | undefined {
+  return photoId ? stamps.get(photoId) : undefined;
+}
+
+/** Whether the file still is as `stamp` says: "changed" when anything else
+ *  wrote to it since. Throws NotFoundError when it is gone. */
+export async function fileChangedSince(handle: ProjectFileHandle, stamp: FileStamp): Promise<"same" | "changed"> {
+  const now = stampOf(await handle.getFile());
+  return now.lastModified === stamp.lastModified && now.size === stamp.size ? "same" : "changed";
+}
+
+/** The file as it is after a write, for the next save to compare with. Null
+ *  when it can't be read back: that save then writes without asking. */
+export async function readStamp(handle: ProjectFileHandle): Promise<FileStamp | null> {
+  try {
+    return stampOf(await handle.getFile());
+  } catch {
+    return null;
+  }
+}
+
 export function forgetProjectHandle(photoId: string): void {
   handles.delete(photoId);
+  stamps.delete(photoId);
   claims.delete(photoId);
   forgetProjectFile(photoId);
   void deleteStoredProjectHandle(photoId);
@@ -157,6 +198,7 @@ export function forgetProjectHandle(photoId: string): void {
 /** Tests only: memory, not the store. */
 export function forgetAllProjectHandles(): void {
   handles.clear();
+  stamps.clear();
   claims.clear();
   checking.clear();
   forgetAllProjectFiles();

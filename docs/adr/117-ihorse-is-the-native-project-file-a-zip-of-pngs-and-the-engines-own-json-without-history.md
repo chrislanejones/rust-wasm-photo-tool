@@ -183,6 +183,41 @@ the photo is saved into a file, or opened from one it saves back into.
   autosave keeps the work in the browser either way, so the warning would be
   about the file, not the work; ask before adding a prompt to every close.
 
+### 8. A save asks before it writes over a file that changed elsewhere (01-01-2027, Night 7)
+
+Ctrl+S writes into the same file every time (§6). If anything else wrote to
+that file since (this project open in another tab, a sync service such as
+Dropbox bringing in another device's copy, another app), the write would
+replace that work without a word. So a save checks first, and asks.
+
+- **What it compares.** The file's date (`lastModified`) and size as this app
+  last wrote or opened it, against the file as it is now. A write that left
+  both exactly as they were is not caught; anything real changes the date.
+  The bytes are not hashed: reading a large project back on every Ctrl+S
+  costs more than a date and a size tell apart.
+- **When it is taken.** Read back right after every write, and from the
+  `File` an open read (the open picker, a drop, the desktop), so an open
+  whose file changes before its first save asks too.
+- **The question.** "This file has changed: {name} has changed since Image
+  Horse last saved or opened it." **Replace it** writes, **Save As…** asks
+  where (its click is the gesture the picker needs), and **Cancel**, Escape
+  or closing the dialog writes nothing. Nothing is built before the answer.
+  If the engine holds another photo by the time it is answered, nothing is
+  saved. One `ConfirmDialog` with a third, plain button
+  (`components/ProjectFileChangedDialog.tsx`, asked through
+  `lib/ihorse/fileChanged.ts`).
+- **Kept across a reload** on the photo's row in `image-horse-project-files`
+  (a `stamp` field beside the handle), so the first Ctrl+S after a reload
+  still knows.
+- **Not known: write, as before.** A pair stored before Night 7 has no stamp,
+  nor does a file that could not be read back after a write. That save writes
+  without asking and records one; every later save checks.
+- **A file that has gone** when it is checked (moved, renamed or deleted) is
+  the existing path: the photo forgets it, and the toast offers Save As.
+- **Not built:** merging the two versions, or showing what changed; a check
+  between the question and the write (the window is the build's few seconds);
+  a check on downloads, which never write over anything.
+
 ## Consequences
 
 - `.ihorse` keeps what `.ora` loses, and `.ora` stays for other editors.

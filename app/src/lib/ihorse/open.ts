@@ -11,7 +11,7 @@ import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMark
 import { takeFileHandle } from "./fileHandles";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
-import { rememberProjectHandle } from "./saveTarget";
+import { rememberProjectHandle, stampOf } from "./saveTarget";
 
 /** useImageSession's add-images step, narrowed. Its result says whether the
  *  photo really went in: the gallery cap can refuse it. */
@@ -192,7 +192,9 @@ async function afterRestore(
   // Not for a photo deleted while it opened: that cleanup has already run.
   const handle = await takeFileHandle(file);
   if (handle && photoId && useGalleryStore.getState().photos.some((p) => p.id === photoId)) {
-    rememberProjectHandle(photoId, handle);
+    // The file as it was read, so a save can tell if anything changes it
+    // later (ADR-117 §8).
+    rememberProjectHandle(photoId, handle, stampOf(file));
     if (tracked) projectFileSaved(tracked, handle.name, true);
   }
   // Again on a new engine instance only while the new photo is still the one
