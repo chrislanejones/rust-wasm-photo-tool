@@ -2,8 +2,9 @@
 // truth = original + op log; the working copy becomes a disposable cache).
 //
 // WRITE: `onOplogFlush(tool)` is called from flushToCanvas (same spot as the
-// diagnostics probes). It debounces ~2s after the last change (or saves
-// immediately once ≥25 unpersisted ops pile up), then commits ONE readwrite
+// diagnostics probes). New ops go to disk at once, without a PNG
+// (`saveOpsNow`), so a reload can't lose them. The full save debounces ~2s
+// after the last change (or runs at once for ≥25 unpersisted ops) and commits ONE readwrite
 // transaction covering opLogs + keyframes + the photos-row manifest. All
 // encoding (op frames out of the engine, keyframe RGBA → PNG blob) happens
 // BEFORE the transaction opens — IndexedDB auto-commit rule.
@@ -46,11 +47,13 @@ import { USE_OPLOG_PERSISTENCE } from "@/lib/dexie/flags";
 import { engineHolds, getEngineDocument } from "@/lib/engineDocument";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
-import { whenStrokeQuiet } from "@/lib/strokeGate";
+import { whenStrokeIdle, whenStrokeQuiet } from "@/lib/strokeGate";
 
 const BRANCH = "main";
 const DEBOUNCE_MS = 2000;
 const OPS_PER_FORCED_SAVE = 25;
+/** A base keyframe stored as the engine's own RGBA bytes, not yet as a PNG. */
+const RAW_RGBA = "application/x-rgba";
 
 // ── Engine surface (feature-detected; absent on the default wasm build) ─────
 
@@ -438,6 +441,13 @@ export function setActiveOplogPhoto(photoId: string | null): void {
   activePhotoId = photoId;
 }
 
+/** The tab is being hidden, closed or reloaded: save the log now. A page that
+ *  is only hidden finishes this; a closing one may not, which is why new ops
+ *  don't wait for it (`saveOpsNow`). Takes its turn in the document queue. */
+export async function saveOplogOnLeave(tool: object): Promise<void> {
+  await saveQueue(() => flushPendingOplogSave(tool));
+}
+
 /** Land the outgoing photo's save right now, and wait out one already running.
  *  Call before switching photos, while the engine still holds the outgoing
  *  document. Runs inside the document queue, so it saves directly: queueing here
@@ -525,6 +535,36 @@ async function unsavedLogOps(tool: OplogPersistWasm, photoId: string): Promise<n
   return seen && gen === seen.generation ? len - seen.opCount : len;
 }
 
+/** The photo whose quick save is waiting its turn. One is enough: it reads the
+ *  log when it starts, so it carries every edit made while it waited. */
+let quickQueued: string | null = null;
+/** A quick save failed (a full disk, say): leave it to the debounced save, which
+ *  is not tried on every flush, until one of those lands. */
+let quickFailed = false;
+
+/** Put the newest ops on disk without the debounce (01-01-2027). The full save
+ *  waits ~2 s because encoding a PNG holds the engine (1.5 s at 2068×1556), and
+ *  a reload inside that wait lost the edit. Ops alone are a few bytes. A log not
+ *  on disk yet needs its base too: that goes as raw RGBA, and the full save
+ *  behind this one replaces it with the PNG. */
+function saveOpsNow(tool: OplogPersistWasm, photoId: string): void {
+  if (quickFailed || quickQueued === photoId) return;
+  quickQueued = photoId;
+  void (boundTo(tool, photoId) ? Promise.resolve() : whenStrokeIdle())
+    .then(() =>
+      saveQueue(async () => {
+        if (quickQueued === photoId) quickQueued = null;
+        if (activePhotoId !== photoId) return; // switched while it waited
+        await chainSave(() => saveOplogInner(tool, photoId, true));
+      }),
+    )
+    .catch((e) => {
+      console.warn("[oplog-persist] quick save failed; the full save follows", e);
+      quickFailed = true;
+      bound = null; // unknown disk state ⇒ the next save rewrites
+    });
+}
+
 /** Debounced change detector — call after every engine flush (cheap: three
  *  number reads + a map lookup when inactive). */
 export async function onOplogFlush(tool: object): Promise<void> {
@@ -533,6 +573,7 @@ export async function onOplogFlush(tool: object): Promise<void> {
   if (!photoId) return;
   const backlog = await unsavedLogOps(tool, photoId);
   if (backlog === null) return;
+  saveOpsNow(tool, photoId);
   // Already past its debounce. It reads the log when it starts, so it will carry
   // this change too, and leaving it armed keeps the 20 s bound on the wait.
   if (pendingSave?.timer === null && pendingSave.tool === tool && pendingSave.photoId === photoId) {
@@ -569,12 +610,13 @@ export async function onOplogFlush(tool: object): Promise<void> {
  *  transaction; all encoding happens before it opens. */
 export async function saveOplogNow(tool: object, photoId: string): Promise<void> {
   if (!hasPersistExports(tool)) return;
+  return chainSave(() => saveOplogInner(tool, photoId));
+}
+
+function chainSave(save: () => Promise<void>): Promise<void> {
   // Queue behind whatever is already running. The predecessor's REJECTION must
   // not cancel this save, so both settle paths continue to the same body.
-  const run = (inFlight ?? Promise.resolve()).then(
-    () => saveOplogInner(tool, photoId),
-    () => saveOplogInner(tool, photoId),
-  );
+  const run = (inFlight ?? Promise.resolve()).then(save, save);
   // The chain's tail must never reject, or an unhandled rejection escapes and
   // every later save chains off a rejected promise. Callers still see `run`.
   inFlight = run.then(
@@ -584,7 +626,9 @@ export async function saveOplogNow(tool: object, photoId: string): Promise<void>
   return run;
 }
 
-async function saveOplogInner(tool: object, photoId: string): Promise<void> {
+/** `quick`: the new ops, and the base as raw RGBA if it has to be rewritten; no
+ *  PNG (`saveOpsNow`). */
+async function saveOplogInner(tool: object, photoId: string, quick = false): Promise<void> {
   if (!hasPersistExports(tool)) return;
   {
     // Everything this save learns about the log's health is dated from HERE.
@@ -606,7 +650,13 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
       await invalidatePersistedLog(photoId, "unrecorded edit or multi-layer");
       return;
     }
-    const { missingEdit, verifiedRevision } = await readCoverage(tool);
+    // The coverage check compares whole documents, so a quick append leaves it to
+    // the full save. A log that is new on disk is checked first: until now a
+    // resume used the archive, which has the edit the log may be missing.
+    const { missingEdit, verifiedRevision } =
+      quick && boundTo(tool, photoId)
+        ? { missingEdit: false, verifiedRevision: UNVERIFIED }
+        : await readCoverage(tool);
     if (missingEdit) {
       await invalidatePersistedLog(photoId, "an edit is missing from the log");
       return;
@@ -637,6 +687,7 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
     const prior = boundTo(tool, photoId);
     const rewrite = !prior || prior.generation !== gen || len < prior.opCount;
     const fromOp = rewrite ? 0 : prior.opCount;
+    if (quick && !rewrite && len === prior.opCount && cursor === prior.cursor) return;
 
     // ── Encode OUTSIDE the transaction ────────────────────────────────────
     const frames = fromOp < len ? await tool.oplog_encoded_ops(fromOp, len) : new Uint8Array(0);
@@ -656,8 +707,10 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
     // Keyframes due: every log-resident keyframe not yet on disk (all of
     // them on a rewrite). The base (atOp 0) is what restore replays from;
     // interior ones are future partial-replay accelerators.
-    const residentOps = Array.from(await tool.oplog_mem_keyframe_ops());
-    const existing = rewrite
+    const residentOps = !quick
+      ? Array.from(await tool.oplog_mem_keyframe_ops())
+      : rewrite ? [0] : [];
+    const existing = rewrite || quick
       ? new Set<number>()
       : new Set(
           (
@@ -665,7 +718,7 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
               .where("[photoId+branch+atOp]")
               .between([photoId, BRANCH, 0], [photoId, BRANCH, Infinity], true, true)
               .toArray()
-          ).map((k) => k.atOp),
+          ).filter((k) => k.blob.type !== RAW_RGBA).map((k) => k.atOp),
         );
     const dueKeyframes: KeyframeRecord[] = [];
     for (const atOp of residentOps) {
@@ -677,7 +730,11 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
       // canvas transforms. Fallback: raw RGBA through the injectable JS
       // codec (older builds / tests).
       let blob: Blob;
-      if (typeof tool.oplog_keyframe_png === "function") {
+      if (quick) {
+        const rgba = await tool.oplog_keyframe_pixels_rgba(atOp);
+        if (rgba.length !== w * h * 4) return; // no base, no log
+        blob = new Blob([new Uint8Array(rgba)], { type: RAW_RGBA });
+      } else if (typeof tool.oplog_keyframe_png === "function") {
         const png = await tool.oplog_keyframe_png(atOp);
         if (!png.length) continue;
         // Copy: the wasm-returned view may sit on a SharedArrayBuffer-typed
@@ -714,6 +771,8 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
       stale: false,
       updatedAt: Date.now(),
     };
+
+    if (quick && rewrite && !dueKeyframes.length) return; // no base, no log
 
     // ── THE RACE GATE (F6) — checked as late as a check can be ────────────
     // The trustworthiness check above ran BEFORE the encode span (port
@@ -767,8 +826,9 @@ async function saveOplogInner(tool: object, photoId: string): Promise<void> {
       chunkCount: manifest.chunkCount,
       generation: gen,
       cursor,
-      verifiedRevision,
+      verifiedRevision: quick ? UNVERIFIED : verifiedRevision,
     };
+    if (!quick) quickFailed = false;
     invalidated.delete(photoId); // healthy again; a later break re-marks it
   }
 }
@@ -868,8 +928,12 @@ export async function restoreOplog(
         return "failed";
       }
     }
+    const raw = base.blob.type === RAW_RGBA; // closed before its PNG was made
     let ok: boolean;
-    if (typeof tool.oplog_restore_png === "function") {
+    if (raw) {
+      const rgba = new Uint8Array(await base.blob.arrayBuffer());
+      ok = await tool.oplog_restore(rgba, base.width, base.height, annotations, frames, cursor);
+    } else if (typeof tool.oplog_restore_png === "function") {
       const png = new Uint8Array(await base.blob.arrayBuffer());
       ok = await tool.oplog_restore_png(png, annotations, frames, cursor);
     } else {
@@ -889,8 +953,9 @@ export async function restoreOplog(
       chunkCount: m.chunkCount,
       generation: await tool.oplog_generation(),
       cursor,
-      // A restore IS the log, so there is nothing to verify yet.
-      verifiedRevision: await readRevision(tool),
+      // A restore IS the log, so there is nothing to verify yet. A raw base
+      // still owes its PNG: the next flush saves.
+      verifiedRevision: raw ? UNVERIFIED : await readRevision(tool),
     };
     return "restored";
   } catch (e) {
@@ -913,6 +978,8 @@ export function __resetOplogPersistenceForTests(): void {
   invalidationEpochs.clear();
   cancelPendingSave();
   saveQueue = noQueue;
+  quickQueued = null;
+  quickFailed = false;
   inFlight = null;
   warnedRestoreFailure = false;
 }
