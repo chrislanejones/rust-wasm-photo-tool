@@ -4,6 +4,11 @@ import esCards from "../src/i18n/es/featureCards";
 import { narrationFor } from "../src/data/narrations";
 import { linkTo } from "../src/i18n/Link";
 import { setLocale } from "../src/i18n/locale";
+import { contact as usContact } from "../src/i18n/en-US/contact";
+import esContact from "../src/i18n/es/contact";
+import frContact from "../src/i18n/fr/contact";
+import esSite from "../src/i18n/es/site";
+import frSite from "../src/i18n/fr/site";
 import esNotes from "../src/i18n/es/featureNotes";
 import frCards from "../src/i18n/fr/featureCards";
 import frNotes from "../src/i18n/fr/featureNotes";
@@ -456,3 +461,54 @@ for (const { lang, locale, prefix, label } of LABELS) {
     }
   });
 }
+
+// Card d01-audio (01-01-2027): the three newer recordings are a machine reading the
+// page, in Beta like the translations; the US English page says nothing new.
+const MACHINE = { "en-GB": "Read by a computer voice.", es: "Leído por una voz sintética.", fr: "Lu par une voix de synthèse." };
+for (const { lang, locale, prefix } of LABELS) {
+  test(`${lang}: the player ${locale === "en-US" ? "is as it was" : "says the recording is machine-read, in Beta, with the corrections link"}`, async ({ page, request }) => {
+    const errors = pageErrors(page);
+    const path = `${prefix}${POST}`;
+    const html = await (await request.get(path)).text();
+    await page.goto(path);
+    const note = page.locator(".au-box .au-machine");
+    if (locale === "en-US") {
+      expect(html).not.toContain("au-machine");
+      await expect(page.locator(".au-box")).toBeVisible();
+      await expect(note).toHaveCount(0);
+      return;
+    }
+    expect(html, "before the scripts too").toContain(MACHINE[locale]);
+    await expect(note).toContainText(MACHINE[locale]);
+    await expect(note.locator(".ih-beta")).toHaveText("Beta");
+    await note.getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`${prefix}/contact$`));
+    const asked = { "en-GB": usContact.messages, es: esContact, fr: frContact }[locale]["words.page"];
+    await expect(page.getByRole("textbox", { name: asked, exact: true })).toHaveValue(path);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("the twelve newer recordings are mono speech at 48 kbps, as long as their labels say", async ({ request }) => {
+  for (const { locale, lang } of LABELS) {
+    if (locale === "en-US") continue;
+    for (const [slug, english] of Object.entries(NARRATED)) {
+      const own = narrationFor(`/audio/${slug}.mp3`, english, locale);
+      const file = await (await request.get(own.src)).body();
+      // The first frame: past the ID3 tag, whose size is four 7-bit bytes.
+      const at = file.toString("latin1", 0, 3) === "ID3" ? 10 + ((file[6] << 21) | (file[7] << 14) | (file[8] << 7) | file[9]) : 0;
+      // MPEG-2 Layer III; the rate, 1 = 24 kHz; the channel mode, 3 = mono.
+      expect([file[at], file[at + 1] & 0xfe, (file[at + 2] >> 2) & 3, file[at + 3] >> 6], `${lang} ${slug}`).toEqual([0xff, 0xf2, 1, 3]);
+      // At 48 kbps the size is the length.
+      expect(Math.round(((file.length - at) * 8) / 48_000 / 60), `${lang} ${slug}: minutes`).toBe(own.minutes);
+    }
+  }
+});
+
+test("a post with no recording in a language plays the US English one, and says so in Spanish and French", () => {
+  const src = "/audio/a-post-with-one-recording.mp3";
+  for (const locale of ["en-GB", "es", "fr"] as const) expect(narrationFor(src, 9, locale)).toEqual({ src, minutes: 9, local: false });
+  expect(narrationFor(src, 9, "en-US")).toEqual({ src, minutes: 9, local: true });
+  expect(esSite["narration.tabEnglish"]).toContain("en inglés");
+  expect(frSite["narration.tabEnglish"]).toContain("en anglais");
+});

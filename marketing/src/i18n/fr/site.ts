@@ -223,6 +223,7 @@ export default {
   "narration.box": "Écouter cet article",
   "narration.tab": "Écouter · narration · {minutes} min",
   "narration.tabEnglish": "Écouter · narration en anglais · {minutes} min",
+  "narration.machine": "Lu par une voix de synthèse.",
   "narration.play": "Lancer la narration",
   "narration.pause": "Mettre la narration en pause",
   "narration.stays": "La lecture continue si vous changez de page.",

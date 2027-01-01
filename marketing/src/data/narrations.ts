@@ -6,7 +6,8 @@ import type { Locale } from "../../../shared/i18n/locales";
  * post's own `<PostAudio src>`, `/audio/<slug>.mp3`; the others sit beside it
  * in `/audio/<folder>/<slug>.mp3`, read from that page's script by a voice
  * from that country: en-GB-HollieNeural, es-ES-ElviraNeural and
- * fr-FR-YvetteNeural, widened to stereo the way the English ones are.
+ * fr-FR-YvetteNeural. They are mono speech, 48 kbps at 24 kHz; the US English
+ * ones are stereo.
  *
  * A narrated post missing here plays the US English recording, and the
  * Spanish and French players say it is in English. Minutes are rounded the

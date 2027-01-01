@@ -315,8 +315,11 @@ setLocale("en-US");
 // can't see a paragraph that lost its link or a section that was added to the
 // English and forgotten in the Spanish. This compares what the words hang on.
 const articleOf = (html) => html.slice(html.indexOf("<article"), html.lastIndexOf("</article>"));
+// The player's "read by a computer voice" line is the recording's, not the
+// post's, and the US English recording has none (components/PostAudio.tsx).
+const MACHINE_LINE = /<div class="au-note au-machine">.*?<\/div>/s;
 const shapeOf = (html) => {
-  const body = articleOf(html);
+  const body = articleOf(html).replace(MACHINE_LINE, "");
   const all = (re) => [...body.matchAll(re)].map((m) => m[1] ?? m[0]);
   return {
     sections: all(/<h2 id="([^"]+)"/g),
