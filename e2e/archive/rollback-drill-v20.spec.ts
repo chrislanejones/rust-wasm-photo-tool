@@ -12,6 +12,12 @@ import { engine, exportPng, exposeEngine, ICON, localOnly, photoSize, pick, resu
 //   ROLLBACK_OLD_DIST=<a v10.16 checkout>/www-dist \
 //     pnpm exec playwright test --config e2e/archive/rollback-drill-v20.config.ts
 //
+// Part C also needs that checkout's own archive reader, as a module Node loads:
+//   esbuild app/src/lib/editArchive.ts --bundle --format=esm --platform=node \
+//     --alias:@=./app/src --outfile=reader.mjs     (run in the old checkout)
+//   ROLLBACK_OLD_READER=<absolute path>/reader.mjs
+// Run again 01-01-2027 against v10.17, which also writes v19 logs: green.
+//
 // If the release with ADR-127 ships and we roll back to v10.16, does a photo
 // edited in between still open, with its edit? Both builds are served on ONE
 // origin (switch-server.mjs), so v10.16 meets the IndexedDB this build wrote.
