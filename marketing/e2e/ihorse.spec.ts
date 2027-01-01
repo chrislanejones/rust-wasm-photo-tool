@@ -7,30 +7,30 @@ import { join } from "node:path";
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/ihorse.spec.ts
 // SHOTS=<dir> also writes screenshots at 1440 and 390 wide.
 
-// The sample is "Gifts at the Manger": the nativity's 15 layers, as the
-// home page's .psd has them, plus what `pnpm sample:ihorse nativity` adds.
+// The sample is "Naji in the Snow": the scene's 15 layers, as the
+// home page's .psd has them, plus what `pnpm sample:ihorse naji` adds.
 const SCENE_TOP_FIRST = [
-  "Gilded corners",
-  "First snowfall",
-  "Holly and fir",
-  "Lambs and their lantern",
-  "Gold - rider in red",
-  "Myrrh - rider in blue",
-  "Holy Family in the stable",
-  "Lantern light on snow",
-  "Blue evening shadows",
+  "Falling snow",
+  "Fresh drift",
+  "Warm breath",
+  "Snow on his mane",
+  "Naji",
   "Hoofprints in the snow",
-  "Cypress grove",
-  "Star of Bethlehem",
-  "Starlight over the roof",
-  "Winter constellations",
+  "Blue evening shadows",
+  "Snowy pines",
+  "Paddock fence",
+  "Red barn, lamps lit",
+  "Snowfield",
+  "Far pines",
+  "Blue hills",
+  "Last light",
 ];
 const LAYERS_TOP_FIRST = [
   "Private notes",
   "Notes",
   ...SCENE_TOP_FIRST,
   "Warm tone",
-  "Bethlehem at midnight",
+  "Winter dusk sky",
 ];
 const META = "1536 × 1024 · 18 layers · 6 objects";
 
@@ -77,7 +77,7 @@ test("direct load opens the sample, with every part of a project to look at", as
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Download the sample" }),
-  ).toHaveAttribute("href", "/samples/gifts-at-the-manger.ihorse");
+  ).toHaveAttribute("href", "/samples/naji-in-the-snow.ihorse");
   // The first object is picked, so the panel shows one.
   await expect(page.getByTestId("ih-object")).toContainText(
     "Every word here stays editable",
@@ -124,7 +124,7 @@ test("the layers panel hides, fades and reorders, and the privacy note follows",
     "Notes",
     ...SCENE_TOP_FIRST.slice(1),
     "Warm tone",
-    "Bethlehem at midnight",
+    "Winter dusk sky",
   ]);
   await page.getByRole("button", { name: /^Private notes/ }).click();
   await expect(
@@ -144,8 +144,8 @@ test("a mask can be inspected, and an object picked out", async ({ page }) => {
   await expect(page.getByTestId("ih-note")).toContainText(
     "hidden, not deleted",
   );
-  // The sample's mask keeps the warmth on the stable's side: white on the
-  // left, black over the riders, with a soft edge between.
+  // The sample's mask keeps the warmth on Naji's side: white on the
+  // left, black over the barn, with a soft edge between.
   const [left, right] = await page
     .locator("canvas.ihv-canvas")
     .evaluate((c: HTMLCanvasElement) => {
@@ -159,12 +159,12 @@ test("a mask can be inspected, and an object picked out", async ({ page }) => {
   expect(right).toBeLessThanOrEqual(5);
 
   await page.getByRole("button", { name: /^Notes/ }).click();
-  await page.getByRole("button", { name: "Star of Bethlehem", exact: true }).click();
+  await page.getByRole("button", { name: "This is Naji", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Layers", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const facts = page.getByTestId("ih-object");
-  await expect(facts).toContainText("Star of Bethlehem");
+  await expect(facts).toContainText("This is Naji");
   await expect(facts).toContainText("32 px, bold");
   await expect(facts).toContainText("turned -4°");
   await page.getByRole("button", { name: "Pin 2" }).click();
@@ -222,7 +222,7 @@ test("the layers drawn here match the picture the editor saved", async ({
     drawn,
   );
   expect(sameSize).toBe(true);
-  // Each layer drawn rounds once, and the nativity stacks up to 18 of them
+  // Each layer drawn rounds once, and the scene stacks up to 18 of them
   // here, so rounding can add up to 3 (it was 2 with the old 5-layer sample;
   // measured 12-21-2026: 289 of 535,680 values off by 3, none by more).
   expect(worst, "no pixel off by more than rounding").toBeLessThanOrEqual(3);
@@ -269,9 +269,9 @@ test("the layers pull apart, and the project converts to .ora, PSD and PNG", asy
 
   const convert = page.getByRole("group", { name: "Convert to" });
   for (const [label, file, magic] of [
-    [".ora", "Gifts-at-the-Manger.ora", "PK"],
-    [".psd", "Gifts-at-the-Manger.psd", "8BPS"],
-    ["PNG", "Gifts-at-the-Manger-view.png", "\x89PNG"],
+    [".ora", "Naji-in-the-Snow.ora", "PK"],
+    [".psd", "Naji-in-the-Snow.psd", "8BPS"],
+    ["PNG", "Naji-in-the-Snow-view.png", "\x89PNG"],
   ] as const) {
     await convert.getByRole("button", { name: label, exact: true }).click();
     const [dl] = await Promise.all([
@@ -295,7 +295,7 @@ test("the stage says Loading until the sample is in, from the first paint", asyn
   // Hold the sample back, so the bar is on screen long enough to read.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
-  await page.route("**/samples/gifts-at-the-manger.ihorse", async (route) => {
+  await page.route("**/samples/naji-in-the-snow.ihorse", async (route) => {
     await held;
     await route.continue();
   });
@@ -334,12 +334,12 @@ test("whoever scrolls to a viewer sees its loader run for 3 seconds, however fas
 });
 
 test("the viewers fetch their sample only after the page has loaded", async ({ page }) => {
-  // The samples are 9 to 16 MB: they must never compete with the page's own
+  // The samples are megabytes each: they must never compete with the page's own
   // files. Every viewer page waits for the load event, then a quiet moment.
   for (const [path, file] of [
-    ["/ihorse", "gifts-at-the-manger.ihorse"],
-    ["/openraster", "gifts-at-the-manger.ora"],
-    ["/psd-viewer", "gifts-at-the-manger.psd"],
+    ["/ihorse", "naji-in-the-snow.ihorse"],
+    ["/openraster", "naji-in-the-snow.ora"],
+    ["/psd-viewer", "naji-in-the-snow.psd"],
   ] as const) {
     await page.goto(path);
     const timing = await page.waitForFunction((f) => {
@@ -364,24 +364,38 @@ test("a file that is not a project says so", async ({ page }) => {
   );
 });
 
-test("the home panel's tabs open the nativity in each format, .ihorse included", async ({ page }) => {
+test("the home panel's tabs open the sample in each format, .ihorse included", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const panel = page.locator(".pf-panel");
   await panel.scrollIntoViewIfNeeded();
   const name = panel.locator(".pf-panel__name");
   const count = panel.locator(".pf-layers .pf-label");
-  await expect(name).toHaveText("Gifts-at-the-Manger.psd", { timeout: 60_000 });
+  await expect(name).toHaveText("Naji-in-the-Snow.psd", { timeout: 60_000 });
   await expect(count).toContainText("15 of 15 showing");
+  // A layer list is not a picture: each format must draw one. The middle of the
+  // scene is solid, so a blank stage is the only way to read no alpha there.
+  const drawn = () =>
+    expect
+      .poll(() =>
+        panel
+          .locator("canvas")
+          .first()
+          .evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]),
+      )
+      .toBe(255);
+  await drawn();
   const tab = (f: string) => panel.locator(".pf-panel__head").getByRole("button", { name: f, exact: true });
   await tab(".ihorse").click();
-  await expect(name).toHaveText("Gifts-at-the-Manger.ihorse", { timeout: 60_000 });
+  await expect(name).toHaveText("Naji-in-the-Snow.ihorse", { timeout: 60_000 });
   // The project's own layers: Notes on top, Private notes hidden.
   await expect(count).toContainText("17 of 18 showing");
+  await drawn();
   await expect(panel.getByText("Private notes")).toBeVisible();
   await tab(".ora").click();
-  await expect(name).toHaveText("Gifts-at-the-Manger.ora", { timeout: 60_000 });
+  await expect(name).toHaveText("Naji-in-the-Snow.ora", { timeout: 60_000 });
   await expect(count).toContainText("15 of 15 showing");
+  await drawn();
 });
 
 test("the Learn menu and the footer both lead to the page", async ({ page }) => {

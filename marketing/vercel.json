@@ -42,6 +42,21 @@
       "permanent": true
     },
     {
+      "source": "/samples/gifts-at-the-manger.psd",
+      "destination": "/samples/naji-in-the-snow.psd",
+      "permanent": true
+    },
+    {
+      "source": "/samples/gifts-at-the-manger.ora",
+      "destination": "/samples/naji-in-the-snow.ora",
+      "permanent": true
+    },
+    {
+      "source": "/samples/gifts-at-the-manger.ihorse",
+      "destination": "/samples/naji-in-the-snow.ihorse",
+      "permanent": true
+    },
+    {
       "source": "/coming-soon",
       "destination": "/in-the-works",
       "permanent": true

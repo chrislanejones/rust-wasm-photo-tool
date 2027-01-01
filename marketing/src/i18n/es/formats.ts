@@ -173,7 +173,7 @@ export default {
   "viewer.stage.saved": "La imagen acoplada guardada dentro de {file}",
   "viewer.stage.layers": "{file}: se ven {shown} de {total} capas",
   "viewer.sample.title": "La muestra",
-  "viewer.sample.text": "Un nacimiento en 15 capas · se abre en esta pestaña · se queda en tu computadora",
+  "viewer.sample.text": "Naji en la nieve, en 15 capas · se abre en esta pestaña · se queda en tu computadora",
   "viewer.sample.load": "Cargar las capas",
   "viewer.list": "Capas · de arriba abajo",
   "viewer.list.label": "Capas, de arriba abajo",
