@@ -299,7 +299,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "enhance",
     title: "Resize & Compress",
     plain:
-      "Resize, then Compress, then what the file would weigh against Google's limit for that many pixels. Or one click: Resize Image, or Compress Image.",
+      "Resize, then Compress, then what the file would weigh against Google's limit for that many pixels. Or one click: Resize Image, or Compress Image. Where there's room, a grid sets scale and quality together.",
     detail:
       "Resize Image fits the photo within 2500 px a side. Compress Image does that too, then tries quality 75 and lower, keeping the first that passes Google's limit, or 50 if none does. On a PNG it's size only. Both apply at once. Resampling is fully in WASM and lands on the exact size you type. Image weight is the measured file Apply would write; the WebP · JPEG · PNG · AVIF row is a preview, and Apply keeps the photo's own format.",
   },
@@ -412,7 +412,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     title: "Project file (.ihorse)",
     plain: "Save a photo as a project and open it again later, here or on another device, with its text, arrows and pins still editable.",
     detail:
-      "Save Project in Export (the IHORSE tile), the command palette or Settings › Import / Export. Drop a .ihorse on the window to open it. Every layer, mask and color overlay is kept; hidden layers and what a mask hides travel with the file, and Save says so. No undo history. imagehorse.app/ihorse opens one in the browser.",
+      "Save Project in Export (the IHORSE tile), the command palette or Settings › Import / Export. Drop a .ihorse on the window to open it. Every layer, mask and color overlay is kept; hidden layers and what a mask hides travel with the file, and Save says so. No undo history. The status bar names the file and says when your edits aren't in it yet. imagehorse.app/ihorse opens one in the browser.",
   },
   "OpenRaster export and import": {
     group: "layers",
@@ -479,6 +479,41 @@ const CARD_COPY: Record<string, CardCopy> = {
     detail:
       "Compare… under the measured size. Split, Edited, Export or Difference, at Fit or 100%. Export is the very file Download writes, decoded the way a viewer opens it. Difference shows the change ×8 and counts the pixels it touched.",
   },
+  "Compare qualities": {
+    group: "export",
+    title: "Compare qualities",
+    plain: "See the same detail at quality 50, 70, 80 and 90 side by side, each with its real file size, and pick by eye.",
+    detail:
+      "Export › Selected image › Compare qualities…, for JPEG, WebP and AVIF with no recipe and Limit file size off. Every tile is the whole file, measured, and shown at 100%. Download writes the very file you picked. Resize & Compress's own Quality isn't changed.",
+  },
+  "Responsive set": {
+    group: "export",
+    title: "Responsive set",
+    plain: "One photo at several sizes for a web page, as one ZIP, with an HTML example if you want it.",
+    detail:
+      "Export › Selected image › Responsive set…. Widths 480, 768, 1200 and 1920 by WebP, AVIF and JPEG; each tick is one file. Every file comes from one capture of your edit, and nothing is enlarged. If one fails, only the missing files are made again.",
+  },
+  "Photoshop (.psd)": {
+    group: "export",
+    title: "Photoshop (.psd)",
+    plain: "Open a .psd with its layers and save your work as one. Built in, with nothing to add.",
+    detail:
+      "Drop one on the window or use Browse Files; it opens as a new photo. Save with Export's PSD tile. Layer masks and one plain color overlay stay editable, text and shapes are drawn into their layer, and 16-bit opens as 8-bit. CMYK and 32-bit files are turned away with what to do instead.",
+  },
+  "Open iPhone photos (HEIC) (Beta: Settings › Beta)": {
+    group: "export",
+    title: "Open iPhone photos (Beta)",
+    plain: "Beta: the .heic photos an iPhone takes open like any other photo.",
+    detail:
+      "Decoded on your machine and saved as WebP, with the camera info kept. The 2 MB decoder downloads the first time you open one, and never otherwise (ADR-087).",
+  },
+  "Full-screen Gallery": {
+    group: "export",
+    title: "Full-screen gallery",
+    plain: "Look through your photos on the whole screen, tick the ones you want, and export just those.",
+    detail:
+      "Small, medium or large previews. Open a photo to see it at Fit or 100%, move with the arrow keys, and tick as you go. Open in Editor is the only button that changes the canvas. Needs sign-in.",
+  },
   // Keyed by the feature name in features.ts (docs/04-Features.md); the two move together.
   "Compare two photos": {
     group: "edit",
@@ -539,7 +574,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "Add a file format the app doesn't ship, from a file or a link you choose. It stays in your browser on that device, and nothing switches on until you say so.",
     detail:
-      "Settings → Plugins, with a master switch and one per plugin. A format plugin adds a Download tile and an Import / Export pair; importing always makes a new photo. The first one is Photoshop PSD, in its own repository.",
+      "Settings → Plugins, with a master switch and one per plugin. A format plugin adds a Download tile and an Import / Export pair; importing always makes a new photo. Photoshop .psd began as a plugin and is built in now.",
   },
   Export: {
     group: "export",
@@ -554,7 +589,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     title: "Export formats",
     plain: "One row of tiles in Export: JPEG, PNG, WebP, AVIF · SVG · IHORSE, ORA, PSD, with one line about the one you pick.",
     detail:
-      "SVG shows for an uploaded SVG, and IHORSE, ORA and PSD for one image at a time. PSD needs the PSD plugin, and a format plugin adds its own tile. The top bar's Export button, or Alt+E, opens the dialog.",
+      "SVG shows for an uploaded SVG, and IHORSE, ORA and PSD for one image at a time. All three are built in, and a format plugin adds its own tile. The top bar's Export button, or Alt+E, opens the dialog.",
   },
   "Share links, and Settings → Shared": {
     group: "export",
@@ -723,9 +758,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   "State management (Zustand)": {
     group: "hood",
     title: "State management",
-    plain: "Seven small stores instead of one big component.",
+    plain: "Small, separate stores instead of one giant component.",
     detail:
-      "Zustand: UI, tool, gallery, annotation, guides, perspective, text box; durable prefs to IndexedDB via a write-deduped adapter.",
+      "Zustand: 22 stores, among them UI, tool, gallery, annotation and guides; durable prefs to IndexedDB via a write-deduped adapter.",
   },
 };
 

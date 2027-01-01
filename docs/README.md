@@ -34,10 +34,10 @@ links to the one before and after it, and back here.
 | 19 | [Voice Commands](19-Voice-Commands.md) | how the mic works, where it falls short, and the plan to make it better |
 | 20 | [Modern Chrome & Web Platform Features](20-Modern-Chrome-Web-Platform.md) | browser APIs in use, experiments, future candidates, and their fallbacks |
 | 21 | [The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) | saving a photo you can keep editing: what the file holds, how it compares to .ora and PNG, and its privacy note |
-| 22 | [Native PSD Support (plan)](22-Native-PSD-Plan.md) | not built: making PSD a built-in format instead of a plugin, in three nights |
-| 23 | [Time Machine (plan)](23-Time-Machine-Plan.md) | not built: saving history-fork branches so they survive a reload (ADR-113), in one night |
+| 22 | [Native PSD Support (plan)](22-Native-PSD-Plan.md) | Nights 1 and 2 built: PSD is a built-in format since v10.3; Night 3 is still a plan |
+| 23 | [Time Machine (plan)](23-Time-Machine-Plan.md) | built, in the History forks Beta since v10.7: branches survive a reload (ADR-113) |
 | 24 | [Remove Without the Static (plan)](24-Remove-Fill-Plan.md) | not built: Remove turns a background white and fills an object cleanly, instead of leaving static |
-| 25 | [Localization (plan)](25-Localization-Plan.md) | the editor and the website in en-US, en-GB, Spanish and French, in three nights; the first is built |
+| 25 | [Localization (plan)](25-Localization-Plan.md) | built: the editor and the website in en-US, en-GB, Spanish and French; no native speaker has read the last two yet |
 
 ## Back matter
 

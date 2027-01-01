@@ -36,6 +36,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.18",
+    date: "2027-01-01",
+    headline: "Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.",
+    tryIt: {
+      path: "Press Alt+E, stay on Selected image, pick WebP, then press Compare qualities…",
+      limit: "For JPEG, WebP and AVIF, with no recipe picked and Limit file size off.",
+    },
+    entries: [
+      { tag: "feature", text: "Compare qualities: in Export, see the same detail at quality 50, 70, 80 and 90 side by side, each with its real file size. Download saves the very file you picked." },
+      { tag: "feature", text: "Responsive set: save one photo at up to four widths, as WebP, AVIF and JPEG, in one ZIP for a web page. An HTML example is optional, and nothing is enlarged." },
+      { tag: "feature", text: "Resize & Compress has a grid where there's room: one click sets scale and quality together. Nothing is saved until Apply." },
+      { tag: "feature", text: "The status bar names the project file a photo is saved in, and says when your edits aren't in it yet." },
+      { tag: "fix", text: "The gallery's Inbox button is as tall as its neighbors when the row shrinks to icons." },
+      { tag: "ui", text: "Naji in the Snow, a 15-layer winter scene, replaces the Christmas nativity in the website's layered-file viewers." },
+      { tag: "fix", text: "The website says that Photoshop files open and save in the editor. They have since v10.3; the site still called it being built." },
+    ],
+  },
+  {
     version: "v10.17",
     date: "2026-12-31",
     headline: "An edit made just before you switch photos is kept when you come back, and the gallery's Full screen button fits its row and is off when you are signed out.",

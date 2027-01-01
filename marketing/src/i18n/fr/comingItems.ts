@@ -9,9 +9,6 @@ export default {
   "group.exploring.name": "À l’étude",
   "group.exploring.blurb": "Des idées qui ont leurs raisons, sans calendrier.",
 
-  "psd.name": "Les fichiers Photoshop, dans les deux sens",
-  "psd.body": "Ouvrez un .psd avec ses calques et enregistrez votre travail dans ce format. Le plugin est fait et public, et Paramètres → Plugins l’accepte depuis un fichier ou un lien. Il reste à lui trouver un vrai point de téléchargement, au lieu d’un fichier brut dans un dépôt.",
-
   "transfer.name": "Envoyer des photos depuis votre téléphone",
   "transfer.body": "Choisissez des photos sur votre téléphone : elles attendent dans une boîte de réception, dans la galerie de l’éditeur, jusqu’à ce que vous les ajoutiez. La copie sur le serveur disparaît dès que votre ordinateur l’a reçue. Il faut être connecté sur les deux appareils.",
   "transfer.where": "Sur le téléphone : Paramètres › Envoyer vers l’ordinateur",
@@ -130,7 +127,7 @@ export default {
   "history-forks.node2.text": "Normalement, les anciennes étapes seraient perdues ici.",
   "history-forks.node3.title": "Elles restent, en branche",
   "history-forks.node3.text": "Cliquez sur une branche sous Historique pour y revenir.",
-  "history-forks.catch": "Les branches ne vivent qu’en mémoire, et sur les grandes photos il n’y a souvent pas la place d’en garder une.",
+  "history-forks.catch": "Les branches sont enregistrées avec la photo et reviennent après un rechargement. Sur les grandes photos, il n’y a souvent pas la place d’en garder une.",
 
   "heic.name": "Ouvrir les photos d’iPhone",
   "heic.body": "Ouvrez les photos .heic que prend un iPhone. Elles s’ouvrent comme n’importe quelle photo, infos de prise de vue comprises.",

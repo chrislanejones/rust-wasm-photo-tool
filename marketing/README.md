@@ -27,13 +27,13 @@ design rules are on the site itself, at `/design-system#site`.
   footer columns. The header, the phone menu, the footer, `/tools` and
   `/sitemap` all read it. A new page also needs its entry in `src/seo.ts`
   (title, description, sitemap, prerender) and `src/routes.ts`.
-- `src/i18n/` holds the text of the 33 pages that exist in four languages
+- `src/i18n/` holds the text of the 34 pages that exist in four languages
   (`/`, `/en-gb`, `/es`, `/fr`): `en-US/<page>.ts` is the source, and a new key
   does not build until `es/` and `fr/` have it. Links use `src/i18n/Link.tsx`.
   `docs/25-Localization-Plan.md` (Night 3, as built) says how to add a page.
 - `src/site/flags.ts` holds the product facts the copy depends on
   (`PSD_IN_EDITOR`, `PRO_OPEN`). Flip one in the PR that ships the feature.
-- `src/site/season.ts` turns the Christmas dressing on and off.
+- `src/site/season.ts` picks the seasonal dressing: `christmas`, `winter` or `none`.
 - Each page is `src/pages/<Page>.tsx` with its rules in `src/pages/<Page>.css`.
   Every stylesheet is imported once, in `src/main.tsx`, so the prerendered HTML
   links all of them before the page hydrates. CSS is global: page classes
@@ -71,5 +71,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.17 — 2026-12-31**, an edit made just before you switch photos is kept when you come back,
-and the gallery's Full screen button fits its row and is off when you are signed out.
+Latest: **v10.18 — 2027-01-01**, Export shows four qualities side by side and saves a photo at several sizes
+for a web page, and the status bar says which project file a photo is saved in.
