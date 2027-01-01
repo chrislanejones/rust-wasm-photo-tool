@@ -13131,7 +13131,7 @@ No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 
 | Area | Change |
 | --- | --- |
-| Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Photos saved before this export as they did; open the original file again to get its margins back (#803, ADR-127) |
+| Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Changing the border keeps what a hidden layer drew past the file's edge. Photos saved before this export as they did; open the original file again to get its margins back (#803, ADR-127) |
 | Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
 | Export › Responsive set | One photo as a ZIP of several widths (480, 768, 1200, 1920) in WebP, AVIF and JPEG, with an optional `index.html` that uses them. Nothing is enlarged. A format the browser can't write is left out and named, and a stopped or failed set never downloads by itself (#810, #814) |
 | Export › Compare qualities | The same detail of your photo at quality 50, 70, 80 and 90, each with its file's measured size. Download writes the one you pick (#810, #814) |
