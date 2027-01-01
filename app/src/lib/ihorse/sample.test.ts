@@ -25,15 +25,6 @@ describe("the sample project in the editor", () => {
   });
 });
 
-describe("the sample on the site", () => {
-  it("is Naji in the Snow, its 15 layers and what the script adds", async () => {
-    const { manifest: m } = await readIhorse(new Blob([readFileSync(SITE_SAMPLE)]));
-    const names = m.layers.map((l) => l.name);
-    expect(names, "rerun pnpm sample:ihorse naji").toHaveLength(18);
-    expect(names).toEqual(expect.arrayContaining(["Winter dusk sky", "Warm tone", "Naji", "Notes", "Private notes"]));
-  });
-});
-
 describe("the small sample the end-to-end tests drop", () => {
   it("is a current project with something of each kind to show", async () => {
     const p = await readIhorse(new Blob([readFileSync(LANDSCAPE)]));
@@ -48,15 +39,15 @@ describe("the small sample the end-to-end tests drop", () => {
   });
 });
 
-describe("Gifts at the Manger", () => {
+describe("Naji in the Snow", () => {
   it("is the home page's 15-layer scene, with something of each kind to show", async () => {
-    const p = await readIhorse(new Blob([readFileSync(NATIVITY)]));
+    const p = await readIhorse(new Blob([readFileSync(SITE_SAMPLE)]));
     const m = p.manifest;
     expect([m.width, m.height]).toEqual([1536, 1024]);
     const names = m.layers.map((l) => l.name);
     expect(names).toHaveLength(18);
-    expect(names.slice(0, 2)).toEqual(["Bethlehem at midnight", "Warm tone"]);
-    expect(names.slice(-3)).toEqual(["Gilded corners", "Notes", "Private notes"]);
+    expect(names.slice(0, 2)).toEqual(["Winter dusk sky", "Warm tone"]);
+    expect(names.slice(-3)).toEqual(["Falling snow", "Notes", "Private notes"]);
     expect(m.layers.reduce((n, l) => n + l.texts.length, 0)).toBe(3);
     expect(m.layers.flatMap((l) => l.shapes).map((s) => s.kind)).toEqual([4, 5, 5]); // an arrow, two pins
     expect(m.layers.filter((l) => l.mask)).toHaveLength(1);
