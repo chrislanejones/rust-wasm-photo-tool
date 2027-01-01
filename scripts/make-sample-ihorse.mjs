@@ -3,14 +3,16 @@
 //
 //   pnpm sample:ihorse            the landscape, small enough for the end-to-end tests
 //                                 to drop on the window: e2e/fixtures/sample-project.ihorse
-//   pnpm sample:ihorse nativity   "Gifts at the Manger", the 15-layer scene the home page
-//                                 opens as a .psd. Writes gifts-at-the-manger.ihorse twice,
-//                                 because the editor and the site deploy apart:
-//                                 app/public/samples/ (Settings › Import / Export ›
-//                                 "Explore a sample project", ADR-117) and
-//                                 marketing/public/samples/ (the /ihorse page). Also the
-//                                 site's gifts-at-the-manger.ora (the .ora pages). The
-//                                 .psd is the source, never rewritten.
+//   pnpm sample:ihorse naji       "Naji in the Snow", the 15-layer scene the marketing site's
+//                                 home page opens as a .psd. Writes the site's
+//                                 naji-in-the-snow.ihorse (the /ihorse page) and
+//                                 naji-in-the-snow.ora (the .ora pages), both in
+//                                 marketing/public/samples/. The .psd is the source, never
+//                                 rewritten.
+//
+// The editor's own sample (Settings › Import / Export › "Explore a sample project",
+// ADR-117) is still December 2026's "Gifts at the Manger", in app/public/samples/. This
+// script made it too, from a .psd the site no longer serves (git history has both).
 //
 // They are made BY THE APP, not written by hand: the script serves the production
 // build (the e2e server), opens a picture that is not anybody's photo, builds the
@@ -21,7 +23,7 @@
 //   PW_CHROMIUM_PATH=… to use another Chromium.
 //
 // What a project holds, so the page and the Settings button have something to show:
-//   the picture    the landscape's one "Photo" layer, or the nativity's 15 layers
+//   the picture    the landscape's one "Photo" layer, or the scene's 15 layers
 //   Warm tone      a copy with an orange color overlay, half of it masked away
 //   Notes          live text, an arrow and two numbered pins
 //   Private notes  a HIDDEN layer: the privacy note's own example
@@ -33,17 +35,17 @@ import { chromium } from "@playwright/test";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WHICH = process.argv[2] ?? "landscape";
-if (WHICH !== "landscape" && WHICH !== "nativity") {
-  console.error("usage: make-sample-ihorse.mjs [landscape|nativity]");
+if (WHICH !== "landscape" && WHICH !== "naji") {
+  console.error("usage: make-sample-ihorse.mjs [landscape|naji]");
   process.exit(2);
 }
 const SAMPLES = join(ROOT, "marketing/public/samples");
-const NATIVITY_PSD = join(SAMPLES, "gifts-at-the-manger.psd");
+const NAJI_PSD = join(SAMPLES, "naji-in-the-snow.psd");
 /** Where each file the app hands over goes. */
 const OUTPUTS =
   WHICH === "landscape"
     ? { project: [join(ROOT, "e2e/fixtures/sample-project.ihorse")] }
-    : { project: [join(ROOT, "app/public/samples/gifts-at-the-manger.ihorse"), join(SAMPLES, "gifts-at-the-manger.ihorse")], ora: [join(SAMPLES, "gifts-at-the-manger.ora")] };
+    : { project: [join(SAMPLES, "naji-in-the-snow.ihorse")], ora: [join(SAMPLES, "naji-in-the-snow.ora")] };
 const PORT = Number(process.env.PW_PORT ?? 4319);
 const BASE = `http://localhost:${PORT}`;
 
@@ -125,24 +127,24 @@ const EXTRAS = {
     ],
     secret: ["Hidden layers travel with the file", 30, 30, 30, 30, false, 60, 700, 0, 1, 255, 240, 150, 230, 12, 8, 0, ""],
   },
-  nativity: {
+  naji: {
     rename: null,
-    // The night sky behind everything: warmed on the stable's side only.
-    base: "Bethlehem at midnight",
-    warmth: 0.25,
+    // The sky behind everything: warmed on Naji's side only.
+    base: "Winter dusk sky",
+    warmth: 0.16,
     maskX: 1300,
     maskSize: 900,
     hardness: 0,
     height: 1024,
     texts: [
       ["Every word here stays editable", 36, 255, 255, 255, true, 930, 130, 0, 1, 20, 30, 50, 200, 14, 10, 0, ""],
-      ["Star of Bethlehem", 32, 255, 245, 220, true, 640, 70, -4, 0, 0, 0, 0, 0, 0, 0, 0, ""],
+      ["This is Naji", 32, 255, 245, 220, true, 880, 268, -4, 0, 0, 0, 0, 0, 0, 0, 0, ""],
     ],
-    // From the label down to the star.
-    arrow: [690, 120, 560, 140],
+    // From the label to his forehead.
+    arrow: [868, 296, 796, 318],
     pins: [
-      [570, 360, 614, 404], // the Holy Family
-      [1000, 470, 1044, 514], // the rider in red, with the gold
+      [612, 556, 656, 600], // the buckle of his halter
+      [1243, 420, 1287, 464], // the barn, lamps lit
     ],
     secret: ["Hidden layers travel with the file", 30, 30, 30, 30, false, 70, 950, 0, 1, 255, 240, 150, 230, 12, 8, 0, ""],
   },
@@ -183,12 +185,17 @@ try {
     if (url.startsWith(BASE) || url.startsWith("blob:") || url.startsWith("data:")) return route.continue();
     return route.abort();
   });
+  // Chrome's own save window would wait for a person: without it the app
+  // downloads the file, as it does in Firefox and Safari.
+  await page.addInitScript(() => {
+    delete window.showSaveFilePicker;
+  });
   await page.goto(BASE);
 
   const picture =
     WHICH === "landscape"
       ? await drawLandscape(page)
-      : { name: "Gifts at the Manger.psd", mimeType: "image/vnd.adobe.photoshop", buffer: readFileSync(NATIVITY_PSD) };
+      : { name: "Naji in the Snow.psd", mimeType: "image/vnd.adobe.photoshop", buffer: readFileSync(NAJI_PSD) };
   const input = page.locator('input[type="file"]').first();
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(picture);
@@ -218,7 +225,7 @@ try {
     return !!tool;
   }, null, { timeout: 30_000 });
 
-  if (WHICH === "nativity") {
+  if (WHICH === "naji") {
     // The .psd opens with every layer: wait for all 15, then hand the .ora
     // pages the scene as it came in, before anything is added on top.
     await page.waitForFunction(

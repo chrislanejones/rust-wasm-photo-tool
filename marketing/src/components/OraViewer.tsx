@@ -30,10 +30,10 @@ import ViewerLoading from "./ViewerLoading";
  * file in the other format, written and read back in the tab, so the page
  * shows what survives the trip. Nothing is uploaded.
  *
- * The sample is "Gifts at the Manger", the 15-layer nativity the home page
+ * The sample is "Naji in the Snow", the 15-layer scene the home page
  * opens too, fetched on mount: the .psd on a page that opens it as a .psd, and
  * the .ora the editor exported from it everywhere else (`pnpm sample:ihorse
- * nativity` writes the .ora). The prerender writes the loader into the HTML;
+ * naji` writes the .ora). The prerender writes the loader into the HTML;
  * the download starts once the page has finished loading (lib/afterLoad.ts),
  * so it never slows the page itself.
  *
@@ -50,8 +50,8 @@ export type SaveTarget = "ora" | "psd" | "png" | "zip";
 const KINDS: Kind[] = ["ora", "psd"];
 /** The sample in each format, as the site serves it. */
 const SAMPLES: Record<Kind, { url: string; name: string }> = {
-  ora: { url: "/samples/gifts-at-the-manger.ora", name: "Gifts-at-the-Manger.ora" },
-  psd: { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" },
+  ora: { url: "/samples/naji-in-the-snow.ora", name: "Naji-in-the-Snow.ora" },
+  psd: { url: "/samples/naji-in-the-snow.psd", name: "Naji-in-the-Snow.psd" },
 };
 const VIEWS: View[] = ["layers", "apart", "saved"];
 /** What each target is called; the zip's name is `viewer.target.zip`. */
