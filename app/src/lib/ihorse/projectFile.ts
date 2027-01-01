@@ -158,8 +158,11 @@ export function forgetAllProjectFiles(): void {
 const sameLoad = (a: ProjectMark, b: ProjectMark) =>
   a.tool === b.tool && a.documentRevision === b.documentRevision;
 
+/** Both counters only go up, so newer is greater. A look that started before
+ *  the mark was taken can land after it with the older numbers: that is not
+ *  an edit (CodeRabbit on #804). */
 const moved = (now: ProjectMark, then: ProjectMark) =>
-  now.editRevision !== then.editRevision || now.layerRevision !== then.layerRevision;
+  now.editRevision > then.editRevision || now.layerRevision > then.layerRevision;
 
 /** The document of `photoId` is now `mark`. Called on every change the
  *  session sees, while that photo is the one in the engine and no switch is
@@ -201,6 +204,13 @@ function observe(photoId: string, mark: ProjectMark): void {
   if (!moved(mark, then)) return;
   setFile(photoId, { ...file, edited: true });
   if (file.inPlace) void setStoredProjectEdited(photoId, true);
+}
+
+/** Tests only: saves (and opens) still being watched. */
+export function projectSavesInFlightForTests(): number {
+  let n = 0;
+  for (const all of saving.values()) n += all.size;
+  return n;
 }
 
 /** Tests only. */

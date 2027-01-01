@@ -162,9 +162,10 @@ the photo is saved into a file, or opened from one it saves back into.
   A result that replaces the photo's pixels (an AI result) reads edited at
   once, since its new load would otherwise look like the photo coming back.
   A file stored before Night 6, whose state is not known, reads edited. If
-  writing "edited" to the stored row fails, the row is removed instead (in
-  its own transaction): after a reload the photo has no file, rather than a
-  file that reads saved.
+  writing "edited" to the stored row fails, the app tries to remove the row
+  instead (in its own transaction), so that after a reload the photo has no
+  file rather than one that reads saved. If that fails too, it is only
+  logged, and the row can still read saved after a reload.
 - **One load at a time.** The engine's revision is only comparable within
   one load of one engine. A photo that comes back from a switch or a reload
   starts a new baseline and keeps its state from before. Nothing is compared

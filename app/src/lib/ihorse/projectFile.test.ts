@@ -142,6 +142,13 @@ describe("projectFile", () => {
     expect(file("A").edited).toBe(true);
   });
 
+  it("an older look that lands after the save's mark doesn't count (review of #804)", () => {
+    const save = beginProjectFileSave("A", mark({ editRevision: 10, layerRevision: 4 }));
+    observeProjectDocument("A", mark({ editRevision: 9, layerRevision: 3 }));
+    landed(save, "Card.ihorse", true);
+    expect(file("A").edited).toBe(false);
+  });
+
   it("a look during the save at the state it saved doesn't count", () => {
     const save = beginProjectFileSave("A", mark({ editRevision: 10 }));
     observeProjectDocument("A", mark({ editRevision: 10 }));
