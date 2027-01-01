@@ -5,6 +5,8 @@
 //   · delete all / delete this image / delete selected — Cancel + destructive
 //   · update to the latest version?                    — No + affirmative
 //   · compact / mobile version notices                 — one full-width button
+//   · a project file changed on disk                   — Cancel + a plain
+//     second choice + destructive (the only one with three)
 //
 // Each of those used to spell out the same eighteen lines of Dialog markup.
 import type { LucideIcon } from "lucide-react";
@@ -43,6 +45,10 @@ interface ConfirmDialogProps {
   /** Renders a Cancel-style button (it just closes) before the confirm one.
    *  Omit for a single full-width button. */
   cancelLabel?: string;
+  /** A second way out, between Cancel and the confirm button, in the plain
+   *  style: the safe alternative to a destructive confirm. */
+  altLabel?: React.ReactNode;
+  onAlt?: () => void;
   /** Opened from inside a modal (Settings): lift it above that modal, or it
    *  opens behind it and the button that opened it seems to do nothing. */
   overModal?: boolean;
@@ -59,9 +65,11 @@ export function ConfirmDialog({
   onConfirm,
   tone,
   cancelLabel,
+  altLabel,
+  onAlt,
   overModal,
 }: ConfirmDialogProps) {
-  const width = cancelLabel ? "flex-1" : "w-full";
+  const width = cancelLabel || altLabel ? "flex-1" : "w-full";
   const layer = overModal ? "z-[var(--z-over-modal)]" : undefined;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -82,6 +90,11 @@ export function ConfirmDialog({
                 {cancelLabel}
               </Button>
             </DialogClose>
+          )}
+          {altLabel && onAlt && (
+            <Button size="large" className="flex-1" onClick={onAlt}>
+              {altLabel}
+            </Button>
           )}
           <Button
             size="large"
