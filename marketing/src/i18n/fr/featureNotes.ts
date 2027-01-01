@@ -111,6 +111,7 @@ export default {
   "v10.18.2": "Jeu adaptatif : enregistrez une photo en quatre largeurs au plus, en WebP, AVIF et JPEG, dans un seul ZIP pour une page web. L’exemple HTML est facultatif, et rien n’est agrandi.",
   "v10.18.3": "Redimensionner et compresser a une grille quand il y a la place : un clic règle l’échelle et la qualité ensemble. Rien n’est enregistré avant Appliquer.",
   "v10.18.4": "La barre d’état nomme le fichier de projet où une photo est enregistrée et signale quand vos modifications n’y sont pas encore.",
+  "v10.18.5": "Ctrl+S demande avant d’écrire par-dessus un fichier de projet modifié ailleurs, comme dans un autre onglet ou un dossier synchronisé : le remplacer, enregistrer une copie ou annuler. Chrome et Edge.",
   "v10.16.1": "Dans Chrome et Edge, un projet ouvert avec Ctrl+O, ou déposé sur la fenêtre, s’enregistre dans son propre fichier. Après un rechargement, l’éditeur se souvient du fichier.",
   "v10.16.2": "La sauvegarde en ligne des retouches laisse de côté vos étapes d’annulation : l’image d’avant un flou ou un effacement reste dans votre navigateur. Une sauvegarde faite avant ce changement garde ses étapes jusqu’à ce que vous sauvegardiez de nouveau cette photo ou la supprimiez.",
   "v10.16.3": "Envoyer une correction : dans l’éditeur et sur chaque page en espagnol et en français, un lien ouvre Contact avec la page et ses mots déjà remplis. Rien n’est envoyé avant que vous appuyiez sur Envoyer.",

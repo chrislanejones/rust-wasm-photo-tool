@@ -145,7 +145,8 @@ In Export, **Compare qualities** shows the same detail at quality 50, 70, 80
 and 90 with each file's real size, and **Responsive set** saves one photo at
 several widths as a ZIP. Resize & Compress can set scale and quality from one
 grid. The status bar names a photo's `.ihorse` file and says when your edits
-aren't in it yet. The website now says that Photoshop files open in the editor,
+aren't in it yet, and Ctrl+S asks before it writes over a file that changed
+somewhere else. The website now says that Photoshop files open in the editor,
 which they have since v10.3.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·

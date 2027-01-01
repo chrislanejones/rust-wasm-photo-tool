@@ -48,6 +48,7 @@ export const RELEASES: Release[] = [
       { tag: "feature", text: "Responsive set: save one photo at up to four widths, as WebP, AVIF and JPEG, in one ZIP for a web page. An HTML example is optional, and nothing is enlarged." },
       { tag: "feature", text: "Resize & Compress has a grid where there's room: one click sets scale and quality together. Nothing is saved until Apply." },
       { tag: "feature", text: "The status bar names the project file a photo is saved in, and says when your edits aren't in it yet." },
+      { tag: "feature", text: "Ctrl+S asks before it writes over a project file that changed somewhere else, such as in another tab or a synced folder: replace it, save a copy, or cancel. Chrome and Edge." },
       { tag: "fix", text: "The gallery's Inbox button is as tall as its neighbors when the row shrinks to icons." },
       { tag: "ui", text: "Naji in the Snow, a 15-layer winter scene, replaces the Christmas nativity in the website's layered-file viewers." },
       { tag: "fix", text: "The website says that Photoshop files open and save in the editor. They have since v10.3; the site still called it being built." },

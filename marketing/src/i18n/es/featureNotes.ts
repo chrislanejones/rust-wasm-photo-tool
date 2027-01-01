@@ -111,6 +111,7 @@ export default {
   "v10.18.2": "Conjunto adaptable: guarda una foto en hasta cuatro anchos, en WebP, AVIF y JPEG, en un solo ZIP para una página web. El ejemplo HTML es opcional y nada se agranda.",
   "v10.18.3": "Tamaño y compresión tiene una cuadrícula donde hay espacio: un clic fija la escala y la calidad a la vez. Nada se guarda hasta Aplicar.",
   "v10.18.4": "La barra de estado dice el nombre del archivo de proyecto en que está guardada una foto y avisa cuando tus cambios aún no están en él.",
+  "v10.18.5": "Ctrl+S pregunta antes de escribir sobre un archivo de proyecto que cambió en otro lugar, como otra pestaña o una carpeta sincronizada: reemplazarlo, guardar una copia o cancelar. Chrome y Edge.",
   "v10.16.1": "En Chrome y Edge, un proyecto abierto con Ctrl+O, o soltado en la ventana, se guarda en su propio archivo. Tras una recarga, el editor recuerda qué archivo era.",
   "v10.16.2": "La copia en línea de la edición deja fuera tus pasos de deshacer, así que la imagen de antes de un desenfoque o un borrado se queda en tu navegador. Una copia hecha antes de esto conserva sus pasos hasta que vuelvas a hacer la copia de esa foto o la elimines.",
   "v10.16.3": "Enviar una corrección: en el editor y en cada página en español y en francés, un enlace abre Contacto con el formulario ya relleno: la página y sus palabras. Nada se envía hasta que presionas Enviar.",
