@@ -19,6 +19,8 @@ import { join } from "node:path";
 // ─────────────────────────────────────────────────────────────────────────────
 
 const FIXTURE_PNG = join(__dirname, "fixtures", "checker.png");
+/** checker.png is 256 px a side, and the canvas adds its 10 px border all round. */
+const CANVAS_SIZE = 276;
 
 async function blockExternalNetwork(page: Page): Promise<void> {
   await page.route("**/*", (route) => {
@@ -39,11 +41,14 @@ async function openEditor(page: Page): Promise<{ w: number; h: number }> {
   await fileInput.waitFor({ state: "attached" });
   await fileInput.setInputFiles(FIXTURE_PNG);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  // Wait for the photo's canvas. A canvas nothing has been drawn on is
+  // 300 × 150, so "wider than 0" is true before the photo is there, and a paste
+  // twice that is a short, wide box with room under it.
   await expect
     .poll(() => page.evaluate(() => document.querySelector<HTMLCanvasElement>("canvas.main-canvas")?.width ?? 0), {
       timeout: 30_000,
     })
-    .toBeGreaterThan(0);
+    .toBe(CANVAS_SIZE);
   await page.waitForTimeout(1000);
   return page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>("canvas.main-canvas")!;

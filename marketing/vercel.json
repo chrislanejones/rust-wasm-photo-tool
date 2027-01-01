@@ -48,6 +48,8 @@
     }
   ],
 
+  "rewrites": [{ "source": "/:lang(en-gb|es|fr)/:path*", "destination": "/:lang/404", "statusCode": 404 }],
+
   "headers": [
     {
       "source": "/(.*)",

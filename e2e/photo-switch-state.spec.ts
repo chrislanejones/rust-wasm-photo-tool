@@ -216,6 +216,53 @@ const activeThumb = (page: Page) =>
     [...document.querySelectorAll('[aria-label^="Select photo"]')].findIndex((t) => t.getAttribute("aria-pressed") === "true"),
   );
 
+/** The edits in each saved log that a reopened photo would be built from. */
+const savedLogOps = (page: Page) =>
+  page.evaluate(async () => {
+    for (const { name } of await indexedDB.databases()) {
+      const db = await new Promise<IDBDatabase>((res, rej) => {
+        const open = indexedDB.open(name!);
+        open.onsuccess = () => res(open.result);
+        open.onerror = () => rej(open.error);
+      });
+      try {
+        if (!db.objectStoreNames.contains("oplogManifests")) continue;
+        const rows = await new Promise<{ opCount: number; stale?: boolean }[]>((res, rej) => {
+          const all = db.transaction("oplogManifests").objectStore("oplogManifests").getAll();
+          all.onsuccess = () => res(all.result);
+          all.onerror = () => rej(all.error);
+        });
+        return rows.filter((r) => !r.stale).map((r) => r.opCount);
+      } finally {
+        db.close();
+      }
+    }
+    return [];
+  });
+
+// §0.6 switches so fast that the edit log is never saved, and the photo comes
+// back from its working copy. Once an EARLIER edit's log is on disk, that log
+// is what comes back, so the switch has to bring it up to date. It didn't: the
+// second edit was gone, every time (found by the v10.16 release check).
+test("§0.6b an edit released an instant before a switch is kept on a photo reopened from its saved log", async ({ page }) => {
+  const { a0, b0 } = await setup(page);
+  const shown = (p: Print) => expect.poll(async () => (await print(page))?.w, { timeout: 30_000 }).toBe(p.w);
+  const awayAndBack = async () => {
+    await key(page, "PageDown");
+    await shown(b0);
+    await key(page, "PageUp");
+    await shown(a0);
+    return settled(page);
+  };
+  await drag(page, "Brightness", 30);
+  await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([1]);
+  const first = await awayAndBack();
+  expect(same(first, a0), "the first edit came back").toBe(false);
+  await drag(page, "Brightness", -30);
+  const a = await awayAndBack();
+  expect(same(a, first), `the second edit was lost (${fmt(a)} is the first edit's ${fmt(first)})`).toBe(false);
+});
+
 test("§0.7 edited A, fast switching: the lit photo and the canvas agree, and it is A", async ({ page }) => {
   const { b0 } = await setup(page);
   await drag(page, "Brightness", 40);

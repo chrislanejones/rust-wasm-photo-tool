@@ -4,7 +4,15 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## FIXED in Spanish and French 12-31-2026 (`fix/qc-1231`), OPEN in English — the Perspective panel's status line is cut off (filed 12-31-2026)
+## OPEN — an edit made just before a reload can be lost (filed 12-31-2026, from #806)
+
+On a photo reopened from its saved edit log: move Brightness, reload at once, press Resume editing. The photo comes
+back without that edit, 6 of 6 (reloaded with no wait; longer waits were not measured). #806 fixed the same
+loss on a photo switch, where the app can wait for the save. A closing page can't, and the log on disk, one edit old,
+is preferred to the working copy. One way out: mark the saved log stale when an edit starts, and fresh again when its
+save lands, so an interrupted save falls back to the working copy.
+
+## FIXED 12-31-2026 (`fix/qc-1231` in Spanish and French, #802 in English) — the Perspective panel's status line was cut off (filed 12-31-2026)
 
 `tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ended in an
 ellipsis in Edit › Perspective, Distort and Skew, at 1024 and 1440 px. In Spanish and French the row now
@@ -23,21 +31,29 @@ to `pastel-alligator-180`, which has no users. So #776 and #782 passed every che
 the 207 backfill cannot have run on the real accounts: `storageUsage` was not on `brave-ant-608`. Nor were
 `transfers`, `trash`, `mcp`, `pairSessions` and `aiJobFiles`.
 
-| Owed, in order (Chris) | |
+**Caught up 12-30-2026, 11:27 pm ET:** `brave-ant-608` was backed up, then deployed by hand from `f8386c67`
+(all 21 modules, no schema errors), and the backfill wrote 4 counters (602,392,576 bytes). The dry run after
+it found 0 mismatches. **Tried signed in by Chris on 12-31-2026**, on the live editor with v10.16: a cloud save,
+a share link and Send to phone all work.
+
+| In order (Chris) | |
 | --- | --- |
-| 1. Bring `brave-ant-608` up to `master` | By hand: docs/12-Deploying.md, "The Convex deployment" |
-| 2. Run the backfill there | Dry run, `apply`, dry run again: 0 mismatches |
+| ~~1. Bring `brave-ant-608` up to `master`~~ | **Done 12-30-2026.** By hand: docs/12-Deploying.md, "The Convex deployment" |
+| ~~2. Run the backfill there~~ | **Done 12-30-2026.** 0 mismatches |
 | 3. Move the site to `pastel-alligator-180` | Data, file storage, server variables, then Vercel's `VITE_CONVEX_URL`. Its own project: [runbook](runbooks/backend-cutover.md) |
 | 4. Drop `--warn` from `live-backend-check` in `ci.yml` | A mismatch then fails the job |
 
 Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
 
-## OPEN — a paste test sometimes runs before its zoom is reached (filed 12-31-2026)
+## FIXED 12-31-2026 (`fix/paste-zoom-wait`) — a paste test measured the canvas before the photo was on it (filed 12-31-2026)
 
-`e2e/paste-new-layer.spec.ts:245`, "a paste with no room for its bar opens Layers", clicks Zoom in three times and
-pastes without waiting for the zoom. It failed once in #794's gate and 1 of 4 alone on master `d4a4e6fc`. In the
-failure's picture the photo is at 133%, where the bar has room, so Layers rightly stayed closed. The way out: wait for
-the zoom to be reached before pasting (ADR-121).
+`e2e/paste-new-layer.spec.ts`, "a paste with no room for its bar opens Layers", failed once in #794's gate and 1 of 4
+alone on master `d4a4e6fc`. This entry first blamed the zoom, wrongly: passing runs are at 133% too. An empty canvas is
+300 × 150, so the test's "wider than 0" was true before the photo was drawn, and it pasted 600 × 300, a box with room
+under it. With the engine's download held back 4 s it failed 3 of 3. It now waits for the photo's canvas, 276 px.
+
+**OPEN:** other specs wait the same way ("`main-canvas` wider than 0"). They are safe only where a later step waits for
+the photo. Search `e2e/` for `width ?? 0`; #598 is one such fix, not merged.
 
 ## OPEN — Spanish and French: what the languages week left (filed 12-31-2026)
 
@@ -46,10 +62,8 @@ the zoom to be reached before pasting (ADR-121).
 | **No native speaker has read them** | Editor, site, blog and voice. Send `docs/i18n/review-es.md` and `review-fr.md`. Both stay Beta until then |
 | 132 lines say a glossary word another way | The same reader settles them: `node scripts/i18n/glossary.mjs --list` |
 | No real recognizer has heard a Spanish or French command | Every test uses a stand-in. Try the help sheet's phrases with a microphone |
-| The emoji picker is English | "Search", "Frequently used", the group names. They are the library's own |
 | A new stamp says "APPROVED" | It needs a word in each language, and it is what gets stamped |
 | Settings › Feature Flags is English | The flags' names and descriptions (`featureFlags`) |
-| The Perspective status line is cut off in **English** | Found by QC 12-31, `docs/qc/qc-1231.md`. The sweep measures only Spanish and French |
 | "¿Borra todo?", "Supprime tout ?" | Voice asks before a delete by putting a question mark on the order. For the reader |
 | The editor's report-only security policy doesn't list `clerk.imagehorse.app` | It blocks nothing now. It would block sign-in once enforced (ADR-122): `script-src`, `connect-src` and `frame-src` in the root `vercel.json`. The website has its own policy and no sign-in |
 
@@ -57,7 +71,8 @@ the zoom to be reached before pasting (ADR-121).
 
 Taken out of the v10.13 train until the backfill had run. Chris reported it done on 12-30-2026, and the
 code went back in as it was tested for #729. **Corrected the same night:** the backfill had not reached the
-real accounts, and neither had this fix (the entry above).
+real accounts, and neither had this fix. Both reached them at 11:27 pm ET
+("the live editor's Convex deployment", above).
 The review also found that removing or replacing an edit deleted a file another row still used; both now check first.
 
 ## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
@@ -1276,7 +1291,8 @@ counter and keeps a recount check. ADR-101.
 
 **12-30-2026: narrow done.** Chris reported the backfill done, and the quota reads the counter
 (`storageQuota.quotaUsage`). The recount check is the backfill's dry run. **Corrected the same night:** the
-live editor's deployment, `brave-ant-608`, had neither the code nor the backfill (first entry in this file). Below is the entry as filed.
+live editor's deployment, `brave-ant-608`, had neither the code nor the backfill until 11:27 pm ET
+("the live editor's Convex deployment", above). Below is the entry as filed.
 
 `convex/storageQuota.ts` reads at most `SUM_ROW_CAP = 2_000` `photo_edits` rows and
 2,000 `shares` rows per user. Past that, extra rows count as 0 bytes and the quota

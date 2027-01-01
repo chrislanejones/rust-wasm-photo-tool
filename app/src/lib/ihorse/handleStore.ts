@@ -18,6 +18,15 @@ const VERSION = 1;
 interface Row {
   handle: ProjectFileHandle;
   savedAt: number;
+  /** Changed since it was saved into this file (Night 6). Absent in a row
+   *  stored before that, which reads as "not known". */
+  edited?: boolean;
+}
+
+/** A stored pair, and what the status bar last knew about it. */
+export interface StoredProject {
+  handle: ProjectFileHandle;
+  edited: boolean | undefined;
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -86,7 +95,7 @@ export function storeProjectHandle(photoId: string, handle: ProjectFileHandle): 
 
 async function putOrClear(photoId: string, handle: ProjectFileHandle): Promise<void> {
   try {
-    await run("readwrite", (s) => s.put({ handle, savedAt: Date.now() } satisfies Row, photoId));
+    await run("readwrite", (s) => s.put({ handle, savedAt: Date.now(), edited: false } satisfies Row, photoId));
   } catch (err) {
     // The photo may already have a stored file, from before a Save As. Left
     // there, the first Ctrl+S after a reload would write into the file the
@@ -111,9 +120,46 @@ export function deleteStoredProjectHandle(photoId: string): Promise<void> {
   });
 }
 
+/** Note on the stored row whether the photo has changed since it was saved
+ *  into its file, so a reload's status bar can say so. In turn with the
+ *  photo's other writes; a photo with no stored row has nothing to note. */
+export function setStoredProjectEdited(photoId: string, edited: boolean): Promise<void> {
+  if (!available()) return Promise.resolve();
+  return inTurn(photoId, async () => {
+    try {
+      await run("readwrite", (s) => {
+        const req = s.get(photoId);
+        req.onsuccess = () => {
+          const row = req.result as Row | undefined;
+          if (row && row.edited !== edited) s.put({ ...row, edited } satisfies Row, photoId);
+        };
+      });
+    } catch {
+      // A stored "saved" must not outlive a failed "edited": a reload would
+      // read work that isn't in the file as saved. Remove the row instead, in
+      // a transaction of its own (one with the failed write rolls back with
+      // it): after a reload the photo has no file, and its next save asks.
+      // A failed "saved" can stay as it is: it reads edited.
+      if (!edited) return;
+      try {
+        await run("readwrite", (s) => s.delete(photoId));
+      } catch (err) {
+        console.warn("Couldn't note that this photo has changed since its save:", err);
+      }
+    }
+  });
+}
+
 /** Every stored photo → file pair. Empty when the store can't be read. */
 export async function loadStoredProjectHandles(): Promise<Map<string, ProjectFileHandle>> {
   const out = new Map<string, ProjectFileHandle>();
+  for (const [id, { handle }] of await loadStoredProjects()) out.set(id, handle);
+  return out;
+}
+
+/** Every stored pair, with its note. Empty when the store can't be read. */
+export async function loadStoredProjects(): Promise<Map<string, StoredProject>> {
+  const out = new Map<string, StoredProject>();
   if (!available()) return out;
   try {
     const db = await openDb();
@@ -124,7 +170,9 @@ export async function loadStoredProjectHandles(): Promise<Map<string, ProjectFil
         const cursor = req.result;
         if (!cursor) return;
         const row = cursor.value as Partial<Row> | undefined;
-        if (typeof cursor.key === "string" && row?.handle?.kind === "file") out.set(cursor.key, row.handle);
+        if (typeof cursor.key === "string" && row?.handle?.kind === "file") {
+          out.set(cursor.key, { handle: row.handle, edited: typeof row.edited === "boolean" ? row.edited : undefined });
+        }
         cursor.continue();
       };
       tx.oncomplete = () => resolve();
