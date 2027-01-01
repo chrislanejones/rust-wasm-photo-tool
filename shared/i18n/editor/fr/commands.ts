@@ -181,6 +181,7 @@ export const commands = {
   "commands.command.saveProject": "Enregistrer le projet (.ihorse)",
   "commands.command.saveProjectAs": "Enregistrer le projet sous… (.ihorse)",
   "commands.command.openProject": "Ouvrir un projet (.ihorse)…",
+  "commands.command.openRecentProject": "Ouvrir un projet récent : {name}",
   "commands.command.openPsd": "Ouvrir un PSD…",
   "commands.command.exportPsd": "Exporter en PSD",
   "commands.command.toggleTools": "Afficher/masquer Outils",

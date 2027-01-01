@@ -907,6 +907,8 @@ export function useImageSession({
       save: () => void saveIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName() }),
       saveAs: () => void saveIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName(), mode: "saveAs" }),
       open: () => pickProjectFile((f) => void handleAddPhotos([f])),
+      openFile: (file) => void handleAddPhotos([file]),
+      show: (photo) => void handleSelectPhotoRef.current?.(photo),
       savePsd: () =>
         void downloadPsdWithToast({
           stampToolRef: stamp.toolRef,

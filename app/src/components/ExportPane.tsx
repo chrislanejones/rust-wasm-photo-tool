@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadOraWithToast, openOraAsNewPhoto } from "@/lib/openraster";
 import { openIhorseAsNewPhoto, saveIhorseWithToast } from "@/lib/ihorse";
+import { RecentProjectsList } from "@/components/RecentProjectsList";
 import { pickProjectFile } from "@/lib/ihorse/addFiles";
 import { canOpenWithHandle } from "@/lib/ihorse/saveTarget";
 import { downloadPsdWithToast, openPsdWithToast, PSD_ACCEPT } from "@/lib/psd";
@@ -251,6 +252,8 @@ export function ExportPane({
           {busy === "sample" ? <Spinner size={16} /> : <Sparkles />}
           {t(busy === "sample" ? "account.export.project.sampleLoading" : "account.export.project.sample")}
         </Button>
+        {/* Recent projects (ADR-117 §9): saved into or opened, newest first. */}
+        <RecentProjectsList canClear disabled={anyBusy} />
         <AsyncStatus
           state={projectOpen.state}
           error={
