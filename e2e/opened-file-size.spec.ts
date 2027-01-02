@@ -9,11 +9,11 @@ import { dropFilesOnWindow } from "./fileDrops";
 // picture in it opened as 260×380 and exported 240×360.
 // The engine's half, every turn, crop and undo, is tests/file_frame.rs.
 
-async function open(page: Page) {
+async function open(page: Page, ...others: (typeof ICON)[]) {
   await localOnly(page);
   await page.setViewportSize({ width: 1600, height: 1100 });
   await page.goto("/");
-  await page.locator('input[type="file"]').first().setInputFiles(ICON);
+  await page.locator('input[type="file"]').first().setInputFiles([ICON, ...others]);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
   await exposeEngine(page);
 }
@@ -114,3 +114,32 @@ test("a project file carries the size to the photo it opens as", async ({ page }
   await exposeEngine(page);
   await expectWhole(page, "opened from the project");
 });
+
+// Applying again loads the photo's own picture over itself, and the engine
+// forgets the file's box on a load. Only with no canvas around the photo: with
+// one, the sizes differ and that load is refused.
+for (const what of ["Logo", "Text"] as const) {
+  test(`Batch ${what}, applied twice, keeps the file's size`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("image-horse-prefs", JSON.stringify({ canvasArtboard: false })));
+    // Batch wants two photos. The one on screen is the one applied to live.
+    await open(page, { ...ICON, name: "second.png" });
+    expect(await documentSize(page), "no canvas around it").toBe("800×600");
+    await page.getByRole("button", { name: "Batch", exact: true }).first().click();
+    await page.getByRole("toolbar", { name: "Batch sub-tools" }).getByRole("button", { name: what, exact: true }).click();
+    if (what === "Logo") {
+      const chooser = page.waitForEvent("filechooser");
+      await page.getByRole("button", { name: "Pick a logo image" }).click();
+      await (await chooser).setFiles({ name: "logo.png", mimeType: "image/png", buffer: pngWithMargins(40, 40, { x: 0, y: 0, w: 40, h: 40 }) });
+    } else {
+      await page.getByRole("textbox", { name: "Overlay text" }).fill("horse");
+    }
+    const apply = page.getByRole("button", { name: new RegExp(`^Apply ${what} to `) });
+    const done = page.getByText("✓ Applied to 2 images");
+    for (const round of ["once", "twice"]) {
+      await expect(done).toHaveCount(0);
+      await apply.click();
+      await expect(done, `applied ${round}`).toBeVisible({ timeout: 30_000 });
+      expect((await exportPng(page)).size, `export, applied ${round}`).toBe("800×600");
+    }
+  });
+}
