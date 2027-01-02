@@ -1,0 +1,96 @@
+diff --git a/app/src/components/ui/panel-density.tsx b/app/src/components/ui/panel-density.tsx
+index 0b355f2c..e4a7f949 100644
+--- a/app/src/components/ui/panel-density.tsx
++++ b/app/src/components/ui/panel-density.tsx
+@@ -194,15 +194,35 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
+    *  closed restarts the fit check. The body's height is set by its parent,
+    *  never by its content, so opening a section does not count. */
+   const [bodyMoves, setBodyMoves] = React.useState(0);
++  /** A click or key landed in the body since this tool opened. */
++  const handled = React.useRef(false);
+   const density: PanelDensity = cap && DENSITY_ORDER.indexOf(cap) < DENSITY_ORDER.indexOf(band) ? cap : band;
+ 
+   // A new tool: its own fit, from the band.
+   useIsoLayoutEffect(() => {
+     setCap(null);
+     cappedAt.current = null;
++    handled.current = false;
+     settleUntil.current = performance.now() + FIT_SETTLE_MS;
+   }, [contentKey]);
+ 
++  // The page's font can arrive after the window closed (`font-display: swap`):
++  // the fit was then judged on a stand-in's wider words. Judge it again, unless
++  // the person has already started using the panel.
++  React.useEffect(() => {
++    const fonts = typeof document === "undefined" ? undefined : document.fonts;
++    if (!fonts?.addEventListener) return;
++    const again = () => {
++      if (handled.current) return;
++      setCap(null);
++      cappedAt.current = null;
++      settleUntil.current = performance.now() + FIT_SETTLE_MS;
++      setBodyMoves((n) => n + 1);
++    };
++    fonts.addEventListener("loadingdone", again);
++    return () => fonts.removeEventListener("loadingdone", again);
++  }, []);
++
+   useIsoLayoutEffect(() => {
+     const el = ref.current;
+     if (!el) return;
+@@ -258,6 +278,7 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
+     const el = ref.current;
+     if (!el) return;
+     const handOn = () => {
++      handled.current = true;
+       settleUntil.current = 0;
+       el.dataset.fitSettling = "false";
+     };
+diff --git a/e2e/resize-grid-late-font.spec.ts b/e2e/resize-grid-late-font.spec.ts
+new file mode 100644
+index 00000000..6a337321
+--- /dev/null
++++ b/e2e/resize-grid-late-font.spec.ts
+@@ -0,0 +1,42 @@
++import { test, expect } from "./guard/test";
++import { join } from "node:path";
++
++// The page's font can land after Resize & Compress opened. Judged on a wider
++// stand-in there is no room for the Scale × Quality grid; once the real font is
++// in there is, and the grid must be offered then, not only after a resize.
++for (const [locale, enhance, panel, grid] of [
++  ["es-ES", "Mejorar", "Tamaño y compresión", "Cuadrícula"],
++  ["fr-FR", "Améliorer", "Redimensionner et compresser", "Grille"],
++] as const) {
++  test.describe(locale, () => {
++    test.use({ locale });
++    test(`${locale}: a font that arrives late still gets the grid offered`, async ({ page }) => {
++      let release!: () => void;
++      const held = new Promise<void>((r) => (release = r));
++      await page.route("**/*", (route) =>
++        /^https?:\/\/localhost[:/]|^(blob|data):/.test(route.request().url()) ? route.continue() : route.abort(),
++      );
++      await page.route(/\.woff2(\?|$)/, async (route) => {
++        await held;
++        await route.continue();
++      });
++      await page.setViewportSize({ width: 1600, height: 1200 });
++      await page.goto("/", { waitUntil: "commit" });
++      const input = page.locator('input[type="file"]').first();
++      await input.waitFor({ state: "attached" });
++      await page.addStyleTag({ content: '* { font-family: "DM Sans", "DejaVu Sans" !important }' });
++      await input.setInputFiles(join(__dirname, "fixtures", "resize-1600x1200.png"));
++      await expect(page.locator(".status-zoom", { hasText: "1600×1200" }).last()).toBeVisible({ timeout: 30_000 });
++      await page.getByRole("button", { name: enhance, exact: true }).first().click();
++      await page.getByRole("button", { name: panel, exact: true }).first().click();
++      const body = page.locator("[data-fit-settling]");
++      await expect(body).toHaveAttribute("data-measured-density", "comfortable");
++      await expect(body).toHaveAttribute("data-fit-settling", "false");
++      const choice = page.getByRole("radio", { name: grid, exact: true });
++      await expect(choice, "no room on the stand-in").toHaveCount(0);
++      release();
++      await expect(choice).toBeVisible();
++      expect(await page.locator("[data-panel-budget]").evaluate((b) => b.scrollHeight - b.clientHeight)).toBeLessThanOrEqual(1);
++    });
++  });
++}

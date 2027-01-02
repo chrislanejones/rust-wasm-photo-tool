@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeArchive, encodeArchive, readArchive } from "./editArchive";
 import { decodeArchive as decodeV984 } from "./__fixtures__/archive/masterV6Reader";
 import { tmDoc } from "./__fixtures__/archive/timeMachineDoc";
-import { FRAME_FILE, keptFrame, parseFrame, type DocFrame } from "./docFrame";
+import { FRAME_FILE, keptFrame, parseFrame, reloadKeepingFrame, type DocFrame } from "./docFrame";
 import type { SavedBranch } from "./editPersistence";
 import * as diagnostics from "./diagnosticsLog";
 
@@ -104,5 +104,37 @@ describe("an AI result", () => {
     expect(await keptFrame(tool([2, 10, 10, 800, 600]), 820, 620)).toBeUndefined();
     expect(await keptFrame(tool([]), 820, 620)).toBeUndefined();
     expect(await keptFrame(null, 820, 620)).toBeUndefined();
+  });
+});
+
+describe("Batch loading a photo's own picture again", () => {
+  /** `load_image` as the engine does it: another size is refused, else the box goes. */
+  function engine(w: number, h: number, frame: number[]) {
+    const t = {
+      frame,
+      width: () => w,
+      height: () => h,
+      get_frame: () => Uint32Array.from(t.frame),
+      load_image: (b: Uint8Array) => {
+        if (b.length === w * h * 4) t.frame = [];
+      },
+      set_frame: (kind: number, ...box: number[]) => {
+        t.frame = kind ? [kind, ...box] : [];
+        return true;
+      },
+    };
+    return t as typeof t & Parameters<typeof reloadKeepingFrame>[0];
+  }
+  const photo = { pixels: new Uint8ClampedArray(8 * 6 * 4), width: 8, height: 6 };
+
+  it("keeps the file's size", async () => {
+    const t = engine(8, 6, [1, 0, 0, 8, 6]);
+    await reloadKeepingFrame(t, photo);
+    expect(t.frame).toEqual([1, 0, 0, 8, 6]);
+  });
+  it("leaves the box alone where the border makes the load a refused one", async () => {
+    const t = engine(10, 8, [1, 1, 1, 8, 6]);
+    await reloadKeepingFrame(t, photo);
+    expect(t.frame).toEqual([1, 1, 1, 8, 6]);
   });
 });

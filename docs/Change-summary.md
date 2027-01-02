@@ -13146,3 +13146,20 @@ Gifts at the Manger.
 
 Not checked: Safari and Firefox, and AVIF in Compare qualities with the real encoder. No native speaker has read the
 Spanish or French.
+
+## Next release — DRAFT, not released (#817)
+
+**An opened file keeps its own size, and the blog is narrated in four languages (Beta).**
+
+| Area | Change |
+| --- | --- |
+| Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Changing the border keeps what a hidden layer drew past the file's edge. Photos saved before this export as they did; open the original file again to get its margins back. An opened `.ora` or `.psd` is still trimmed (#803, ADR-127) |
+| Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
+| Blog | The four narrated posts have a recording in British English, Spanish and French beside the US English one. Those three say "Read by a computer voice", are marked Beta, and have a link to send a correction (#800) |
+| Tests | New: `opened-file-size.spec.ts`, `oplog_v20_frame.rs`, `editArchive.frame.test.ts`, and the player in all four languages with its twelve files |
+
+**Saved format:** the op log goes from v19 to v20, the only bump in this release (ADR-070). A saved edit, a cloud backup and
+an `.ihorse` project can also hold the file's size; older versions skip it. If this release is rolled back, a photo opens
+with its edit and exports trimmed, as before. A photo opened during the rollback loses its margins for good.
+
+No `PREFS_FORMAT` or backend change. No native speaker has read the Spanish or French, or listened to the recordings.
