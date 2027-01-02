@@ -179,6 +179,9 @@ Night 12-31-2026, op log v20.
 - **An AI result keeps the box the file had**, rather than becoming a new file.
   The model is sent the whole document, border included, so calling the result
   "the file" would add a border on every run. A result of another size has none.
+- **A layered file (`.ora`, `.psd`, a plugin's format) still trims.** Its size
+  can include our own border, so it can't be taken as the file's (Chris,
+  01-01-2027; [Parking Lot](../PARKING_LOT.md)).
 - **The border setting on a New Canvas** still goes around its bottom picture's
   drawn pixels, as before. Only an opened file's box holds it open.
 - **The op log's base has no room for a new field** (its tuple is at postcard's

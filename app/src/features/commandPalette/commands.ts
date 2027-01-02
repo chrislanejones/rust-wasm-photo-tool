@@ -58,6 +58,9 @@ import type { FeatureDefinition } from "@/features/registry/defineFeature";
 import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 import type { ProjectActions } from "./paletteActions";
 
+/** The id prefix of a recent project's entry; the rest is the list's id. */
+export const RECENT_PROJECT_COMMAND = "action.open-recent-project.";
+
 export type PaletteGroup = "tools" | "settings" | "actions";
 
 export interface PaletteCommand {
@@ -106,6 +109,9 @@ interface PaletteContext {
   actions?: { undo: () => void; redo: () => void; openExport?: () => void } | null;
   /** Save / Open Project (.ihorse), bridged via useImageSession. */
   project?: ProjectActions | null;
+  /** Recent projects, newest first (ADR-117 §9), and how to open one. */
+  recentProjects?: readonly { id: string; name: string }[];
+  openRecent?: (id: string) => void;
   /** Turn the palette's own search field into a route jump box (prefills it
    *  with `#/`). Provided by CommandPalette. */
   promptRoute?: () => void;
@@ -371,6 +377,20 @@ function commandsFor(ctx: PaletteContext): PaletteCommand[] {
       disabled: !ctx.project,
       run: () => ctx.project?.open(),
     },
+    // One per recent project (ADR-117 §9). The id is the file's own, kept
+    // while it stays on the list, so Most used can count it. Only opens, or
+    // shows the photo that already has the file: never destructive.
+    ...(ctx.recentProjects ?? []).map(
+      (p): PaletteCommand => ({
+        id: `${RECENT_PROJECT_COMMAND}${p.id}`,
+        label: t("commands.command.openRecentProject", { name: p.name }),
+        group: "actions",
+        keywords: ["ihorse", "project", "recent", "open", "reopen", p.name],
+        icon: History,
+        disabled: !ctx.project || !ctx.openRecent,
+        run: () => ctx.openRecent?.(p.id),
+      }),
+    ),
     {
       id: "action.open-psd",
       label: t("commands.command.openPsd"),

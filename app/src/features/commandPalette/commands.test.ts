@@ -9,7 +9,7 @@
 // it spoke in legacy tool names and printed the tool's label twice for any tool
 // whose first mode shared its name — the "Paint › Paint" row.
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { buildPaletteCommands, type PaletteCommand } from "./commands";
+import { buildPaletteCommands, RECENT_PROJECT_COMMAND, type PaletteCommand } from "./commands";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
 import { currentHash } from "@/features/routing";
@@ -180,6 +180,8 @@ describe("sub-tools that were previously unreachable", () => {
 // it is added to one list or the other.
 //
 // `group.*` and `sub.*` are built from toolGroups.ts and only open a tool.
+// Open Recent entries are built from the recent projects list and only open a
+// project or show its photo (checked in "project commands").
 const AUDITED_NOT_DESTRUCTIVE = [
   "settings.open",
   "settings.security",
@@ -239,7 +241,15 @@ describe("every command is audited as destructive or not (voice confirms the des
 
 // ── Save / Open Project (.ihorse, ADR-117 Night 2) ──────────────────────────
 describe("project commands", () => {
-  const project = { save: vi.fn(), saveAs: vi.fn(), open: vi.fn(), savePsd: vi.fn(), openPsd: vi.fn() };
+  const project = {
+    save: vi.fn(),
+    saveAs: vi.fn(),
+    open: vi.fn(),
+    savePsd: vi.fn(),
+    openPsd: vi.fn(),
+    openFile: vi.fn(),
+    show: vi.fn(),
+  };
   it("are off until useImageSession registers them, and Save needs a photo", () => {
     const none = buildPaletteCommands({ photoCount: 1 });
     expect(byId(none, "action.save-project")!.disabled).toBe(true);
@@ -269,6 +279,26 @@ describe("project commands", () => {
     // "photoshop" finds the built-in commands, not Settings → Plugins.
     expect(byId(cmds, "action.open-psd")!.keywords).toContain("photoshop");
     expect(byId(cmds, "settings.plugins")!.keywords).not.toContain("photoshop");
+  });
+  it("one Open Recent per recent project, newest first, each opening its own (ADR-117 §9)", () => {
+    const openRecent = vi.fn();
+    const recentProjects = [
+      { id: "a1", name: "Card.ihorse" },
+      { id: "b2", name: "Trip.ihorse" },
+    ];
+    const cmds = buildPaletteCommands({ photoCount: 0, project, recentProjects, openRecent });
+    const recent = cmds.filter((c) => c.id.startsWith(RECENT_PROJECT_COMMAND));
+    expect(recent.map((c) => [c.id, c.label])).toEqual([
+      ["action.open-recent-project.a1", "Open Recent: Card.ihorse"],
+      ["action.open-recent-project.b2", "Open Recent: Trip.ihorse"],
+    ]);
+    expect(recent[1].keywords).toContain("Trip.ihorse");
+    expect(recent.every((c) => !c.disabled && !c.destructive)).toBe(true);
+    recent[1].run();
+    expect(openRecent).toHaveBeenCalledWith("b2");
+    // Before useImageSession registers, as Open Project.
+    const early = buildPaletteCommands({ photoCount: 0, recentProjects, openRecent });
+    expect(early.filter((c) => c.id.startsWith(RECENT_PROJECT_COMMAND)).every((c) => c.disabled)).toBe(true);
   });
 });
 

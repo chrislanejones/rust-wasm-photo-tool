@@ -35,6 +35,7 @@ import { fetchTestImages, TEST_IMAGE_COUNT } from "@/lib/testImages";
 import { DEFAULT_IMAGE_MODEL_ID } from "./aiImageDraft";
 import { CreateAIImagePanel } from "./CreateAIImagePanel";
 import { PasteSvgPanel } from "./PasteSvgPanel";
+import { RecentProjectsList } from "@/components/RecentProjectsList";
 import { isProjectFile } from "@/lib/projectFiles";
 import { filesFromDrop } from "@/lib/ihorse/fileHandles";
 import { isIhorseFile } from "@/lib/ihorse/format";
@@ -710,6 +711,8 @@ export function NewActions({
                       : t("new.supports")}
                   </p>
                 </div>
+                {/* The last few .ihorse files saved or opened (ADR-117 §9). */}
+                <RecentProjectsList limit={3} onOpened={onFilesAdded} />
               </>
             )}
           </PaneSwap>

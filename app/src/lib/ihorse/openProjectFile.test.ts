@@ -35,6 +35,8 @@ vi.mock("./saveTarget", () => ({
   stampOf: (f: File) => ({ lastModified: f.lastModified, size: f.size }),
 }));
 vi.mock("./handleStore", () => ({ setStoredProjectEdited: async () => {} }));
+const noted: unknown[] = [];
+vi.mock("./recentProjects", () => ({ noteRecentProject: async (h: unknown) => void noted.push(h) }));
 
 const { openIhorseAsNewPhoto } = await import("./open");
 const { observeProjectDocument, projectMarkOf, projectSavesInFlightForTests, resetProjectFilesForTests, useProjectFileStore } = await import(
@@ -91,6 +93,8 @@ describe("an open's baseline (ADR-117 §7)", () => {
     expect(projectSavesInFlightForTests()).toBe(0);
     // The file as it was read, for a later save to compare with (ADR-117 §8).
     expect(remembered.at(-1)?.[2]).toEqual({ lastModified: file.lastModified, size: file.size });
+    // And on Recent projects (ADR-117 §9).
+    expect(noted.at(-1)).toBe(remembered.at(-1)?.[1]);
   });
 
   it("a failed save leaves no watch behind", async () => {

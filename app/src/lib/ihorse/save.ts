@@ -18,6 +18,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { downloadIhorseWithToast } from "./download";
 import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
 import { askFileChanged } from "./fileChanged";
+import { noteRecentProject } from "./recentProjects";
 import {
   canSaveInPlace,
   ensureWritable,
@@ -129,6 +130,7 @@ async function saveInPlace({ stampToolRef, imageName, mode = "save" }: SaveIhors
     // file is called.
     const { blob, manifest } = await writeIhorse(tool, { name: baseFileName(imageName) });
     await writeToHandle(target, blob);
+    void noteRecentProject(target); // Recent projects (ADR-117 §9)
     if (photoId && tracked) {
       // The file as this write left it, for the next save to compare with.
       rememberProjectHandle(photoId, target, await readStamp(target));

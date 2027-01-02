@@ -8,6 +8,7 @@
 // palette re-renders when the bridge mounts/unmounts and can disable the
 // entries while no session handlers exist.
 import { create } from "zustand";
+import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { CanvasCommand, CanvasCommandOutcome } from "@/lib/canvasCommands";
 
 interface PaletteActions {
@@ -48,6 +49,11 @@ export interface ProjectActions {
   saveAs: () => void;
   /** Opens the browser's file picker: call it from a click or a key press. */
   open: () => void;
+  /** A file already read, through the add funnel (a recent project, Night 8).
+   *  Settles once the add has finished, either way. */
+  openFile: (file: File) => Promise<unknown>;
+  /** Switch to a photo in the gallery. */
+  show: (photo: PhotoEntry) => void;
   /** Export the open photo, every layer, as a .psd. */
   savePsd: () => void;
   /** The file picker for a .psd, opened as a new photo with its layers. */

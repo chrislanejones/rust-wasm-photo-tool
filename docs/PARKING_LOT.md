@@ -4,6 +4,16 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — an opened .ora or .psd still loses its clear margins (filed 01-01-2027, from #817)
+
+A picture file keeps its own size since ADR-127. A layered file (`.ora`, `.psd`, a plugin's format) does not: it exports
+trimmed, as it always has. Chris, 01-01-2027: keep trimming for now.
+
+Calling the whole document the file's size is not the fix. Image Horse writes its own border into these files, so an
+800×600 photo is saved as 820×620 and would then export at 820×620, where today it is trimmed back to 800×600. A fix has
+to tell our border from the file's own margin: write the file without the border, or say in the file where the picture
+sits. Files already saved have neither. Found by CodeRabbit (`restoreLayeredDocument`, `app/src/lib/layered/bridge.ts`).
+
 ## FIXED 01-02-2027 (`fix/reload-keeps-layers`) — with several layers, an edit made just before a reload could be lost (filed 01-01-2027)
 
 Measured: a brush stroke on a second layer was lost by a reload up to at least 1.5 s after it, and kept from 2.5 s. The
