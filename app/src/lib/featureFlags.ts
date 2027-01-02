@@ -48,6 +48,7 @@ import { isSmartEdgeEnabled } from "@/lib/smartEdge";
 import { isUploadRetryEnabled } from "@/lib/uploadBudget";
 import { webgpuEnabled } from "@/lib/webgpu/detect";
 import { engineWorkerEnabled } from "@/lib/engine/port";
+import { isServiceWorkerOn } from "@/lib/pwa/swSwitch";
 
 type FlagKind = "kill" | "optin";
 
@@ -275,6 +276,23 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
       },
       get blurb() {
         return t("files.beta.heic.blurb");
+      },
+    },
+  },
+  {
+    key: "ih_service_worker",
+    label: "Service worker (ADR-130)",
+    kind: "optin",
+    isOn: isServiceWorkerOn,
+    effect: "Registers /sw.js, which keeps the app's own files on this device so it opens with no connection, and lets a new build take over when the app opens with no photo and no other tab. Never caches photos, sign-in or server answers. Off: nothing is registered, and a worker left from before is removed on the next load.",
+    source: "lib/pwa/swClient.ts",
+    beta: {
+      id: "service-worker",
+      get label() {
+        return t("files.beta.offline.label");
+      },
+      get blurb() {
+        return t("files.beta.offline.blurb");
       },
     },
   },

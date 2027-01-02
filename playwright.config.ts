@@ -64,11 +64,10 @@ const launchOptions = process.env.PW_CHROMIUM_PATH ? { executablePath: process.e
 
 export default defineConfig({
   testDir: "./e2e",
-  // e2e/sw/* needs a DIFFERENT build (VITE_ENABLE_SW=1) and runs under its
-  // own harness: playwright.sw.config.ts (pnpm run test:e2e:sw). This
-  // default harness builds WITHOUT the flag, which is itself part of the
-  // gate — e2e/no-sw-default.spec.ts pins that a default build never
-  // registers a service worker.
+  // e2e/sw/* needs three builds (a release, the next one, a kill build) and
+  // runs under its own harness: playwright.sw.config.ts (pnpm run
+  // test:e2e:sw). Here the worker's switch stays at its default, off, and
+  // e2e/no-sw-default.spec.ts pins that nothing is registered then.
   //
   // e2e/archive/* are one-off sweeps (a release's QC slice, a PR sweep): kept
   // to read and to re-run by hand with `--config` pointed at them, never part

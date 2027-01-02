@@ -2,12 +2,10 @@ import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The service worker ships DARK (ADR-019): this harness builds WITHOUT
-// VITE_ENABLE_SW, and a default build must not register anything — no
-// registration, no controller, ever. This is the runtime twin of the
-// build-side gate (grep of www-dist: zero "serviceWorker" strings, no
-// sw.js, no version.json). The SW-enabled lifecycle specs live in e2e/sw/
-// under their own harness (playwright.sw.config.ts).
+// The service worker is in every build and registered only with its switch on
+// (Settings › Beta, ADR-130). With the switch at its default, off, nothing may
+// be registered: no registration, no controller, ever. What happens with it on
+// is e2e/sw/, under its own harness (playwright.sw.config.ts).
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Keep the run offline + deterministic (same pattern as the oplog spec):

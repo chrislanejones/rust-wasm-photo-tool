@@ -5,6 +5,7 @@ import wasm from "vite-plugin-wasm";
 import topLevelAwait from "vite-plugin-top-level-await";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
+import { readdirSync } from "fs";
 
 // SPIKE (spike/coop-coep-clerk, ADR-009): opt-in COOP/COEP on the preview
 // server, to test whether cross-origin isolation (needed for
@@ -15,93 +16,100 @@ import path from "path";
 // headers untouched.
 const spikeCoepMode = process.env.SPIKE_COEP;
 
-// ─── Service worker (opt-in, ships DARK — repo convention) ──────────────────
+// ─── Service worker (ADR-130) ───────────────────────────────────────────────
 //
-// One build-time variable, three states, resolved HERE so a default build
-// carries zero service-worker bytes (verified by the grep gate in
-// SESSION_LOG and e2e/no-sw-default.spec.ts):
+// Every build carries the worker; only a browser with the switch on (Settings ›
+// Beta, off by default) registers it. VITE_ENABLE_SW=kill builds the way out: a
+// /sw.js that removes itself, and pages that remove it too.
 //
-//   VITE_ENABLE_SW unset  → "off"  DEFAULT. No sw.js, no registration code
-//                                  in the bundle, no version.json. Byte-level
-//                                  identical behavior to pre-SW builds.
-//   VITE_ENABLE_SW=1      → "on"   Precache-only SW (generateSW below):
-//                                  hashed assets + WASM + app shell. PROMPT
-//                                  update flow — never skipWaiting, never
-//                                  yank a build out from under an active
-//                                  editing session. NO runtimeCaching of any
-//                                  kind: Clerk, Convex, share URLs and every
-//                                  other network request pass straight
-//                                  through. IndexedDB is untouched by
-//                                  definition (SW caches are Cache Storage),
-//                                  stated here anyway per the run brief.
-//   VITE_ENABLE_SW=kill   → "kill" EVICTION build: emits + registers a
-//                                  self-destructing sw.js (skipWaiting on
-//                                  install; on activate: delete all caches,
-//                                  unregister, reload clients).
-//
-// EVICTION PROCEDURE (once "on" has EVER shipped to production):
-//   The way OFF is `kill`, NOT unset. Unsetting the flag removes the
-//   registration code from the new build, but every browser that already
-//   installed the SW keeps it controlling the origin and serving the OLD
-//   precached shell forever — users would be stranded on a stale build with
-//   no path forward. Deploy with VITE_ENABLE_SW=kill for at least one full
-//   release cycle: the browser's own sw.js update check (which bypasses the
-//   SW cache) picks up the self-destruct worker, it evicts itself, and
-//   clients reload uncontrolled. Only after that may the flag go back to
-//   unset.
-const SW_MODE: "off" | "on" | "kill" =
-  process.env.VITE_ENABLE_SW === "1"
-    ? "on"
-    : process.env.VITE_ENABLE_SW === "kill"
-      ? "kill"
-      : "off";
+//   ⚠️ THE WAY BACK IS `kill`, NEVER AN OLDER BUILD. A release from before the
+//   worker has no /sw.js, so the host answers that path with index.html; the
+//   browser refuses it as a worker and goes on serving the build it has. Steps:
+//   docs/runbooks/service-worker.md.
+const SW_MODE: "beta" | "kill" = process.env.VITE_ENABLE_SW === "kill" ? "kill" : "beta";
 
 // One hash per `vite build` invocation, carried by BOTH sides of the skew
 // guard (lib/pwa/skew.ts): `define`d into the JS bundle as __IH_BUILD_HASH__
 // AND written to version.json (network-only — globIgnores keeps it out of
-// the precache). If a stale SW cache serves an old bundle while the server
-// has a new version.json, the pair diverges and the update banner fires.
+// the precache), beside the list of files the editor pack is made of.
 // Content-independence is fine here: the hash only ever compares to itself.
 const BUILD_HASH = `${Date.now().toString(36)}-${Math.random()
   .toString(36)
   .slice(2, 8)}`;
 
+const FONTS = path.resolve(__dirname, "public/fonts");
+
 const versionManifestPlugin = (): PluginOption => ({
   name: "ih-version-manifest",
   apply: "build",
-  generateBundle() {
-    this.emitFile({
-      type: "asset",
-      fileName: "version.json",
-      source: JSON.stringify({ buildHash: BUILD_HASH }),
-    });
+  generateBundle: {
+    order: "post", // after the workers' own files are in the bundle
+    handler(_options, bundle) {
+      const wasm = Object.keys(bundle).filter((f) => f.endsWith(".wasm")).map((f) => `/${f}`);
+      const engine = (f: string) => /\/stamp_tool_bg[^/]*$/.test(f);
+      if (!wasm.some(engine)) this.error("version.json: no engine wasm in the bundle");
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify({
+          buildHash: BUILD_HASH,
+          pack: [
+            ...wasm.filter(engine),
+            ...readdirSync(FONTS).filter((f) => f.endsWith(".ttf")).map((f) => `/fonts/${f}`),
+          ],
+          lazy: wasm.filter((f) => !engine(f)),
+        }),
+      });
+      // Part of sw.js: which build a waiting worker is (public/sw-switch.js).
+      this.emitFile({
+        type: "asset",
+        fileName: "sw-build.js",
+        source: `self.IH_BUILD_HASH = ${JSON.stringify(BUILD_HASH)};\n`,
+      });
+    },
   },
 });
 
-// The kill switch (VITE_ENABLE_SW=kill): a build whose /sw.js is a
-// SELF-DESTRUCTING worker. It takes over immediately (skipWaiting — the one
-// place that's correct: eviction must not wait politely), wipes every Cache
-// Storage entry, unregisters itself, and reloads its clients out of SW
-// control. Deployed at the same URL the "on" builds registered, so both the
-// browser's own sw.js update check and the explicit kill-mode registration
-// in swBoot.ts pick it up. This is how a bad SW already in the wild is
-// evicted — see the EVICTION PROCEDURE block above.
-const KILL_SW_SOURCE = `// Image Horse self-destructing service worker (VITE_ENABLE_SW=kill build).
-// Evicts any previously installed precache SW: takes over, wipes caches,
-// unregisters, reloads clients. See vite.config.ts EVICTION PROCEDURE.
+// The kill build's /sw.js. At the URL every installed worker came from, because
+// that is the one address a browser still asks when an old page is being served
+// from the cache. It takes over at once, removes itself, and reloads each page
+// UNLESS the page answers that a photo is open. That page keeps its files until
+// it is next loaded, and the kill build's own page clears what is left
+// (lib/pwa/swBoot.ts). No answer is a page too busy to say, which may have a photo
+// open: left alone too. It loads from the site next time either way.
+const KILL_SW_SOURCE = `// Image Horse: removes the service worker (docs/runbooks/service-worker.md).
 self.addEventListener("install", () => {
   self.skipWaiting();
+  // Asked only while installing, Chrome leaves the old worker its 30 idle
+  // seconds first. Asked again once this one waits, it takes over at once.
+  setTimeout(() => self.skipWaiting(), 1000);
+});
+const may = (client) => new Promise((resolve) => {
+  // More than once: the page may not have run its first script yet.
+  const ask = () => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = (e) => done(Boolean(e.data && e.data.may));
+    client.postMessage({ type: "IH_MAY_RELOAD" }, [port2]);
+  };
+  const again = setInterval(ask, 500);
+  const done = (yes) => { clearInterval(again); resolve(yes); };
+  setTimeout(() => done(false), 5000);
+  ask();
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
-      await self.registration.unregister();
-      const clients = await self.clients.matchAll({ type: "window" });
-      for (const client of clients) client.navigate(client.url);
-    })(),
-  );
+  event.waitUntil((async () => {
+    await self.registration.unregister();
+    const clients = await self.clients.matchAll({ type: "window" });
+    const answers = await Promise.all(clients.map(async (client) => {
+      const yes = await may(client);
+      // At once: a photo opened while another tab is being asked must not be lost.
+      if (yes) client.navigate(client.url).catch(() => {});
+      return yes;
+    }));
+    if (answers.every(Boolean)) {
+      for (const key of await caches.keys()) await caches.delete(key);
+    }
+  })());
 });
 `;
 
@@ -115,53 +123,68 @@ const killSwPlugin = (): PluginOption => ({
 
 const swPlugins = (): PluginOption[] => {
   if (SW_MODE === "kill") return [killSwPlugin()];
-  if (SW_MODE !== "on") return [];
   return [
+    versionManifestPlugin(),
     VitePWA({
-      // Prompt flow: the waiting SW activates only after the user clicks
-      // Reload in the update toast (SKIP_WAITING message) — never automatic.
+      // A new worker waits; lib/pwa/swClient.ts decides when it takes over.
       registerType: "prompt",
-      // Registration is owned by src/lib/pwa/swBoot.ts (needs the sonner
-      // toast + skew guard); the plugin must not inject its own.
+      // Registration is swClient's, behind the switch.
       injectRegister: false,
       // The plugin makes no manifest: the app's own is a static file,
       // public/manifest.webmanifest (ADR-123), and works with no worker.
       manifest: false,
-      // Never in dev: HMR + a precache SW is stale-module misery, and the
-      // brief forbids it. (false is the plugin default; pinned for clarity.)
+      // Never in dev: HMR + a precache SW is stale-module misery.
       devOptions: { enabled: false },
       workbox: {
-        // Hashed build assets + app shell + the WASM engine. woff2/svg cover
-        // self-hosted assets only — Google-Fonts CSS stays network-only
-        // (no runtimeCaching), so offline boots fall back to system fonts.
-        globPatterns: ["**/*.{js,css,html,wasm,svg,woff2}"],
-        // The skew manifest must ALWAYS come from the network — a precached
-        // version.json could never disagree with the precached JS, which is
-        // the exact skew the guard exists to catch. (.json is outside the
-        // globPatterns already; the ignore pins it against future edits.)
-        //
-        // The libheif chunk (HEIC import Beta, ADR-087) is ignored for a
-        // different reason: at ~2 MB it is bigger than most of the app, and the
-        // whole point of loading it behind a dynamic import inside the codec
-        // worker (lib/heicCodec.ts) is that a session which never opens a HEIC
-        // never fetches it. Precaching it would hand that 2 MB to EVERY visitor
-        // at install time and undo the split.
-        globIgnores: ["**/version.json", "**/libheif-bundle-*.js"],
-        // SPA shell. Share links are `?v=<token>` on this same shell
-        // (App.tsx), not server-rendered routes — no denylist needed.
+        // THE SHELL, for everyone with the switch on, phones included. No wasm:
+        // a phone never loads the engine, and a precache is all or nothing.
+        globPatterns: [
+          "**/*.{js,css,html,svg,woff2}",
+          "icon-*.png",
+          "apple-touch-icon.png",
+          "manifest.webmanifest",
+        ],
+        // version.json must always come from the network: a cached one could
+        // never disagree with the cached build. libheif (ADR-087) is 2 MB that
+        // only someone opening a HEIC needs. sw-switch.js and
+        // sw-build.js are part of sw.js.
+        globIgnores: ["**/version.json", "**/libheif-bundle-*.js", "sw-switch.js", "sw-build.js"],
+        importScripts: ["/sw-build.js", "/sw-switch.js"],
+        // SPA shell. Share links are `?v=<token>` on it. A path that names a
+        // file (a sample, a license) is that file, not the app.
         navigateFallback: "/index.html",
-        // Workbox default is 2 MiB, which would silently drop a grown WASM
-        // binary from the precache (today: ~0.7 MiB).
+        navigateFallbackDenylist: [/^\/_vercel\//, /\/[^/]+\.[^/]+$/],
+        // Workbox default is 2 MiB, which would silently drop the main bundle.
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
-        // Prompt flow, spelled out (both are workbox defaults):
         skipWaiting: false,
         clientsClaim: false,
         // Old precaches from superseded builds are purged on activate.
         cleanupOutdatedCaches: true,
-        // NO runtimeCaching key — its absence is the decision (ADR-019).
+        // THE EDITOR PACK, the one thing cached outside the precache: this
+        // build's own wasm and the engine's fonts, by name. Nothing else has a
+        // route, so sign-in, Convex, share links and photos never pass through
+        // a cache (ADR-019). swClient fills it where the engine is used.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/(assets\/[^/]+\.wasm|fonts\/Liberation[^/]+\.ttf)$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "ih-editor-pack",
+              plugins: [
+                {
+                  // The host answers an unknown path with index.html and a 200.
+                  cacheWillUpdate: async ({ response }) =>
+                    response.status === 200 && !response.headers.get("content-type")?.includes("text/html")
+                      ? response
+                      : null,
+                },
+              ],
+            },
+          },
+        ],
       },
     }),
-    versionManifestPlugin(),
   ];
 };
 
@@ -187,9 +210,6 @@ export default defineConfig({
   // single-chunk output happened to be valid as a module script too.
   worker: { format: "es" },
   define: {
-    // Statically folded (same mechanism as import.meta.env guards): in "off"
-    // builds every SW branch is dead code and the minifier drops it — the
-    // grep gate + e2e assert that empirically.
     __IH_SW_MODE__: JSON.stringify(SW_MODE),
     __IH_BUILD_HASH__: JSON.stringify(BUILD_HASH),
   },

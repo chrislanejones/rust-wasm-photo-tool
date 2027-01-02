@@ -1,5 +1,5 @@
 # ADR-123: Image Horse installs as an app, with a small shell cached for everyone and the engine only where it is used
-Date: 2026-12-22   Status: **Accepted** 2026-12-28 (Chris, ADR checklist 2026-12-28: Q1 (a), Q2 (a), Q3 (b), Q4 (a)). Q1 and Q2 shipped in v10.13; Q3 and Q4 wait for the service worker   Relates to: ADR-019 (service worker ships dark), ADR-049 (what activation would take), ADR-102 (Transfer), ADR-048 / ADR-122 (security headers), ADR-118 (a release its predecessor can still open)
+Date: 2026-12-22   Status: **Accepted** 2026-12-28 (Chris, ADR checklist 2026-12-28: Q1 (a), Q2 (a), Q3 (b), Q4 (a)). Q1 and Q2 shipped in v10.13; Q3 is built behind a switch, off (ADR-130, 2027-01-02); Q4 waits   Relates to: ADR-019 (service worker ships dark), ADR-049 (what activation would take), ADR-102 (Transfer), ADR-048 / ADR-122 (security headers), ADR-118 (a release its predecessor can still open)
 
 ## Questions for Chris
 
@@ -9,7 +9,7 @@ All four answered with the recommended option, so the rest of this ADR stands as
 | --- | --- | --- |
 | 1. What ships first | (a) Manifest only (Chris, ADR checklist 2026-12-28) | Shipped in v10.13 (#721) |
 | 2. When the app may suggest installing | (a) After the second visit, once an edit has been saved; once, dismissed for good (Chris, ADR checklist 2026-12-28) | Shipped in v10.13 (#721) |
-| 3. Someone keeps saying No to an update | (b) Ask, and also switch over when the app opens with no photo open and no other tab (Chris, ADR checklist 2026-12-28) | Not built: needs the service worker |
+| 3. Someone keeps saying No to an update | (b) Ask, and also switch over when the app opens with no photo open and no other tab (Chris, ADR checklist 2026-12-28) | Built, behind a switch that is off ([ADR-130](130-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)) |
 | 4. Android Share | (a) Yes, but last, as its own release (Chris, ADR checklist 2026-12-28) | Not built: needs the service worker |
 
 - [x] **1. What ships first?**
