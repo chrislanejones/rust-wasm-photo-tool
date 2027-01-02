@@ -26,6 +26,7 @@ import { measureTextAwaited } from "@/lib/engine/textMetricsCache";
 import { ensureEngineFonts, faceCss } from "@/lib/engineFonts";
 import { textColorAlphaEngineArg } from "@/lib/textOverlaySettings";
 import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
+import { reloadKeepingFrame } from "@/lib/docFrame";
 import { useEngineFaces } from "@/hooks/useEngineFaces";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
@@ -336,12 +337,7 @@ export function TextBatchPanel({
                   type: original.mimeType,
                 });
                 const working = await makeWorkingCopy(file);
-                const baseBytes = new Uint8Array(
-                  working.pixels.buffer as ArrayBuffer,
-                  working.pixels.byteOffset,
-                  working.pixels.byteLength,
-                );
-                tool.load_image(baseBytes);
+                await reloadKeepingFrame(tool, working);
               }
             }
             await ensureEngineFonts(tool); // its font registry starts empty too
