@@ -6,20 +6,19 @@ import { projectPrivacyNotes } from "./format";
 
 // The committed sample projects, each one this version of the format still reads.
 //
-// "Gifts at the Manger" is the one the editor opens, from Settings › "Explore a
-// sample project". The site's /ihorse page opens its own, "Naji in the Snow"
-// (`pnpm sample:ihorse naji`). The small drawn landscape
+// "Naji in the Snow" (`pnpm sample:ihorse naji`) is the one people open: from
+// Settings › "Explore a sample project" and on the site's /ihorse page. The two
+// deploy apart, so each has a copy. The small drawn landscape
 // (`pnpm sample:ihorse`) is the end-to-end tests' project.
 const ROOT = join(__dirname, "..", "..", "..", "..");
-const SAMPLE = "gifts-at-the-manger.ihorse";
+const SAMPLE = "naji-in-the-snow.ihorse";
 const APP_SAMPLE = join(ROOT, "app", "public", "samples", SAMPLE);
-const SITE_SAMPLE = join(ROOT, "marketing", "public", "samples", "naji-in-the-snow.ihorse");
+const SITE_SAMPLE = join(ROOT, "marketing", "public", "samples", SAMPLE);
 const LANDSCAPE = join(ROOT, "e2e", "fixtures", "sample-project.ihorse");
 
 describe("the sample project in the editor", () => {
-  it("is Gifts at the Manger, and still opens", async () => {
-    const { manifest } = await readIhorse(new Blob([readFileSync(APP_SAMPLE)]));
-    expect(manifest.layers).toHaveLength(18);
+  it("is Naji in the Snow, the same file as the site's", () => {
+    expect(readFileSync(APP_SAMPLE).equals(readFileSync(SITE_SAMPLE)), "rerun pnpm sample:ihorse naji").toBe(true);
     const pane = readFileSync(join(ROOT, "app", "src", "components", "ExportPane.tsx"), "utf8");
     expect(pane, "Settings opens it").toContain(`samples/${SAMPLE}`);
   });
