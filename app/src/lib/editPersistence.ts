@@ -977,7 +977,9 @@ export async function keepBackupLocally(photoId: string, backup: SavedEdit): Pro
 /** Return the persisted edit for a photo, or null if none exists. */
 export async function loadPhotoEdit(photoId: string): Promise<SavedEdit | null> {
   const edit = await idbGet<SavedEdit>(editKey(photoId));
-  return withLiveEdit(edit, await idbGet<LiveEdit>(liveKey(photoId)));
+  const newest = withLiveEdit(edit, await idbGet<LiveEdit>(liveKey(photoId)));
+  delete newest?.saveId; // the store's own, of no use outside it
+  return newest;
 }
 
 /** Remove the persisted edit for a photo (e.g. when the photo is deleted). */

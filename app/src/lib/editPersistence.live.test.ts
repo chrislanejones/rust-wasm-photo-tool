@@ -96,8 +96,8 @@ describe("the quick save", () => {
 
   it("one left beside a record it was not written for is ignored", async () => {
     await savePhotoEdit(PHOTO, toolRef);
-    const full: Partial<SavedEdit> = { ...(await loadPhotoEdit(PHOTO))! };
-    delete full.saveId;
+    const full = (await loadPhotoEdit(PHOTO))!;
+    expect(full).not.toHaveProperty("saveId");
     doc(2, [0, 1]);
     await saveLiveEdit(PHOTO, toolRef);
     // A build that doesn't know the companion saves over the record. Its picture
