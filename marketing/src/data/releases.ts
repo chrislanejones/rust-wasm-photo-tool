@@ -53,7 +53,7 @@ export const RELEASES: Release[] = [
       { tag: "fix", text: "An edit made just before you reload the page is kept." },
       { tag: "fix", text: "Escape closes only the Compare window, not Export behind it." },
       { tag: "fix", text: "The gallery's Inbox button is as tall as its neighbors when the row shrinks to icons." },
-      { tag: "ui", text: "Naji in the Snow, a 15-layer winter scene, replaces the Christmas nativity in the website's layered-file viewers." },
+      { tag: "ui", text: "Naji in the Snow, a 15-layer winter scene, replaces the Christmas nativity in the website's layered-file viewers. Explore a sample project in Settings opens it too, 4 MB instead of 12." },
       { tag: "fix", text: "The website says that Photoshop files open and save in the editor. They have since v10.3; the site still called it being built." },
     ],
   },
