@@ -1,6 +1,7 @@
 # Feature flags: the inventory (12-05-2026, v9.90)
 
-Every runtime flag in `app/src/lib/featureFlags.ts` (`FEATURE_FLAGS`, 15 rows),
+Every runtime flag in `app/src/lib/featureFlags.ts` (`FEATURE_FLAGS`, 15 rows on that
+day, 17 since: see [Added since](#added-since)),
 what turning it away from its default costs, which tests drive that path, and
 who can flip it. Then a proposal for the three core kill switches. **Nothing
 is retired here**; this is the evidence for deciding.
@@ -54,6 +55,15 @@ Diagnostics to Settings on 10-14; the header is corrected alongside this doc.)
 | `ih_web_budget` | optin | 10-05 `7e0c323f` | ~1 live line (`webPerf.ts:52`). ⚠️ its other reader, `getWebPerfMetrics`, has no production caller (grep only) | e2e `beta-switches.spec.ts` (2); unit `webPerf.beta.test.ts` | 8.0 s | Beta `?beta=pagespeed-budget` |
 | `ih_history_forks` | optin | 10-06 `d5a5783c` | ~291 (Rust `src/history.rs` ~189; TS ~102) | e2e `history-forks.spec.ts` (3); unit `historyForks.test.ts`; Rust branch tests | 16.7 s | Beta `?beta=history-forks` |
 | `ih_webgpu` | optin | 08-04 `9356efcf` (Beta since 09-22) | ~595 TS (GPU blur, self-test, reference). ⚠️ `main.tsx:56` also gates `installContentAudit()`, an IndexedDB audit unrelated to the GPU | unit `beta.test.ts`, `BetaPane.test.ts`; no e2e | 0 | Beta `?beta=gpu-blur` |
+
+### Added since
+
+Not in the counts below.
+
+| Key | Kind | Added | Tests forcing it | Flipped by |
+|---|---|---|---|---|
+| `ih_heic_import` | optin | after this count | not counted | Beta `?beta=heic-import` |
+| `ih_service_worker` | optin | 2027-01-02 ([ADR-129](adr/129-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)) | `e2e/sw/` (its own harness, three builds) | Beta `?beta=service-worker`; a `VITE_ENABLE_SW=kill` build overrules it for everyone |
 
 **e2e that forces a non-default path: ~143 s of the run.** Opt-ins ~140 s
 (smart_edge 56, pair 46, history_forks 17, exif_rust 14, web_budget 8,

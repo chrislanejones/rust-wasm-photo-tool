@@ -1,6 +1,11 @@
 # ADR-049: Activating the service worker is blocked on eviction reach, not on the precache
 Date: 2026-09-07   Status: draft
 
+**2027-01-02:** the worker is in every build now, behind a switch that is off
+([ADR-129](129-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)). Gate 1 is done and gate 3 is chosen. Gate 2's removal is
+rehearsed; how long people take to come back is still not measured, and turning
+the worker on for everyone still waits for it.
+
 Successor to **ADR-019** (Accepted 2026-07-19), which stands. That ADR decided
 the *shape*; this one investigates what turning it on would actually cost, and
 finds the blocker is somewhere other than where it was being looked for.

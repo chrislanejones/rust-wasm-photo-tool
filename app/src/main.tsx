@@ -96,8 +96,8 @@ void primeRustExif();
 // The browser's install dialog, held until someone asks for it (ADR-123).
 holdInstallPrompt();
 
-// No-op (statically eliminated) unless the build ran with VITE_ENABLE_SW set
-// — the service worker ships dark. See vite.config.ts + lib/pwa/swBoot.ts.
+// Registers the service worker only with its switch on (Settings › Beta, off by
+// default, ADR-129). See lib/pwa/swBoot.ts.
 setupServiceWorker();
 
 // Google Analytics 4 (G-NVVF53KKNK). Injects its own loader — no inline script,

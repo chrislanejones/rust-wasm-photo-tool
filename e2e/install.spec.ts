@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // Image Horse installs as an app (ADR-123, questions 1 (a) and 2 (a)): a
 // manifest, and one quiet offer. No service worker: e2e/no-sw-default.spec.ts
-// keeps that for every default build, and the first test here asks again with
+// keeps that while the worker's switch is off (ADR-129), and the first test here asks again with
 // the manifest in place.
 //
 // Lighthouse dropped its "installable" audit in v12, so the browser is asked

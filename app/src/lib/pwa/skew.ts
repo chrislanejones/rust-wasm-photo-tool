@@ -1,4 +1,5 @@
 import { evaluateBuildSkew } from "./skewVerdict";
+import { isServiceWorkerOn } from "./swSwitch";
 import { showUpdatePrompt } from "./updatePrompt";
 
 // Build-skew guard wiring (Night B brief, Task B). Two artifacts carry the
@@ -14,16 +15,22 @@ import { showUpdatePrompt } from "./updatePrompt";
 // the fetched hash disagrees with the embedded one: log ONE console.error
 // and raise the update dialog immediately.
 //
-// Called from swBoot (boot) and from the engine-init paths in useCloneStamp
+// Called from swClient (boot) and from the engine-init paths in useEngineCore
 // (the brief's "the WASM loader checks" — the moment stale WASM would start
-// doing real work). In default builds (__IH_SW_MODE__ "off") the guard is
-// constant-folded to a no-op: without a service worker there is nothing that
-// could serve a stale build, and version.json is not even emitted.
+// doing real work). With the service worker switched off (the default, ADR-129)
+// it returns at once and version.json is never requested: without a worker
+// there is nothing that could serve a stale build.
+//
+// With a worker, an older bundle than the server's is ORDINARY: it is what the
+// first open after every release looks like, and the new worker is on its way.
+// So the guard first lets the browser look for that worker, and leaves the
+// update to swClient's own flow when there is one. What is left is the real
+// failure, an old build with nothing waiting to replace it.
 
 let skewReported = false;
 
 export async function checkBuildSkew(context: string): Promise<void> {
-  if (__IH_SW_MODE__ !== "on") return; // statically removed in default builds
+  if (!isServiceWorkerOn()) return;
   if (skewReported) return; // one error + one prompt per session, not per init
 
   let manifestHash: string | null;
@@ -37,12 +44,32 @@ export async function checkBuildSkew(context: string): Promise<void> {
   }
 
   if (evaluateBuildSkew(__IH_BUILD_HASH__, manifestHash) === "skew") {
+    const serving = navigator.serviceWorker?.controller;
+    const registration = await ownRegistration();
+    if (skewReported) return; // another check got here while this one waited
+    if (registration && (registration.waiting || registration.installing)) return;
+    // The new build took over while this waited; swClient reloads the page.
+    if (registration && registration.active !== serving) return;
     skewReported = true;
     console.error(
       `[pwa] build skew detected at ${context}: running bundle is ` +
         `${__IH_BUILD_HASH__}, server has ${manifestHash}. A stale ` +
         `service-worker cache is serving an old build — reload to update.`,
     );
-    showUpdatePrompt(() => window.location.reload());
+    // A plain reload would be answered by the same old worker.
+    showUpdatePrompt(() => {
+      void Promise.resolve(registration?.unregister())
+        .catch(() => false)
+        .then(() => window.location.reload());
+    });
   }
+}
+
+/** The worker serving this page, after asking the browser for a newer one.
+ *  Undefined when no worker is serving it. */
+async function ownRegistration(): Promise<ServiceWorkerRegistration | undefined> {
+  if (!navigator.serviceWorker?.controller) return undefined;
+  const registration = await navigator.serviceWorker.getRegistration();
+  await registration?.update().catch(() => undefined);
+  return registration;
 }

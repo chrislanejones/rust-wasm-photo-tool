@@ -585,6 +585,9 @@ export const files = {
   "files.beta.heic.label": "Abrir fotos de iPhone (HEIC)",
   "files.beta.heic.blurb":
     "Abre las fotos .heic que toma un iPhone. Se abren como cualquier otra foto, con sus datos de cámara, y se guardan como WebP. La primera tarda un poco: solo en ese momento se descarga un decodificador de 2 MB.",
+  "files.beta.offline.label": "Abrir sin conexión",
+  "files.beta.offline.blurb":
+    "Guarda una copia de la aplicación en este dispositivo para que se abra sin conexión. Si la abres sin ninguna foto y sin otra pestaña, pasa sola a la versión más reciente; si no, pregunta. Tus fotos nunca están en esa copia. Si la desactivas y recargas, la copia se borra.",
   "files.beta.gpuBlur.label": "Desenfoque en la tarjeta gráfica",
   "files.beta.gpuBlur.blurb":
     "Desenfoca la imagen completa con WebGPU en vez de la CPU cuando tu equipo tiene una tarjeta gráfica de verdad. En las mediciones fue más rápido con una imagen a la vez; un adaptador por software no se acepta, y si algo falla se usa la CPU.",

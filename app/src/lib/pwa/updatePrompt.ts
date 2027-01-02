@@ -5,10 +5,11 @@
 // for. `updateToast.ts` is gone; this file replaces it one-for-one.
 //
 // Fired by two independent triggers that share this single prompt:
-//   1. swBoot.ts — a new service worker is installed and WAITING (the normal
-//      prompt-update flow; Yes posts SKIP_WAITING then reloads).
+//   1. swClient.ts — a new service worker is installed and WAITING (the normal
+//      prompt-update flow; Yes lets it take over, then reloads).
 //   2. skew.ts — the network's version.json disagrees with the hash baked into
-//      this running bundle (Yes is a plain location.reload()).
+//      this running bundle and no new worker is coming (Yes drops the worker,
+//      then reloads).
 //
 // Module-level state + subscribe, deliberately NOT a store and NOT a window
 // CustomEvent: the triggers are plain modules that run outside React (new
@@ -16,11 +17,8 @@
 // keeps the whole PWA surface inside lib/pwa exactly as the toast did. React
 // reads it through useSyncExternalStore in components/UpdatePrompt.tsx.
 //
-// NOTE ON REACH: both triggers sit behind `__IH_SW_MODE__`, which ships "off"
-// by default, so in a default production build neither can fire and this prompt
-// cannot appear. That is pre-existing (the toast had the same reach) and is not
-// changed here — arming it is a service-worker rollout decision under ADR-019,
-// not a UI change. Logged in PARKING_LOT.
+// NOTE ON REACH: both triggers need the service worker switched on (Settings ›
+// Beta, off by default, ADR-129), so nobody else ever sees this prompt.
 
 type Listener = () => void;
 

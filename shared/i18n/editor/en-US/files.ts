@@ -555,6 +555,9 @@ export const files = {
   "files.beta.heic.label": "Open iPhone photos (HEIC)",
   "files.beta.heic.blurb":
     "Open the .heic photos an iPhone takes. They open like any other photo, camera info and all, and save as WebP. The first one takes a moment: a 2 MB decoder downloads then, and only then.",
+  "files.beta.offline.label": "Open without a connection",
+  "files.beta.offline.blurb":
+    "Keeps a copy of the app on this device, so it opens with no connection. When you open it with no photo and no other tab, it moves to the newest version by itself; otherwise it asks. Your photos are never in that copy. Turn it off and reload, and the copy is removed.",
   "files.beta.gpuBlur.label": "Blur on the graphics card",
   "files.beta.gpuBlur.blurb":
     "Runs a whole-image blur through WebGPU when your machine has real graphics hardware, instead of the CPU. Measured faster on one image at a time; a software adapter is refused, and any failure falls back to the CPU.",
