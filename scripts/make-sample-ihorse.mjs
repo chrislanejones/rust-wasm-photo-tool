@@ -4,15 +4,13 @@
 //   pnpm sample:ihorse            the landscape, small enough for the end-to-end tests
 //                                 to drop on the window: e2e/fixtures/sample-project.ihorse
 //   pnpm sample:ihorse naji       "Naji in the Snow", the 15-layer scene the marketing site's
-//                                 home page opens as a .psd. Writes the site's
-//                                 naji-in-the-snow.ihorse (the /ihorse page) and
-//                                 naji-in-the-snow.ora (the .ora pages), both in
-//                                 marketing/public/samples/. The .psd is the source, never
-//                                 rewritten.
-//
-// The editor's own sample (Settings › Import / Export › "Explore a sample project",
-// ADR-117) is still December 2026's "Gifts at the Manger", in app/public/samples/. This
-// script made it too, from a .psd the site no longer serves (git history has both).
+//                                 home page opens as a .psd. Writes naji-in-the-snow.ihorse
+//                                 twice, because the editor and the site deploy apart:
+//                                 app/public/samples/ (Settings › Import / Export ›
+//                                 "Explore a sample project", ADR-117) and
+//                                 marketing/public/samples/ (the /ihorse page). Also the
+//                                 site's naji-in-the-snow.ora (the .ora pages). The .psd is
+//                                 the source, never rewritten.
 //
 // They are made BY THE APP, not written by hand: the script serves the production
 // build (the e2e server), opens a picture that is not anybody's photo, builds the
@@ -45,7 +43,7 @@ const NAJI_PSD = join(SAMPLES, "naji-in-the-snow.psd");
 const OUTPUTS =
   WHICH === "landscape"
     ? { project: [join(ROOT, "e2e/fixtures/sample-project.ihorse")] }
-    : { project: [join(SAMPLES, "naji-in-the-snow.ihorse")], ora: [join(SAMPLES, "naji-in-the-snow.ora")] };
+    : { project: [join(ROOT, "app/public/samples/naji-in-the-snow.ihorse"), join(SAMPLES, "naji-in-the-snow.ihorse")], ora: [join(SAMPLES, "naji-in-the-snow.ora")] };
 const PORT = Number(process.env.PW_PORT ?? 4319);
 const BASE = `http://localhost:${PORT}`;
 
