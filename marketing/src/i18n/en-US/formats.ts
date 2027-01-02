@@ -135,7 +135,7 @@ export const formats = defineCopy("formats", {
   "oraToPsd.builtIn.title": "In the editor, PSD is built in",
   "oraToPsd.builtIn.text": "There is nothing to add and nothing to switch on. Image Horse opens a .psd as a new photo with its layers, and saves your project as a layered .psd, all in the browser tab.",
   "oraToPsd.builtIn.1": "<b>To open one,</b> go to Settings › Import / Export and import the .psd. It arrives as a new photo, so the one you have open is left alone.",
-  "oraToPsd.builtIn.2": "<b>To save one,</b> press Export, or Alt+E, and pick the PSD tile. It saves one photo at a time.",
+  "oraToPsd.builtIn.2": "<b>To save one,</b> select one image, press Export, or Alt+E, pick the PSD tile, then press Download PSD.",
   "oraToPsd.builtIn.3": "<b>Nothing is uploaded.</b> The file is read and written on your computer.",
   "oraToPsd.jobs.title": "Which file for which job",
   "oraToPsd.jobs.photoshop": "Opens in Photoshop",

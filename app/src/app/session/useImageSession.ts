@@ -11,6 +11,7 @@
 import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import { beginPendingImports, reportSwitchFailure, PhotoSaveError } from "./sessionFeedback";
 import { isBlankCanvas } from "@/lib/blankCanvas";
+import { FRAME_FILE, FRAME_PAGE, wholeFrame } from "@/lib/docFrame";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { useCallback, useEffect, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
@@ -35,7 +36,7 @@ import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
 import { prepareSvgSource } from "@/lib/svgPassthrough";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
-import { flushPendingOplogSave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
+import { flushPendingOplogSave, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
@@ -224,6 +225,7 @@ export function useImageSession({
         prefs.canvasArtboard
           ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
           : undefined,
+        { frame: "keep" },
       ).then((landed) => {
         // Schedule the save here: the autosave's effect may not. A fresh
         // document reads the same undo count and revision as the last one, and
@@ -544,12 +546,19 @@ export function useImageSession({
   // holds a committed value, never a draft (12-09-2026).
   useEffect(() => {
     const flushLeaving = () => {
+      // The log first: it is small, and a resume prefers it to the archive.
+      const saveLog = () => {
+        const tool = stamp.toolRef.current;
+        if (tool) void saveOplogOnLeave(tool);
+      };
       if (!draftState().open) {
+        saveLog();
         void flushRef.current();
         return;
       }
       void (async () => {
         await commitPendingEdits();
+        saveLog();
         const tool = stamp.toolRef.current;
         const liveUndoCount = tool ? await tool.undo_count() : undefined;
         const liveEditRevision = tool ? await readEditRevision(tool) : undefined;
@@ -621,7 +630,12 @@ export function useImageSession({
         prefs.canvasArtboard
           ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
           : undefined,
-        { isCurrent, photoId: entry.id },
+        {
+          isCurrent,
+          photoId: entry.id,
+          // A New Canvas is stored with no upload size (lib/blankCanvas).
+          frame: wholeFrame(entry.originalByteSize === 0 ? FRAME_PAGE : FRAME_FILE, working.width, working.height),
+        },
       );
       if (!loaded && (!isCurrent || isCurrent())) throw new Error("The photo could not be loaded.");
       // Ownership is recorded INSIDE the load, in the document queue, the
@@ -836,7 +850,7 @@ export function useImageSession({
                 ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
                 : undefined,
               // Fresh import — ownership is set inside the load (LoadOpts.photoId).
-              { photoId: importedId },
+              { photoId: importedId, frame: wholeFrame(isBlankCanvas(f) ? FRAME_PAGE : FRAME_FILE, working.width, working.height) },
             ).catch(dropSuperseded);
             setHasBeenModified(false);
             activeIdRef.current = entry.id;

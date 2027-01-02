@@ -65,6 +65,7 @@ Thumbnails/thumbnail.png  a small preview
   "name": "Trip",
   "width": 1600,
   "height": 1200,
+  "frame": { "kind": 1, "x": 10, "y": 10, "w": 1580, "h": 1180 },
   "activeLayer": 1,
   "exportQuality": 75,
   "layers": [
@@ -83,6 +84,11 @@ Thumbnails/thumbnail.png  a small preview
 stores (`PersistedAnnotation`, `PersistedShape` in
 [editPersistence.ts](../app/src/lib/editPersistence.ts)), so a field the
 engine adds is saved without a format change.
+
+`frame` is optional: where the opened file sits in the document (`kind` 1), or a
+New Canvas's page (2). Export keeps at least that box for a file. Without it, or
+in a version older than the field, export trims to what is drawn
+([ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-still-trimmed.md)).
 
 **Versions.** `version` is the writer's; `minReaderVersion` is the oldest
 reader that can open the file. A reader ignores fields it does not know and

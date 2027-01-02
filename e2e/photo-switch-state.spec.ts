@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { FRAME_OPS } from "./frame-harness";
 
 // Plan §0 — "When I switch photos, is it a feeling or a bug?"
 //
@@ -255,7 +256,7 @@ test("§0.6b an edit released an instant before a switch is kept on a photo reop
     return settled(page);
   };
   await drag(page, "Brightness", 30);
-  await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([1]);
+  await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([FRAME_OPS + 1]);
   const first = await awayAndBack();
   expect(same(first, a0), "the first edit came back").toBe(false);
   await drag(page, "Brightness", -30);
@@ -279,3 +280,32 @@ test("§0.7 edited A, fast switching: the lit photo and the canvas agree, and it
   expect.soft(lit, "the lit thumbnail is A (the last key was PgUp)").toBe(0);
   expect.soft(same(end, a1), `A with its +40 is on screen (${fmt(end)}; A+40 is ${fmt(a1)})`).toBe(true);
 });
+
+// §0.8 The same loss, by a reload (01-01-2027). The page can't wait for a save as
+// it closes, so the edit has to be on disk already. The full save starts 2 s after
+// an edit, and everything up to then used to be lost; the ops now go first.
+for (const reopened of [false, true]) {
+  test(`§0.8: an edit is on disk before the full save starts, and a reload keeps it, ${reopened ? "on a reopened photo" : "a photo's first edit"}`, async ({ page }) => {
+    const { a0, b0 } = await setup(page);
+    const shown = (p: Print) => expect.poll(async () => (await print(page))?.w, { timeout: 30_000 }).toBe(p.w);
+    let before = a0;
+    if (reopened) {
+      await drag(page, "Brightness", 30);
+      await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([1]);
+      await key(page, "PageDown");
+      await shown(b0);
+      await key(page, "PageUp");
+      await shown(a0);
+      before = await settled(page);
+      expect(same(before, a0), "the first edit shows").toBe(false);
+    }
+
+    await drag(page, "Brightness", 60);
+    // Less than the 2 s the full save waits: only the quick one can pass.
+    await expect.poll(() => savedLogOps(page), { timeout: 1_700, intervals: [100] }).toEqual([reopened ? 2 : 1]);
+    await page.reload();
+    await page.getByRole("button", { name: "Resume editing" }).click({ timeout: 30_000 });
+    await shown(a0);
+    expect(same(await settled(page), before), "the edit came back").toBe(false);
+  });
+}

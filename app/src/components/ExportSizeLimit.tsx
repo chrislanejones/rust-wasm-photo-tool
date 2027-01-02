@@ -75,6 +75,11 @@ export interface ExportSizeLimitProps {
   onResize: () => void;
 }
 
+/** A window open over the Export dialog: how to close it, or null. */
+export interface InnerWindow {
+  close: (() => void) | null;
+}
+
 /** What the dialog is handed (app/session/useExportSizeLimit): the row's
  *  props, plus how to write the measured file. */
 export type ExportSizeLimitWiring = ExportSizeLimitProps & {
@@ -89,7 +94,7 @@ export type ExportSizeLimitWiring = ExportSizeLimitProps & {
   prepareSet?: PrepareResponsiveSet;
 };
 
-export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize }: ExportSizeLimitProps) {
+export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize, innerRef }: ExportSizeLimitProps & { innerRef?: React.Ref<InnerWindow> }) {
   const t = useT();
   const enabled = useExportLimitStore((s) => s.enabled);
   const text = useExportLimitStore((s) => s.text);
@@ -105,6 +110,7 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
   const unitId = React.useId();
   // Compare Edited and Export (Night 2): over this dialog, on the measured file.
   const [comparing, setComparing] = React.useState(false);
+  React.useImperativeHandle(innerRef, () => ({ close: comparing ? () => setComparing(false) : null }), [comparing]);
 
   // Off screen ⇒ nothing measured is kept: closing the dialog, All images, a
   // recipe or a non-raster format all unmount the row.

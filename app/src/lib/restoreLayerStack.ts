@@ -22,6 +22,7 @@
 // import direction between lib/ and hooks/.
 import type { ImageHorseTool } from "stamp_tool";
 import type { PersistedAnnotation, PersistedLayer, SavedEdit, SnapEntry } from "@/lib/editPersistence";
+import { applyFrame } from "@/lib/docFrame";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
 
@@ -287,6 +288,7 @@ export async function restoreSavedSteps(
     await tool.set_export_quality(snap.exportQuality ?? 75);
     if (snap.layers && snap.layers.length > 0) {
       await restoreLayerStack(tool, snap.layers, snap.activeLayerId, decodePng, { keepHistory: true, keepTextIds: true });
+      applyFrame(tool, snap.frame);
       await tool.stash_live_as_snapshot(stack, snap.label);
       return;
     }
@@ -346,6 +348,7 @@ export async function restoreSavedBranches(
     for (const snap of b.steps) {
       await tool.set_export_quality(snap.exportQuality ?? 75);
       await restoreLayerStack(tool, snap.layers, snap.activeLayerId, decodePng, { keepHistory: true, keepTextIds: true });
+      applyFrame(tool, snap.frame);
       // Forks off: refused, nothing stashed, and the rest is refused too.
       if (!(await tool.stash_live_as_snapshot(3, snap.label))) return handed;
     }

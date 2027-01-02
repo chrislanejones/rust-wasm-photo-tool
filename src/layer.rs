@@ -1270,6 +1270,16 @@ impl ImageHorseTool {
             return vec![0, 0, self.width, self.height];
         };
         let (x, y, w, h) = self.layer_content_bbox(photo_idx);
+        // An opened file is its own box, clear margins and all (ADR-127),
+        // while its pixels are still inside it.
+        if let Some(file) = self.file_box() {
+            if crate::frame::union(file, (x, y, w, h)) == file
+                || crate::tight_bbox(&self.layers[photo_idx].buf.data, self.width, self.height)
+                    .is_none()
+            {
+                return vec![file.0, file.1, file.2, file.3];
+            }
+        }
         vec![x, y, w, h]
     }
 
@@ -2366,7 +2376,7 @@ impl ImageHorseTool {
         opacity: f64,
     ) -> u32 {
         if self.layers.is_empty() {
-            self.pages.clear();
+            self.frame = None; // `set_frame` gives a saved one back
             self.width = w;
             self.height = h;
         }

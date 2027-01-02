@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { FRAME_OPS } from "./frame-harness";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PARKING_LOT "in the running app, undo of ANY recorded edit breaks the op log
@@ -161,8 +162,8 @@ async function undoKey(page: Page): Promise<void> {
 function expectOneRecordedOp(p: OplogProbe, what: string): void {
   expect(p.broken, `${what}: oplog_is_broken() before the undo`).toBe(false);
   expect(p.status, `${what}: oplog_status() before the undo`).toBe("recording");
-  expect(p.ops, `${what}: one op recorded`).toBe(1);
-  expect(p.cursor, `${what}: cursor at the recorded op`).toBe(1);
+  expect(p.ops, `${what}: one op recorded`).toBe(FRAME_OPS + 1);
+  expect(p.cursor, `${what}: cursor at the recorded op`).toBe(FRAME_OPS + 1);
   expect(p.undo, `${what}: one undo step`).toBe(1);
 }
 
@@ -172,8 +173,8 @@ function expectReplayedUndo(p: OplogProbe, what: string): void {
   console.log(`${what}: after Ctrl+Z ${JSON.stringify(p)}`);
   expect(p.broken, `${what}: oplog_is_broken() after Ctrl+Z`).toBe(false);
   expect(p.status, `${what}: oplog_status() after Ctrl+Z`).toBe("recording");
-  expect(p.cursor, `${what}: the undo seeks the log back one op`).toBe(0);
-  expect(p.ops, `${what}: the op stays in the log as the redo tail`).toBe(1);
+  expect(p.cursor, `${what}: the undo seeks the log back to its start`).toBe(0);
+  expect(p.ops, `${what}: the op stays in the log as the redo tail`).toBe(FRAME_OPS + 1);
   expect(p.undo, `${what}: nothing left to undo`).toBe(0);
 }
 

@@ -1,6 +1,6 @@
 # 23. Time Machine (plan)
 
-[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)
+[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static →](24-Remove-Fill-Plan.md)
 
 > **Status: built, and out in the History forks Beta since v10.7** (built
 > 2026-12-18; planned 12-17). Steps 1–3 are three
@@ -76,4 +76,4 @@ own UI PR.
 
 ---
 
-[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)
+[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static →](24-Remove-Fill-Plan.md)
