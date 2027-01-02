@@ -29,6 +29,10 @@ import { showUpdatePrompt } from "./updatePrompt";
 
 let skewReported = false;
 
+/** The worker that served this page, noted as the page starts: asked later, the
+ *  browser names the new build's worker if that has just taken over. */
+const servedBy = navigator.serviceWorker?.controller;
+
 export async function checkBuildSkew(context: string): Promise<void> {
   if (!isServiceWorkerOn()) return;
   if (skewReported) return; // one error + one prompt per session, not per init
@@ -44,12 +48,11 @@ export async function checkBuildSkew(context: string): Promise<void> {
   }
 
   if (evaluateBuildSkew(__IH_BUILD_HASH__, manifestHash) === "skew") {
-    const serving = navigator.serviceWorker?.controller;
     const registration = await ownRegistration();
     if (skewReported) return; // another check got here while this one waited
     if (registration && (registration.waiting || registration.installing)) return;
     // The new build took over while this waited; swClient reloads the page.
-    if (registration && registration.active !== serving) return;
+    if (registration && registration.active !== servedBy) return;
     skewReported = true;
     console.error(
       `[pwa] build skew detected at ${context}: running bundle is ` +

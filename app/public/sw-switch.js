@@ -5,6 +5,8 @@
 // the only one that sees every tab. IH_TABS asks without switching.
 self.addEventListener("message", (event) => {
   const type = event.data && event.data.type;
+  // Which build this is (sw-build.js). The server may already have a later one.
+  if (type === "IH_BUILD") event.ports[0].postMessage({ buildHash: self.IH_BUILD_HASH });
   if (type !== "IH_TABS" && type !== "IH_SWITCH") return;
   event.waitUntil(
     (async () => {

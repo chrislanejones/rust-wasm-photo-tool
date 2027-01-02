@@ -60,6 +60,12 @@ const versionManifestPlugin = (): PluginOption => ({
           lazy: wasm.filter((f) => !engine(f)),
         }),
       });
+      // Part of sw.js: which build a waiting worker is (public/sw-switch.js).
+      this.emitFile({
+        type: "asset",
+        fileName: "sw-build.js",
+        source: `self.IH_BUILD_HASH = ${JSON.stringify(BUILD_HASH)};\n`,
+      });
     },
   },
 });
@@ -69,7 +75,8 @@ const versionManifestPlugin = (): PluginOption => ({
 // from the cache. It takes over at once, removes itself, and reloads each page
 // UNLESS the page answers that a photo is open. That page keeps its files until
 // it is next loaded, and the kill build's own page clears what is left
-// (lib/pwa/swBoot.ts). No answer in a second is a broken page: reload it.
+// (lib/pwa/swBoot.ts). No answer is a page too busy to say, which may have a photo
+// open: left alone too. It loads from the site next time either way.
 const KILL_SW_SOURCE = `// Image Horse: removes the service worker (docs/runbooks/service-worker.md).
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -78,20 +85,30 @@ self.addEventListener("install", () => {
   setTimeout(() => self.skipWaiting(), 1000);
 });
 const may = (client) => new Promise((resolve) => {
-  const { port1, port2 } = new MessageChannel();
-  port1.onmessage = (e) => resolve(e.data.may !== false);
-  setTimeout(() => resolve(true), 1000);
-  client.postMessage({ type: "IH_MAY_RELOAD" }, [port2]);
+  // More than once: the page may not have run its first script yet.
+  const ask = () => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = (e) => done(Boolean(e.data && e.data.may));
+    client.postMessage({ type: "IH_MAY_RELOAD" }, [port2]);
+  };
+  const again = setInterval(ask, 500);
+  const done = (yes) => { clearInterval(again); resolve(yes); };
+  setTimeout(() => done(false), 5000);
+  ask();
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     await self.registration.unregister();
     const clients = await self.clients.matchAll({ type: "window" });
-    const answers = await Promise.all(clients.map(may));
+    const answers = await Promise.all(clients.map(async (client) => {
+      const yes = await may(client);
+      // At once: a photo opened while another tab is being asked must not be lost.
+      if (yes) client.navigate(client.url).catch(() => {});
+      return yes;
+    }));
     if (answers.every(Boolean)) {
       for (const key of await caches.keys()) await caches.delete(key);
     }
-    clients.forEach((client, i) => { if (answers[i]) client.navigate(client.url); });
   })());
 });
 `;
@@ -129,9 +146,10 @@ const swPlugins = (): PluginOption[] => {
         ],
         // version.json must always come from the network: a cached one could
         // never disagree with the cached build. libheif (ADR-087) is 2 MB that
-        // only someone opening a HEIC needs. sw-switch.js is part of sw.js.
-        globIgnores: ["**/version.json", "**/libheif-bundle-*.js", "sw-switch.js"],
-        importScripts: ["/sw-switch.js"],
+        // only someone opening a HEIC needs. sw-switch.js and
+        // sw-build.js are part of sw.js.
+        globIgnores: ["**/version.json", "**/libheif-bundle-*.js", "sw-switch.js", "sw-build.js"],
+        importScripts: ["/sw-build.js", "/sw-switch.js"],
         // SPA shell. Share links are `?v=<token>` on it. A path that names a
         // file (a sample, a license) is that file, not the app.
         navigateFallback: "/index.html",

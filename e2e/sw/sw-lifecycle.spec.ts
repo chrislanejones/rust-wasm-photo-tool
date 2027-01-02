@@ -45,6 +45,8 @@ const cached = (page: Page) =>
   });
 const registrations = (page: Page) =>
   page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+const update = (page: Page) =>
+  page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
 const waiting = (page: Page) =>
   page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
 
@@ -157,6 +159,34 @@ test.describe("switch on", () => {
     await expect.poll(async () => (await cached(page))[PACK]?.length).toBe(7);
   });
 
+  test("the build check hears from the site only after the switch: still switches, and asks nothing", async ({ page }) => {
+    await installed(page);
+    await deploy(page, "new");
+    const next = await deployedScript(page);
+    await page.addInitScript(() => {
+      const switched = new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener("controllerchange", () => resolve());
+        window.setTimeout(resolve, 6000);
+      });
+      // The page sees the new worker as ready a second late, so the check's
+      // dialog, if it opens one, is there first.
+      const add = ServiceWorker.prototype.addEventListener;
+      ServiceWorker.prototype.addEventListener = function (this: ServiceWorker, type: string, fn: EventListener) {
+        add.call(this, type, (e: Event) => void window.setTimeout(() => fn.call(this, e), this.state === "activated" ? 1000 : 0));
+      } as typeof add;
+      const real = window.fetch;
+      window.fetch = async (...args) => {
+        const late = args[0] === "/version.json" && performance.now() > 2000;
+        const res = await real(...args);
+        if (late) await switched;
+        return res;
+      };
+    });
+    await page.reload();
+    await expect.poll(() => running(page).catch(() => ""), { timeout: 30_000 }).toBe(next);
+    await expect(page.getByText(ASK)).toHaveCount(0);
+  });
+
   test("a new build with a photo open: asks, and Yes switches", async ({ page }) => {
     await installed(page);
     await openPhoto(page);
@@ -203,6 +233,105 @@ test.describe("switch on", () => {
     await expect(page.getByText(ASK)).toBeVisible({ timeout: 30_000 });
     expect(await running(page)).toBe(was);
     await expect(page.locator("canvas.main-canvas")).toBeVisible();
+  });
+
+  test("something pressed while the page was still loading: asks", async ({ page }) => {
+    await installed(page);
+    const was = await running(page);
+    await deploy(page, "new");
+    // On the first frame with something on it, with a picture still to come: the
+    // worker's own code is fetched only once everything has loaded.
+    await page.route("**/slow.png", async (route) => {
+      await new Promise((r) => setTimeout(r, 3000));
+      await route.abort();
+    });
+    await page.addInitScript(() => {
+      new Image().src = "/slow.png";
+      const look = () => {
+        if (document.querySelector("#root button")) window.dispatchEvent(new Event("pointerdown"));
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.reload();
+    await expect(page.getByText(ASK)).toBeVisible({ timeout: 30_000 });
+    expect(await running(page)).toBe(was);
+  });
+
+  test("Yes, after a later build has replaced the one it asked about: switches to the later one", async ({ page }) => {
+    await installed(page);
+    await openPhoto(page);
+    await page.evaluate(() => { (window as unknown as { __here: boolean }).__here = true; });
+    await deploy(page, "new");
+    await update(page);
+    await expect(page.getByText(ASK)).toBeVisible({ timeout: 30_000 });
+    // A third build, as far as the browser can tell: not the one that waits.
+    await page.evaluate(async () => {
+      (window as unknown as { __asked: unknown }).__asked = (await navigator.serviceWorker.getRegistration())!.waiting;
+    });
+    await deploy(page, "old");
+    await update(page);
+    await page.waitForFunction(async () => {
+      const now = (await navigator.serviceWorker.getRegistration())!.waiting;
+      return now !== null && now !== (window as unknown as { __asked: unknown }).__asked;
+    }, null, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Yes" }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __here?: boolean }).__here ?? false).catch(() => true), { timeout: 30_000 })
+      .toBe(false);
+    await expect.poll(() => waiting(page)).toBe(false);
+  });
+
+  test("the server has moved past the waiting build: no switch and no question", async ({ page }) => {
+    await installed(page);
+    const was = await running(page);
+    await deploy(page, "new");
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      window.fetch = async (...args) => {
+        const res = await real(...args);
+        if (args[0] !== "/version.json") return res;
+        return Response.json({ ...(await res.json()), buildHash: "a-later-build" });
+      };
+    });
+    await page.reload();
+    await expect.poll(() => waiting(page), { timeout: 30_000 }).toBe(true);
+    await page.waitForTimeout(5000); // past the settling time, when it would act
+    expect(await running(page)).toBe(was);
+    expect(await waiting(page)).toBe(true);
+    await expect(page.getByText(ASK)).toHaveCount(0);
+  });
+
+  test("cleaning up the old build's engine leaves the waiting build's in place", async ({ page }) => {
+    await installed(page);
+    // The two builds here have one and the same engine, so tell the old one that
+    // it doesn't use the last of these files: only the new build needs that one.
+    const { pack, ...rest } = (await (await page.request.get("/version.json")).json()) as { pack: string[] };
+    await page.route("**/version.json", (route) => route.fulfill({ json: { ...rest, pack: pack.slice(0, -1) } }));
+    // The clean-up has its list, and then a release comes out before it deletes.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __go: () => void; __cleaning?: boolean };
+      const go = new Promise<void>((resolve) => { w.__go = resolve; });
+      const keys = Cache.prototype.keys;
+      Cache.prototype.keys = async function (...args) {
+        w.__cleaning = true;
+        await go;
+        return keys.apply(this, args);
+      };
+    });
+    await page.reload();
+    await page.waitForFunction(() => (window as unknown as { __cleaning?: boolean }).__cleaning);
+    await page.evaluate(() => window.dispatchEvent(new Event("pointerdown"))); // so it asks
+    await deploy(page, "new");
+    await page.unroute("**/version.json");
+    await update(page);
+    await expect.poll(() => waiting(page), { timeout: 30_000 }).toBe(true);
+    await page.waitForTimeout(3000); // time to fill the cache, were it allowed to
+    await page.evaluate(() => (window as unknown as { __go: () => void }).__go());
+    await expect(page.getByText(ASK)).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(1000);
+    const have = (await cached(page))[PACK].map((u) => new URL(u).pathname);
+    expect(pack.filter((f) => !have.includes(f))).toEqual([]);
   });
 
   test("two tabs: no switch and no question, and closing one lets the next open switch", async ({ page, context }) => {
@@ -256,6 +385,25 @@ test.describe("the kill build", () => {
     const response = await page.reload();
     expect(response?.fromServiceWorker()).toBe(false);
     await expect.poll(() => cached(page)).toEqual({});
+  });
+});
+
+test.describe("the kill build, and a page too busy to answer", () => {
+  test.beforeEach(({ context }) => switchOn(context));
+
+  test("does not reload it", async ({ page }) => {
+    await page.addInitScript(() =>
+      navigator.serviceWorker.addEventListener("message", (e) => {
+        if ((e.data as { type?: string })?.type === "IH_MAY_RELOAD") e.stopImmediatePropagation();
+      }),
+    );
+    await installed(page);
+    await page.evaluate(() => { (window as unknown as { __here: boolean }).__here = true; });
+    await deploy(page, "kill");
+    await update(page);
+    await expect.poll(() => registrations(page), { timeout: 30_000 }).toBe(0);
+    await page.waitForTimeout(6500); // past the five seconds it waits
+    expect(await page.evaluate(() => (window as unknown as { __here?: boolean }).__here)).toBe(true);
   });
 });
 

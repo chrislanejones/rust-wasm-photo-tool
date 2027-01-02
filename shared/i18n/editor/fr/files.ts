@@ -598,7 +598,7 @@ export const files = {
     "Ouvre les photos .heic prises par un iPhone. Elles s'ouvrent comme les autres, infos de prise de vue comprises, et s'enregistrent en WebP. La première prend un instant : un décodeur de 2 Mo est téléchargé à ce moment-là, et seulement alors.",
   "files.beta.offline.label": "Ouvrir sans connexion",
   "files.beta.offline.blurb":
-    "Garde une copie de l'application sur cet appareil pour qu'elle s'ouvre sans connexion. Si vous l'ouvrez sans photo et sans autre onglet, elle passe seule à la dernière version ; sinon, elle demande. Vos photos ne sont jamais dans cette copie. Désactivez l'option et rechargez : la copie est supprimée.",
+    "Garde une copie de l'application sur cet appareil pour qu'elle s'ouvre sans connexion. Si vous venez de l'ouvrir, sans photo et sans avoir rien pressé, elle passe seule à la dernière version ; sinon, elle demande. Avec un autre onglet ouvert, elle ne fait ni l'un ni l'autre. Vos photos ne sont jamais dans cette copie. Désactivez l'option et rechargez : la copie est supprimée.",
   "files.beta.gpuBlur.label": "Flou sur la carte graphique",
   "files.beta.gpuBlur.blurb":
     "Applique le flou d'une image entière avec WebGPU, au lieu du processeur, quand votre machine a une vraie carte graphique. Mesuré plus rapide pour une image à la fois ; un adaptateur logiciel est refusé, et tout échec revient au processeur.",

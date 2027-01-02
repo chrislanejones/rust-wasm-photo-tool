@@ -12,8 +12,8 @@ Going back to a release that **has** the worker is an ordinary update, and works
 ## For one person
 
 Settings › Beta › **Open without a connection** › Off, then reload twice. The first reload removes the worker; the
-second loads from the site. If Settings won't open: `?beta=none` after the address does the same and turns every
-Beta off.
+second loads from the site. If Settings won't open: open `https://edit.imagehorse.app/?beta=none`. It does the same
+and turns every Beta off. Type it whole: added after a `#/…` address it does nothing.
 
 ## For everyone: a kill build
 
@@ -22,10 +22,13 @@ Beta off.
    An older release must be new enough to know `kill` (v7.44 or later); its kill worker reloads a page even with a
    photo open.
 2. Check it: `curl -s https://edit.imagehorse.app/sw.js | head -1` says
-   `// Image Horse: removes the service worker`.
+   `// Image Horse: removes the service worker`. A kill build of a release from before ADR-130 says
+   `// Image Horse self-destructing service worker` instead.
 3. Leave it for **at least one whole release**, longer if in doubt. It reaches a browser only when that browser opens
    Image Horse, and nobody has measured how long the last one takes (ADR-049, gate 2).
-4. Then remove the variable. Only now may a release from before the worker go live.
+4. Then remove the variable. Only now may a release from before the worker go live. **Anyone who did not open Image Horse
+   while the kill build was up still has the worker**, and stays on the build it kept. They need the steps under
+   "For one person".
 
 What a kill build does to someone who has the worker:
 

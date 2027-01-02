@@ -1,7 +1,6 @@
 import { engineWanted, whenEngineWanted } from "@/lib/engineGate";
-import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePairStore } from "@/features/pair/pairStore";
-import { PACK_CACHE } from "./swBoot";
+import { PACK_CACHE, photoOpen } from "./swBoot";
 import { checkBuildSkew } from "./skew";
 import { showUpdatePrompt } from "./updatePrompt";
 
@@ -58,14 +57,21 @@ async function fillPack(pack: string[]): Promise<void> {
   }
 }
 
+/** One at a time, in every tab: a clean-up must not run into the filling of a
+ *  waiting build's files. */
+function withPack<T>(work: () => Promise<T>): Promise<T> {
+  return navigator.locks ? (navigator.locks.request(PACK_CACHE, work) as Promise<T>) : work();
+}
+
 /** This build's pack, once the engine is wanted: never on a phone. Files of
- *  builds before it go. */
-async function keepPack(): Promise<void> {
-  await whenEngineWanted();
+ *  builds before it go, unless a build is waiting: those may be its files, and
+ *  its own first page cleans up. */
+async function keepPack(registration: ServiceWorkerRegistration): Promise<void> {
   const manifest = await readManifest();
   // Another hash is a newer build's list; prepare() below fills that one.
   if (!manifest || manifest.buildHash !== __IH_BUILD_HASH__) return;
   await fillPack(manifest.pack);
+  if (registration.waiting || registration.installing) return;
   const keep = new Set([...manifest.pack, ...manifest.lazy]);
   const cache = await caches.open(PACK_CACHE);
   for (const req of await cache.keys()) {
@@ -74,22 +80,20 @@ async function keepPack(): Promise<void> {
 }
 
 /** Is the waiting build complete on this device? Otherwise switching and then
- *  losing the connection would leave an editor with no engine. */
-async function prepare(): Promise<boolean> {
+ *  losing the connection would leave an editor with no engine. The list must be
+ *  that build's own: the server may have moved on to a later one. */
+async function prepare(worker: ServiceWorker): Promise<boolean> {
   if (!engineWanted()) return true;
   const manifest = await readManifest();
   if (!manifest) return false;
+  const waiting = await ask<{ buildHash: string }>(worker, "IH_BUILD");
+  if (waiting?.buildHash !== manifest.buildHash) return false;
   try {
-    await fillPack(manifest.pack);
+    await withPack(() => fillPack(manifest.pack));
     return true;
   } catch {
     return false;
   }
-}
-
-function photoOpen(): boolean {
-  const { activePhotoId, pendingImports } = useGalleryStore.getState();
-  return activePhotoId !== null || pendingImports.length > 0;
 }
 
 /** Nothing a reload would take away: no photo, no dialog, no shared picture on
@@ -103,11 +107,16 @@ function nothingToLose(): boolean {
   );
 }
 
-/** Ask the waiting worker. `switch`: take over if this is the only tab. */
-function ask(worker: ServiceWorker, type: "IH_TABS" | "IH_SWITCH"): Promise<boolean> {
+/** A worker that a later build has replaced never answers. */
+const ANSWER_MS = 10_000;
+
+/** Ask the waiting worker. `IH_SWITCH`: take over if this is the only tab.
+ *  Null when it doesn't answer. */
+function ask<T>(worker: ServiceWorker, type: "IH_BUILD" | "IH_TABS" | "IH_SWITCH"): Promise<T | null> {
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
-    port1.onmessage = (e: MessageEvent<{ alone: boolean }>) => resolve(e.data.alone);
+    port1.onmessage = (e: MessageEvent<T>) => resolve(e.data);
+    window.setTimeout(() => resolve(null), ANSWER_MS);
     worker.postMessage({ type }, [port2]);
   });
 }
@@ -124,33 +133,18 @@ async function switchTo(worker: ServiceWorker, stillClear = () => true): Promise
     else showUpdatePrompt(() => window.location.reload());
   };
   worker.addEventListener("statechange", reload);
-  const alone = await ask(worker, "IH_SWITCH");
+  const alone = (await ask<{ alone: boolean }>(worker, "IH_SWITCH"))?.alone ?? false;
   if (!alone) worker.removeEventListener("statechange", reload);
   return alone;
 }
 
-/** Started before the app is up, so a press on a splash button counts. */
-function watchForTouch(): () => boolean {
-  let touched = false;
-  const note = () => { touched = true; };
-  for (const type of ["pointerdown", "keydown", "drop"]) {
-    window.addEventListener(type, note, { capture: true, once: true });
-  }
-  return () => touched;
-}
-
-export async function startServiceWorker(): Promise<void> {
-  const touched = watchForTouch();
+/** `touched`: has the person pressed anything since the page began to load? */
+export async function startServiceWorker(touched: () => boolean): Promise<void> {
   const settled = new Promise<void>((r) => window.setTimeout(r, BOOT_SETTLE_MS));
 
   // Before registering, and whether or not that works: a worker already
   // installed and serving an old build is the case this looks for.
   void settled.then(() => checkBuildSkew("boot"));
-
-  // A kill build's worker asks before it reloads a page (vite.config.ts).
-  navigator.serviceWorker.addEventListener("message", (e: MessageEvent<{ type?: string }>) => {
-    if (e.data?.type === "IH_MAY_RELOAD") e.ports[0]?.postMessage({ may: !photoOpen() });
-  });
 
   const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
 
@@ -160,15 +154,21 @@ export async function startServiceWorker(): Promise<void> {
     if (!worker || busy) return;
     busy = true;
     try {
-      if (!(await prepare())) return;
+      if (!(await prepare(worker))) return;
       await settled;
       const clear = () => !touched() && nothingToLose();
       if (clear() && (await switchTo(worker, clear))) return;
-      if (!(await ask(worker, "IH_TABS"))) return;
-      showUpdatePrompt(() => void switchTo(worker));
+      if (!(await ask<{ alone: boolean }>(worker, "IH_TABS"))?.alone) return;
+      // A later build may have replaced this one while the question was up.
+      showUpdatePrompt(() => void accept(worker));
     } finally {
       busy = false;
     }
+  };
+
+  const accept = async (asked: ServiceWorker): Promise<void> => {
+    const worker = registration.waiting;
+    if (worker && (worker === asked || (await prepare(worker)))) await switchTo(worker);
   };
 
   const follow = (worker: ServiceWorker | null) => {
@@ -181,7 +181,7 @@ export async function startServiceWorker(): Promise<void> {
   follow(registration.installing);
   void offer(); // one may be waiting since last time
 
-  void keepPack().catch((err: unknown) => console.warn(err));
+  void whenEngineWanted().then(() => withPack(() => keepPack(registration))).catch((err: unknown) => console.warn(err));
   window.setInterval(() => {
     registration.update().then(offer, () => { /* offline: next time */ });
   }, UPDATE_POLL_MS);

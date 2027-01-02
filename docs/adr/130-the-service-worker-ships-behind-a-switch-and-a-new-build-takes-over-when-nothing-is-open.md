@@ -55,7 +55,8 @@ pack, and is always read from the network.
 **Never cached:** a photo, an answer from Convex or Clerk, a share link, a sample
 file, or any address on another site. Nothing but the files above has a route in
 the worker; everything else goes past it. libheif (2 MB, ADR-087) stays out too,
-so HEIC needs a connection.
+so HEIC needs a connection in a browser that
+can't read it itself (all but Safari).
 
 ### When a new build takes over
 
@@ -73,11 +74,16 @@ open for a minute could reload under someone's hand.
 
 The browser does the swap, and an old worker that is busy can hold it up. So the
 switch without a question looks once more before it reloads: if a photo was
-opened in between, it asks.
+opened in between, it asks. Neither happens while the site already has a build
+later than the one that waits: its engine could no longer be fetched.
 
 **Never:** a reload without a Yes while a photo is open, or any switch while
 another tab is open. The **worker** counts the tabs (`clients.matchAll`, in
 `public/sw-switch.js`) and refuses, so a fault in the page can't get round it.
+
+**One exception, for recovery:** the site has a different build and no new worker is
+coming, as after a rollback to a release from before the worker. The app then asks
+even with two tabs open. Yes removes the worker and reloads that tab.
 
 ### Offline
 
@@ -145,7 +151,7 @@ comment at the top of `vite.config.ts`'s worker section say `kill` first.
 
 - From the first release with this in it, every rollback has one more question:
   does the older release have the worker?
-- Every build now writes `sw.js`, `sw-switch.js` and `version.json`. They are
+- Every build now writes `sw.js`, `sw-switch.js`, `sw-build.js` and `version.json`. They are
   requested only with the switch on.
 - ADR-019's claim that a default build has no worker code in it ends here. What
   holds instead is that it registers, requests and caches nothing, and

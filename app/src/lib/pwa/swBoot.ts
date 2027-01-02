@@ -1,3 +1,4 @@
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import { isServiceWorkerOn } from "./swSwitch";
 
 // Service-worker bootstrap (ADR-130).
@@ -37,13 +38,40 @@ async function removeServiceWorker(): Promise<void> {
   );
 }
 
+export function photoOpen(): boolean {
+  const { activePhotoId, pendingImports } = useGalleryStore.getState();
+  return activePhotoId !== null || pendingImports.length > 0;
+}
+
+/** A kill build's worker asks before it reloads a page (vite.config.ts). It can
+ *  ask while the page is still starting, and silence means no, so this listens
+ *  from the page's first script and does not wait for swClient. */
+function answerKillBuild(): void {
+  navigator.serviceWorker.addEventListener("message", (e: MessageEvent<{ type?: string }>) => {
+    if (e.data?.type === "IH_MAY_RELOAD") e.ports[0]?.postMessage({ may: !photoOpen() });
+  });
+}
+
+/** From before the app is drawn, so a press on a splash button counts. */
+function watchForTouch(): () => boolean {
+  let touched = false;
+  const note = () => { touched = true; };
+  for (const type of ["pointerdown", "keydown", "drop"]) {
+    window.addEventListener(type, note, { capture: true, once: true });
+  }
+  return () => touched;
+}
+
 export function setupServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
   if (!import.meta.env.PROD) return; // never in dev: HMR and a precache don't mix
+  const on = isServiceWorkerOn();
+  if (on) answerKillBuild();
+  const touched = on ? watchForTouch() : () => false;
 
   window.addEventListener("load", () => {
-    const work = isServiceWorkerOn()
-      ? import("./swClient").then((m) => m.startServiceWorker())
+    const work = on
+      ? import("./swClient").then((m) => m.startServiceWorker(touched))
       : removeServiceWorker();
     // Never a broken app: without a worker this is an ordinary online session.
     work.catch((err: unknown) => console.error("[pwa] service worker", err));
