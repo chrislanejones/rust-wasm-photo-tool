@@ -19,6 +19,7 @@ import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { registerExtraRootProvider } from "@/lib/extraRoots";
 import { makeWorkingCopy, makeThumbnail, makeThumbnailFromPixels } from "@/lib/workingCopy";
+import { reloadKeepingFrame } from "@/lib/docFrame";
 import { useToolStore, type BatchMode } from "@/stores/useToolStore";
 import { AIRenamePanel } from "./AIRenamePanel";
 import { RenameBatchPanel } from "./RenameBatchPanel";
@@ -465,12 +466,7 @@ function BatchToolPanel({
                   type: original.mimeType,
                 });
                 const working = await makeWorkingCopy(file);
-                const baseBytes = new Uint8Array(
-                  working.pixels.buffer as ArrayBuffer,
-                  working.pixels.byteOffset,
-                  working.pixels.byteLength,
-                );
-                tool.load_image(baseBytes);
+                await reloadKeepingFrame(tool, working);
               }
             }
             // Use the current canvas dimensions so we composite onto exactly

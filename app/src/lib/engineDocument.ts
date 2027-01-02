@@ -52,6 +52,7 @@
 // site is missing and the guard is inert — report it, don't ship around it.
 
 let holding: string | null = null;
+let loads = 0;
 
 const counts = {
   allowedKnown: 0,
@@ -78,6 +79,13 @@ export interface SaveGuardStats {
  *  never received, turning a refusal into a permission. */
 export function setEngineDocument(photoId: string | null): void {
   holding = photoId;
+  loads++;
+}
+
+/** Moves with every document load. History identities (`history_node`) start
+ *  over with a load, so they only compare within one value of this. */
+export function engineDocumentLoads(): number {
+  return loads;
 }
 
 /** The photo the engine is holding, or null when unknown. */

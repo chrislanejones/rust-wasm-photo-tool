@@ -108,11 +108,27 @@ fn encode(
 /// 10-14-2026). Still a standard PNG that every decoder reads; the files are
 /// somewhat larger. User-facing exports keep [`export_png`].
 pub fn export_png_fast(buf: &ImageBuffer) -> Vec<u8> {
-    let mut output = Vec::new();
+    export_png_at(buf, png::Compression::Fast)
+}
+
+/// Encode as a PNG whose pixels are not compressed at all: as big as the
+/// pixels, and the quickest to write. For `capture_live`, whose record is
+/// replaced by a real save seconds later.
+pub fn export_png_stored(buf: &ImageBuffer) -> Vec<u8> {
+    export_png_at(buf, png::Compression::NoCompression)
+}
+
+fn export_png_at(buf: &ImageBuffer, compression: png::Compression) -> Vec<u8> {
+    // Room for the pixels, so a stored PNG doesn't grow by copying itself.
+    let room = match compression {
+        png::Compression::NoCompression => buf.data.len() + buf.data.len() / 256 + 1024,
+        _ => 0,
+    };
+    let mut output = Vec::with_capacity(room);
     let mut encoder = png::Encoder::new(&mut output, buf.width, buf.height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    encoder.set_compression(png::Compression::Fast);
+    encoder.set_compression(compression);
     if let Ok(mut writer) = encoder.write_header() {
         let _ = writer.write_image_data(&buf.data);
     }

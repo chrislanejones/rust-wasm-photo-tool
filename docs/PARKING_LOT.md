@@ -4,11 +4,10 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — with several layers, an edit made just before a reload can still be lost (filed 01-01-2027)
+## FIXED 01-02-2027 (`fix/reload-keeps-layers`) — with several layers, an edit made just before a reload could be lost (filed 01-01-2027)
 
-A photo with more than one content layer has no edit log. Its only copy is the archive, saved 2.5 s after the last edit
-and again, best effort, as the page closes. Read from the code, not measured. The archive holds a PNG of every layer,
-so it can't simply be written sooner.
+Measured: a brush stroke on a second layer was lost by a reload up to at least 1.5 s after it, and kept from 2.5 s. The
+picture alone is now saved 0.3 s after the stroke (ADR-129).
 
 ## FIXED 01-01-2027 (`fix/reload-keeps-last-edit`) — an edit made just before a reload could be lost (filed 12-31-2026, from #806)
 

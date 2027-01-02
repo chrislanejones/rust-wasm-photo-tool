@@ -30,13 +30,14 @@ import { putOriginal, getOriginal } from "@/lib/dexie/originalsAdapter";
 import { makeWorkingCopy, makeThumbnailFromPixels, ImageTooLargeError } from "@/lib/workingCopy";
 import { getWorkingCopy, putWorkingCopy } from "@/lib/workingCopyCache";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
+import { saveLiveEdit } from "@/lib/editPersistence";
 import { clearGalleryManifest, withSavedPhotos } from "@/lib/galleryManifest";
 import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
 import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
 import { prepareSvgSource } from "@/lib/svgPassthrough";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
-import { flushPendingOplogSave, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
+import { flushPendingOplogSave, logCarriesEdits, retireOplog, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
@@ -110,6 +111,10 @@ async function readEditRevision(tool: { edit_revision?: () => number | Promise<n
  * a save lands between bursts, not between strokes.
  */
 const AUTOSAVE_QUIET_MS = 2500;
+/** The quick save's pause after a stroke, and how long a run of strokes can put
+ *  it off (ADR-129). It holds the engine too, so it stays out of a quick run. */
+const LIVE_QUIET_MS = 300;
+const LIVE_MAX_WAIT_MS = 5000;
 
 /** How long an import waits for an undecided canvas (Escape's restore still
  *  in flight) before it stops rather than lose the outgoing photo's edits. */
@@ -465,6 +470,35 @@ export function useImageSession({
   };
   useEffect(() => clearDebounce, [clearDebounce]);
 
+  // The quick save (ADR-129), for a document the edit log can't carry: without
+  // it a stroke was on disk only after the 2.5 s pause above, and a reload
+  // before that lost it. One waits at a time; it captures when it runs, so it
+  // carries every edit made while it waited. It marks nothing saved: the full
+  // save still follows, with the undo steps, and replaces it.
+  const liveSaveQueuedRef = useRef<string | null>(null); // the photo one waits for
+  const queueLiveSave = (id: string) => {
+    if (liveSaveQueuedRef.current === id) return;
+    liveSaveQueuedRef.current = id;
+    const started = () => {
+      if (liveSaveQueuedRef.current === id) liveSaveQueuedRef.current = null;
+    };
+    void whenStrokeQuiet(LIVE_QUIET_MS, LIVE_MAX_WAIT_MS)
+      .then(() => stamp.serialize(async () => {
+        started();
+        const tool = stamp.toolRef.current;
+        // `dirtyRef`: a full save that landed while this waited has the edit.
+        if (!tool || activeIdRef.current !== id || !dirtyRef.current) return;
+        const log = await logCarriesEdits(tool);
+        if (log === "yes") return;
+        // A reload prefers the log, so one that lacks an edit goes once this is written.
+        if ((await saveLiveEdit(id, stamp.toolRef)) && log === "missing") await retireOplog(id);
+      }))
+      .catch((err) => {
+        started();
+        logDiagnostic("CONSOLE", `Quick save failed for ${id}; the full save follows: ${err instanceof Error ? err.message : String(err)}`);
+      });
+  };
+
   // Idle debounce. Keyed on the engine's undo count + the modified flag, so it
   // re-arms on every recordable edit and fires once the user pauses.
   //
@@ -491,6 +525,7 @@ export function useImageSession({
   useEffect(() => {
     if (!activePhotoId || !dirtyRef.current) return;
     armDebounceRef.current();
+    queueLiveSave(activePhotoId);
     return clearDebounce;
     // `layerRevision` is in here for its CHANGE, not its value — it is what
     // re-runs this effect for a layer-panel edit. `hasBeenModified` is a

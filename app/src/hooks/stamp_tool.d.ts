@@ -432,6 +432,9 @@ declare module "stamp_tool" {
      *  undo/redo leave and return to it, a new one for every new edit. Only
      *  comparable within one load of the document. */
     history_node(): number;
+    /** Every history state by `history_node`, with each step's label:
+     *  `{"undo":[[1,"Crop"]],"now":2,"redo":[[3,"Blur"]],"branches":0}`. */
+    history_timeline_json(): string;
     /** Moves on every history change (edit, undo, redo, branch, joined
      *  step) and never back; runtime only. The autosave's dirty mark. Only
      *  comparable within one load of the document. */
@@ -476,6 +479,9 @@ declare module "stamp_tool" {
      *  Returns a TRANSPORT frame (magic "IHCS"), not the persisted archive —
      *  `encodeArchive` still owns the bytes on disk. See src/capture.rs. */
     capture_state(): Uint8Array;
+    /** `capture_state()` without the undo steps, its changed pixels stored
+     *  uncompressed: the quick save between two full ones (ADR-129). */
+    capture_live(): Uint8Array;
     /** The composite and its dimensions, atomically — the one-call form of
      *  `get_image_data()` + `width()` + `height()`. Prefer it wherever the
      *  pixels are encoded or scaled AT those dimensions: read separately,

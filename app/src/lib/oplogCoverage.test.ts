@@ -4,12 +4,13 @@
 // makes (photo plus Canvas), because the bug lives between the two.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/dexie/db";
 import {
   __resetOplogPersistenceForTests,
   flushPendingOplogSave,
   hasPersistedOplog,
+  logCarriesEdits,
   onOplogFlush,
   setActiveOplogPhoto,
   setOplogCodecs,
@@ -131,6 +132,23 @@ describe.skipIf(!hasCoverage)("a persisted log never hides a missing edit", () =
 
     await flush(t);
     expect(await hasPersistedOplog(PHOTO)).toBe(false);
+  });
+
+  it("tells the quick save about that redaction, and compares documents only for it (ADR-129)", async () => {
+    pinsWithCursorSlack(t);
+    t.recomposite();
+    expect(await logCarriesEdits(t)).toBe("yes"); // the first look always compares
+    const compare = vi.spyOn(t, "oplog_coverage");
+    paint(t, 50);
+    t.recomposite();
+    expect(await logCarriesEdits(t)).toBe("yes");
+    expect(compare, "a recorded edit moved the log").not.toHaveBeenCalled();
+
+    redact(t);
+    t.recomposite();
+    expect(t.undo_count()).toBeLessThanOrEqual(t.oplog_cursor());
+    expect(await logCarriesEdits(t)).toBe("missing");
+    expect(await logCarriesEdits(t), "and it stays so").toBe("missing");
   });
 
   it("never writes a first save that is already missing an edit", async () => {
