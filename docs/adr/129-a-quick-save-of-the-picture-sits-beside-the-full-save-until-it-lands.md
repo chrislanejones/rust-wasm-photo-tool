@@ -1,6 +1,6 @@
 # ADR-129: A quick save of the picture sits beside the full save until it lands
 
-- **Status:** **Proposed** 2027-01-02. Built; one commit, revertible.
+- **Status:** **Accepted** 2027-01-02 (Chris). Built; one commit, revertible.
 - **Date:** 2027-01-02
 - **Deciders:** Chris
 - **Relates to:** ADR-006, ADR-112, ADR-113, ADR-128
