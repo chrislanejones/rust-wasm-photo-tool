@@ -13153,7 +13153,7 @@ Spanish or French.
 
 | Area | Change |
 | --- | --- |
-| Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Changing the border keeps what a hidden layer drew past the file's edge. Photos saved before this export as they did; open the original file again to get its margins back (#803, ADR-127) |
+| Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Changing the border keeps what a hidden layer drew past the file's edge. Photos saved before this export as they did; open the original file again to get its margins back. An opened `.ora` or `.psd` is still trimmed (#803, ADR-127) |
 | Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
 | Blog | The four narrated posts have a recording in British English, Spanish and French beside the US English one. Those three say "Read by a computer voice", are marked Beta, and have a link to send a correction (#800) |
 | Tests | New: `opened-file-size.spec.ts`, `oplog_v20_frame.rs`, `editArchive.frame.test.ts`, and the player in all four languages with its twelve files |
