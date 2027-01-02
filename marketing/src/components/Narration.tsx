@@ -28,6 +28,8 @@ export interface Track {
   /** The post's own path; the mini player links back to it. */
   href: string;
   minutes: number;
+  /** Another language's recording on this page: the bar says it is English. */
+  english?: boolean;
 }
 
 interface Narration {
@@ -375,7 +377,7 @@ export function MiniPlayer() {
         <div className="au-dock__t">
           <span>
             {say("narration.now")}
-            <span className="au-dock__wide">{say("narration.voice")}</span>
+            <span className="au-dock__wide">{say(track.english ? "narration.voiceEnglish" : "narration.voice")}</span>
           </span>
           <Link to={track.href}>{track.title}</Link>
         </div>

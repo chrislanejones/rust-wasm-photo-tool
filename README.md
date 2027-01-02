@@ -146,10 +146,11 @@ and 90 with each file's real size, and **Responsive set** saves one photo at
 several widths as a ZIP. Resize & Compress can set scale and quality from one
 grid. The status bar names a photo's `.ihorse` file and says when your edits
 aren't in it yet, and Ctrl+S asks before it writes over a file that changed
-somewhere else. An opened file with clear margins, such as an icon, keeps its
-own size when you export it, and an edit made just before a reload is kept, on
-photos with several layers too. The website now says that Photoshop files open
-in the editor, which they have since v10.3.
+somewhere else. **Recent projects** lists the last ten project files, so one
+click opens a file again (Chrome and Edge). An opened file with clear margins,
+such as an icon, keeps its own size when you export it, and an edit made just
+before a reload is kept, on photos with several layers too. The website now
+says that Photoshop files open in the editor, which they have since v10.3.
 
 **The saved format changes** (op log v19 → v20). After a rollback to v10.17 a
 photo keeps its edit, but one opened there loses its clear margins for good.

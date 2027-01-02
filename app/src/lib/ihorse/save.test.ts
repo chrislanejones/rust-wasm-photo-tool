@@ -14,6 +14,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { toast } from "sonner";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { saveIhorseWithToast } from "./save";
+import { useRecentProjectsStore } from "./recentProjects";
 import { useFileChangedStore, type FileChangedChoice } from "./fileChanged";
 import {
   forgetAllProjectHandles,
@@ -121,6 +122,8 @@ describe("saveIhorseWithToast", () => {
     // The picker needs the key press as its gesture; building can outlast it.
     expect(calls).toEqual(["ask Trip.ihorse", "build", "write Trip.ihorse"]);
     expect(projectHandleFor("p1")).toBe(handle);
+    // On Recent projects (ADR-117 §9).
+    await vi.waitFor(() => expect(useRecentProjectsStore.getState().list[0]?.handle).toBe(handle));
     expect(toast.success).toHaveBeenLastCalledWith("Saved Trip.ihorse", { description: undefined, duration: undefined });
 
     await saveIhorseWithToast(opts);

@@ -49,6 +49,7 @@ export const RELEASES: Release[] = [
       { tag: "feature", text: "Resize & Compress has a grid where there's room: one click sets scale and quality together. Nothing is saved until Apply." },
       { tag: "feature", text: "The status bar names the project file a photo is saved in, and says when your edits aren't in it yet." },
       { tag: "feature", text: "Ctrl+S asks before it writes over a project file that changed somewhere else, such as in another tab or a synced folder: replace it, save a copy, or cancel. Chrome and Edge." },
+      { tag: "feature", text: "Recent projects lists the last 10 project files you saved or opened, on the start screen, in Settings and in the command palette. One click opens a file again, even after its photo is deleted. Chrome and Edge." },
       { tag: "fix", text: "A file you open keeps its own size: an icon or a logo with clear margins exports at the size it was saved at, not trimmed to what's drawn. A pasted picture is still trimmed. For a photo already in your gallery, open the original file again." },
       { tag: "fix", text: "An edit made just before you reload the page is kept, on photos with several layers too." },
       { tag: "fix", text: "Escape closes only the Compare window, not Export behind it." },

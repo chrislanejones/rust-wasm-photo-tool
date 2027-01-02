@@ -28,6 +28,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Command as CommandIcon, LayoutGrid, Navigation } from "lucide-react";
 import { useUIStore } from "@/stores/useUIStore";
+import { openRecentProject, useRecentProjectsStore } from "@/lib/ihorse/recentProjects";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { shortcutLabel } from "@/lib/platform";
@@ -131,6 +132,7 @@ export function CommandPalette() {
   const usage = useUIStore((s) => s.commandUsage);
   const pushRecentCommand = useUIStore((s) => s.pushRecentCommand);
   const photoCount = useGalleryStore((s) => s.photos.length);
+  const recentProjects = useRecentProjectsStore((s) => s.list);
   const onlineFeatures = useUIStore((s) => s.onlineFeaturesEnabled);
   // Same-source prefs as AppShell — usePreferences broadcasts commits across
   // instances, so hot-toggles here update the live overlays/theme instantly.
@@ -164,12 +166,14 @@ export function CommandPalette() {
         },
         actions,
         project,
+        recentProjects,
+        openRecent: (id) => void openRecentProject(id),
         // "Go to route…" re-arms the search field as a jump box rather than
         // opening a second dialog for a text input the palette already has.
         promptRoute: () => setQuery("#/"),
       }),
     // `t`: the names are read in the current language.
-    [photoCount, onlineFeatures, prefs, applyPrefs, actions, project, t],
+    [photoCount, onlineFeatures, prefs, applyPrefs, actions, project, recentProjects, t],
   );
 
   /** Typing a route into the search field (`#/settings/security`) offers a jump

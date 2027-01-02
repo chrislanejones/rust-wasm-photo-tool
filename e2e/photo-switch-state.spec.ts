@@ -59,14 +59,19 @@ const same = (a: Print | null, b: Print | null, tol = 2) =>
 
 const fmt = (p: Print | null) => (p ? `${p.w}x${p.h} rgb(${p.rgb.map((v) => v.toFixed(1)).join(",")})` : "none");
 
-/** Wait until the canvas stops changing: three equal reads 300ms apart. */
+/** Wait until the canvas stops changing: three equal reads 300ms apart, all
+ *  taken once no switch is under way. During a switch the canvas keeps the
+ *  outgoing photo, unchanged, until the new one is ready (the wrapper carries
+ *  `data-document-locked`); on a loaded machine that lasted past three reads,
+ *  so a read right after PgDn took A for B (14 of 20 with 6 workers). */
 async function settled(page: Page): Promise<Print | null> {
   let last: Print | null = null;
   let stable = 0;
   for (let i = 0; i < 60 && stable < 3; i++) {
     await page.waitForTimeout(300);
-    const p = await print(page);
-    stable = same(p, last, 0.01) ? stable + 1 : 0;
+    const switching = await page.locator(".canvas-wrapper[data-document-locked]").count();
+    const p = switching ? null : await print(page);
+    stable = p && same(p, last, 0.01) ? stable + 1 : 0;
     last = p;
   }
   return last;

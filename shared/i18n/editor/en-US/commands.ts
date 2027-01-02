@@ -175,6 +175,7 @@ export const commands = {
   "commands.command.saveProject": "Save Project (.ihorse)",
   "commands.command.saveProjectAs": "Save Project As… (.ihorse)",
   "commands.command.openProject": "Open Project (.ihorse)…",
+  "commands.command.openRecentProject": "Open Recent: {name}",
   "commands.command.openPsd": "Open PSD…",
   "commands.command.exportPsd": "Export as PSD",
   "commands.command.toggleTools": "Toggle Tools Sidebar",
