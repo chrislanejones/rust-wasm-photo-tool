@@ -86,12 +86,27 @@ const fileState = (page: Page, name: string) =>
 
 const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: string[] }).__asked);
 
-/** Saved back: the file was written after `before`, and it is a project. */
+/** Saved back: the file was written after `before`, and it is a project.
+ *  Closing the writer swaps the new file in, and a read during that swap throws
+ *  NotFoundError or NotReadableError. expect.poll stops on a throw, so those two
+ *  count as "not written yet"; a file that never comes back still times out. */
 async function expectWrittenSince(page: Page, name: string, before: number): Promise<void> {
+  let head: number[] = [];
   await expect
-    .poll(() => fileState(page, name).then((s) => s.modified), { message: `${name} was written`, timeout: 30_000 })
+    .poll(
+      async () => {
+        try {
+          const state = await fileState(page, name);
+          head = state.head;
+          return state.modified;
+        } catch (error) {
+          if (/NotFoundError|NotReadableError/.test(String(error))) return 0;
+          throw error;
+        }
+      },
+      { message: `${name} was written`, timeout: 30_000 },
+    )
     .toBeGreaterThan(before);
-  const { head } = await fileState(page, name);
   expect(head.slice(0, 4), "a ZIP").toEqual([0x50, 0x4b, 0x03, 0x04]);
   expect(Buffer.from(head).toString("latin1")).toContain("application/vnd.imagehorse.project");
 }
@@ -138,7 +153,9 @@ test("a project dropped on the window saves back into the file it was dropped fr
   await placeFile(page, "Dropped.ihorse", bytes);
   const before = (await fileState(page, "Dropped.ihorse")).modified;
 
-  await dropFilesOnWindow(page, [{ name: "Dropped.ihorse", bytes }]);
+  // The dropped file carries its date from the disk, as a real drop's does: a
+  // save compares it with the file before writing (ADR-117 §8).
+  await dropFilesOnWindow(page, [{ name: "Dropped.ihorse", bytes, lastModified: before }]);
   await sampleOpened(page);
 
   await page.keyboard.press("Control+s");

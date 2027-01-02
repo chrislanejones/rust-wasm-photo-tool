@@ -1,16 +1,18 @@
 // Open a .ihorse project as a new photo, with its layers, live text and
 // shapes, masks and overlays back as they were. ADR-117.
 import type { ImageHorseTool } from "stamp_tool";
+import { applyFrame } from "@/lib/docFrame";
 import type { PersistedLayer } from "@/lib/editPersistence";
 import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { restoreOpenedPhoto, settleOpenedSave, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
 import { fileMessage } from "@/lib/fileMessage";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMarkOf, type ProjectSave } from "./projectFile";
 import { takeFileHandle } from "./fileHandles";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
-import { rememberProjectHandle } from "./saveTarget";
+import { rememberProjectHandle, stampOf } from "./saveTarget";
 
 /** useImageSession's add-images step, narrowed. Its result says whether the
  *  photo really went in: the gallery cap can refuse it. */
@@ -78,6 +80,7 @@ async function restoreIhorse(tool: ImageHorseTool, project: IhorseProject): Prom
   };
 
   await restoreLayerStack(tool, layers, m.activeLayer + 1, decode);
+  applyFrame(tool, m.frame);
 
   // Masks and overlays go on by INDEX after the stack is rebuilt: the restore
   // hands out new layer ids, and the index is what both sides agree on.
@@ -156,7 +159,32 @@ export async function openIhorseAsNewPhoto(
   // Restored and SAVED in one document-queue turn, right behind the new
   // photo's load, so picking another photo mid-open cannot leave this one flat
   // (`restoreOpenedPhoto`). Nothing may be awaited between the add and this.
-  const opened = await restoreOpenedPhoto(photoId, toolRef, (t) => restoreIhorse(t, project));
+  // What the file holds is the project as restored: read right after the
+  // restore, before the turn's save, which can wait, and watched from there,
+  // so an edit made meanwhile reads edited (projectFile.ts).
+  // The restore is inside the try: its own save can throw after the watch
+  // began (CodeRabbit on #804).
+  const track: { save?: ProjectSave } = {};
+  try {
+    const opened = await restoreOpenedPhoto(photoId, toolRef, async (t) => {
+      const restored = await restoreIhorse(t, project);
+      if (photoId) track.save = beginProjectFileSave(photoId, await projectMarkOf(t).catch(() => null));
+      return restored;
+    });
+    return await afterRestore(file, photoId, opened, toolRef, project, track.save);
+  } finally {
+    if (track.save) endProjectFileSave(track.save);
+  }
+}
+
+async function afterRestore(
+  file: File,
+  photoId: string | undefined,
+  opened: { tool: ImageHorseTool; value: OpenIhorseResult; saved: boolean } | null,
+  toolRef: { current: ImageHorseTool | null },
+  project: IhorseProject,
+  tracked: ProjectSave | undefined,
+): Promise<OpenIhorseResult> {
   if (!opened) throw new IhorseError(fileMessage("files.project.photoNotLoaded"));
   const { tool, value: result } = opened;
   settleOpenedSave(photoId, opened.saved, () => new IhorseError(fileMessage("files.project.notKept")));
@@ -166,7 +194,10 @@ export async function openIhorseAsNewPhoto(
   // Not for a photo deleted while it opened: that cleanup has already run.
   const handle = await takeFileHandle(file);
   if (handle && photoId && useGalleryStore.getState().photos.some((p) => p.id === photoId)) {
-    rememberProjectHandle(photoId, handle);
+    // The file as it was read, so a save can tell if anything changes it
+    // later (ADR-117 §8).
+    rememberProjectHandle(photoId, handle, stampOf(file));
+    if (tracked) projectFileSaved(tracked, handle.name, true);
   }
   // Again on a new engine instance only while the new photo is still the one
   // asked for and loaded: after a switch, it would land on the photo picked.

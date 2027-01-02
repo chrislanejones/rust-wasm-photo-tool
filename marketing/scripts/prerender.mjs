@@ -11,6 +11,7 @@
 //   dist/es/…, dist/fr/…, dist/en-gb/…   the translated pages and posts (src/i18n)
 //   dist/og/es/<page>.png, …   and the picture each shows when it is shared
 //   dist/404.html              ← the catch-all route, for a real 404 status
+//   dist/es/404.html, …        and the one for each language's addresses
 //   dist/sitemap.xml
 //   dist/robots.txt
 //
@@ -41,6 +42,10 @@
 // are projections of ROUTES (seo.ts), so the two cannot disagree unless someone
 // adds a <Route> without adding the route — and a hard 404 makes that mistake
 // visible on the first click instead of silently serving the wrong page.
+//
+// Vercel takes 404.html from the root only, so a bad /es/, /fr/ or /en-gb/
+// address is sent to that language's own file by a rewrite in vercel.json that
+// keeps the 404 status.
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -65,6 +70,7 @@ const {
   robotsTxt,
   sitemapXml,
   NOT_FOUND_HEAD,
+  notFoundTitle,
   pageSourceFor,
   wordSourcesFor,
   checkWords,
@@ -309,8 +315,11 @@ setLocale("en-US");
 // can't see a paragraph that lost its link or a section that was added to the
 // English and forgotten in the Spanish. This compares what the words hang on.
 const articleOf = (html) => html.slice(html.indexOf("<article"), html.lastIndexOf("</article>"));
+// The player's "read by a computer voice" line is the recording's, not the
+// post's, and the US English recording has none (components/PostAudio.tsx).
+const MACHINE_LINE = /<div class="au-note au-machine">.*?<\/div>/s;
 const shapeOf = (html) => {
-  const body = articleOf(html);
+  const body = articleOf(html).replace(MACHINE_LINE, "");
   const all = (re) => [...body.matchAll(re)].map((m) => m[1] ?? m[0]);
   return {
     sections: all(/<h2 id="([^"]+)"/g),
@@ -387,12 +396,16 @@ if (lost.length) throw new Error(`prerender: a translated post fell out of step:
 // that should never appear in results. `headTagsFor` is skipped entirely — a
 // canonical here would be a lie, since this document stands in for whatever URL
 // was asked for rather than for one address of its own.
-const notFoundHead = [
-  `<title>${NOT_FOUND_HEAD.title}</title>`,
-  `<meta name="robots" content="${NOT_FOUND_HEAD.robots}" />`,
-].join("\n    ");
-writeFileSync(join(dist, "404.html"), await documentFor("/__not_found__", notFoundHead));
-console.log("  404            → dist/404.html (noindex)");
+for (const locale of LOCALES) {
+  const to = pathIn(locale, "/__not_found__");
+  await preloadRoute(to);
+  setLocale(locale);
+  const head = [`<title>${notFoundTitle()}</title>`, `<meta name="robots" content="${NOT_FOUND_HEAD.robots}" />`].join("\n    ");
+  const file = pathIn(locale, "/404.html").slice(1);
+  writeFileSync(join(dist, file), await documentFor(to, head));
+  console.log(`  404            → dist/${file} (noindex)`);
+}
+setLocale("en-US");
 
 writeFileSync(join(dist, "sitemap.xml"), sitemapXml(lastmod));
 writeFileSync(join(dist, "robots.txt"), robotsTxt());

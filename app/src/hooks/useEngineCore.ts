@@ -38,6 +38,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { setEngineDocument } from "@/lib/engineDocument";
 import { isHistoryForksEnabled, parseBranches, withHistoryForks } from "@/lib/historyForks";
 import { withOplogUndo } from "@/lib/tilesFlush";
+import { applyFrame, keptFrame } from "@/lib/docFrame";
 import { useHistoryBranchStore } from "@/stores/useHistoryBranchStore";
 import { makeLoadQueue, isStale, claimEngineDocument, type LoadOpts } from "./engineLoadQueue";
 import { holdPoint } from "@/lib/testHold";
@@ -579,6 +580,8 @@ export function useEngineCore(
       if (isStale(opts)) return false;
       await holdPoint("load-committed"); // e2e seam, inert unless armed (lib/testHold.ts)
       const src = new Uint8Array(pixels.buffer as ArrayBuffer);
+      // Read before the document it describes is replaced.
+      const frame = opts?.frame === "keep" ? await keptFrame(toolRef.current, width, height) : opts?.frame;
       if (artboard) {
         // Two-layer artboard (Background canvas + Photo). Load the photo native,
         // then border it with the IDEMPOTENT, ABSOLUTE `set_artboard_border`:
@@ -594,6 +597,7 @@ export function useEngineCore(
         const tool = await createLiveEngine({ Tool, width, height, pixels: src })
           .then(withHistoryForks)
           .then(withOplogUndo);
+        applyFrame(tool, frame); // first: the border goes around the file
         tool.set_artboard_border(
           artboard.pad,
           artboard.r,
@@ -626,9 +630,11 @@ export function useEngineCore(
           width,
           height,
         );
-        toolRef.current = await createLiveEngine({ Tool, width, height, pixels: src })
+        const tool = await createLiveEngine({ Tool, width, height, pixels: src })
           .then(withHistoryForks)
           .then(withOplogUndo);
+        applyFrame(tool, frame);
+        toolRef.current = tool;
         claimEngineDocument(opts);
       }
       sourcePosRef.current = null;
@@ -829,6 +835,7 @@ export function useEngineCore(
         }
       }
 
+      applyFrame(tool, saved.frame);
       await tool.set_export_quality(saved.exportQuality ?? 75);
       toolRef.current = tool;
       claimEngineDocument(opts);

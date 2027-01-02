@@ -159,6 +159,11 @@ export const files = {
 
   // Image Horse project (.ihorse)
   "files.project.pickerType": "Proyecto de Image Horse",
+  // Ctrl+S found its .ihorse file changed on disk since this app last wrote or opened it (ADR-117 §8). {name} is the file's name.
+  "files.project.changed.title": "Este archivo ha cambiado",
+  "files.project.changed.body": "{name} ha cambiado desde la última vez que Image Horse lo guardó o lo abrió: en otra pestaña, en otro dispositivo o en otra aplicación. Si lo reemplazas, se pierden esos cambios.",
+  "files.project.changed.saveAs": "Guardar como…",
+  "files.project.changed.replace": "Reemplazarlo",
   "files.project.pickFailed": "No se pudo leer el archivo.",
   "files.project.notProject": "Este archivo no es un proyecto de Image Horse.",
   "files.project.notProjectOrDamaged": "Este archivo no es un proyecto de Image Horse, o está dañado.",
@@ -268,6 +273,14 @@ export const files = {
   "files.status.syncFailed": "No se pudo sincronizar. Tus cambios siguen guardados en este dispositivo.",
   "files.status.syncRetry": "Intentar de nuevo",
   "files.status.maskEditing": "Editando máscara · el negro oculta, el blanco muestra",
+  // The .ihorse file the photo is saved in, at the right of the status bar. {name} is the file's name;
+  // {key} is the save shortcut as this computer writes it (Ctrl+S, or ⌘S on a Mac).
+  "files.status.project.saved": "Guardado",
+  "files.status.project.edited": "{name} · con cambios",
+  "files.status.project.title": "Esta foto está guardada en {name}. {key} vuelve a guardar en él.",
+  "files.status.project.title.download": "Esta foto está en la copia que descargaste, {name}. {key} descarga una copia nueva.",
+  "files.status.project.edited.title": "Hay cambios desde que se guardó en {name}. {key} los guarda.",
+  "files.status.project.edited.title.download": "Hay cambios desde que descargaste {name}. {key} descarga una copia nueva.",
   "files.status.loading": "Cargando",
   "files.status.loading.title": "Cargando…",
   // How much room the undo history has left.

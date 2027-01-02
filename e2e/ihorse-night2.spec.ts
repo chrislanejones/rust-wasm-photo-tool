@@ -72,9 +72,9 @@ async function engineLayers(page: Page): Promise<Array<{ name: string; visible: 
   });
 }
 
-// What Settings opens: Gifts at the Manger, the scene the site's viewer shows
+// What Settings opens: Naji in the Snow, the scene the site's viewer shows
 // (app/src/lib/ihorse/sample.test.ts keeps the two files the same).
-const NATIVITY = { layers: 18, bottom: "Bethlehem at midnight", hidden: "Private notes" };
+const NAJI = { layers: 18, bottom: "Winter dusk sky", hidden: "Private notes" };
 
 async function expectSampleOpen(page: Page): Promise<void> {
   await expect
@@ -90,14 +90,14 @@ test("Explore a sample project opens the bundled sample as a new photo", async (
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("tab", { name: "Import / Export", exact: true }).click();
   await dialog.getByRole("button", { name: "Explore a sample project" }).click();
-  await expect(dialog.getByText(`Opened as a new photo · ${NATIVITY.layers} layers`)).toBeVisible({
+  await expect(dialog.getByText(`Opened as a new photo · ${NAJI.layers} layers`)).toBeVisible({
     timeout: 60_000,
   });
   const layers = await engineLayers(page);
-  expect(layers).toHaveLength(NATIVITY.layers);
-  expect(layers[0].name).toBe(NATIVITY.bottom);
-  expect(layers.find((l) => l.name === NATIVITY.hidden)?.visible, "a hidden layer stays hidden").toBe(false);
-  await expect(page.locator('[aria-label="Select photo Gifts at the Manger"]')).toBeVisible();
+  expect(layers).toHaveLength(NAJI.layers);
+  expect(layers[0].name).toBe(NAJI.bottom);
+  expect(layers.find((l) => l.name === NAJI.hidden)?.visible, "a hidden layer stays hidden").toBe(false);
+  await expect(page.locator('[aria-label="Select photo Naji in the Snow"]')).toBeVisible();
 });
 
 test("a .ihorse dropped on the window opens as a project, not as a broken image", async ({ page }) => {

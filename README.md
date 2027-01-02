@@ -74,11 +74,15 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 14. **[The AppShell Refactor](docs/14-AppShell-Refactor.md)** — how the biggest files get smaller.
 15. **[The Engine Worker](docs/15.0-Engine-Worker.md)** — why the image engine runs in a web worker, and the three notes that got it there.
 16. **[Accessibility](docs/16-Accessibility.md)** — keyboard, focus, screen-reader names and announcements, reduced motion: what the editor does and how it's tested.
-17. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; the Photoshop PSD plugin lives in its own repository, and this is how to write one.
+17. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; this is how to add one and how to write one. Photoshop `.psd` is built in and needs none.
 18. **[Testing and the gate](docs/18-Testing.md)** — `pnpm gate`, the four risk lanes, the browser harness and the smoke suite, and what each costs.
 19. **[Voice Commands](docs/19-Voice-Commands.md)** — the mic and Alt+M: which commands it runs, where the audio goes in each browser, and the off switch.
 20. **[Modern Chrome & Web Platform Features](docs/20-Modern-Chrome-Web-Platform.md)** — new browser APIs, on-device speech, GPU experiments, future capabilities, and the fallbacks that keep Image Horse working across browsers.
 21. **[The Image Horse Project File (.ihorse)](docs/21-Ihorse-Project-Format.md)** — save a photo you can keep editing on another device: layers, live text, shapes, arrows and pins, masks and overlays, and what the file reveals that the picture hides.
+22. **[Native PSD Support](docs/22-Native-PSD-Plan.md)** — how Photoshop files became a built-in format, and the night that is still a plan.
+23. **[Time Machine](docs/23-Time-Machine-Plan.md)** — saving the branches History forks keeps, so they survive a reload (Beta).
+24. **[Remove Without the Static](docs/24-Remove-Fill-Plan.md)** — how Remove fills a selection cleanly and turns a whole background white. Built, in v10.4.
+25. **[Localization](docs/25-Localization-Plan.md)** — the editor and the website in US and British English, Spanish and French.
 
 ## Tech Stack
 
@@ -133,17 +137,22 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.15 — 2026-12-30
+### v10.18 — 2027-01-02
 
-**Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.**
+**Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.**
 
-Voice now checks itself against 901 phrases people actually say, in US and
-British English, Spanish and French, and runs the right command for every one
-of them, or nothing. The bubble shows what it heard and what it will do. Sign-in,
-sizes, key names and the last site pages follow the app's language. The storage
-quota counts the bytes you really store, and the privacy policy now says what
-the edit backup holds. Spanish and French are still Beta: no native speaker has
-checked them yet.
+In Export, **Compare qualities** shows the same detail at quality 50, 70, 80
+and 90 with each file's real size, and **Responsive set** saves one photo at
+several widths as a ZIP. Resize & Compress can set scale and quality from one
+grid. The status bar names a photo's `.ihorse` file and says when your edits
+aren't in it yet, and Ctrl+S asks before it writes over a file that changed
+somewhere else. An opened file with clear margins, such as an icon, keeps its
+own size when you export it, and an edit made just before a reload is kept. The
+website now says that Photoshop files open in the editor, which they have since
+v10.3.
+
+**The saved format changes** (op log v19 → v20). After a rollback to v10.17 a
+photo keeps its edit, but one opened there loses its clear margins for good.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

@@ -9,6 +9,7 @@
 // only handles PNG. AVIF goes through the lazily loaded wasm encoder in
 // lib/avifEncoder.ts, because no browser can encode it from a canvas.
 
+import { applyFrame } from "@/lib/docFrame";
 import type { SavedEdit } from "@/lib/editPersistence";
 import { encodeAvif } from "@/lib/avifEncoder";
 import { encodeViaWorker } from "@/lib/codecWorkerClient";
@@ -21,7 +22,7 @@ import { restoreLayerStack, restoreStoredText } from "@/lib/restoreLayerStack";
 export const EXPORT_FORMATS = ["png", "jpeg", "webp", "avif"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
-const MIME: Record<ExportFormat, string> = {
+export const MIME: Record<ExportFormat, string> = {
   png: "image/png",
   jpeg: "image/jpeg",
   webp: "image/webp",
@@ -247,6 +248,8 @@ export async function compositeSavedEdit(
       edit.activeLayerId,
       (png) => decodeToRgba(png, "image/png"),
     );
+
+    applyFrame(tool, edit.frame);
 
     if (!usedLayers && edit.annotations && edit.annotations.length > 0) {
       for (const a of edit.annotations) {

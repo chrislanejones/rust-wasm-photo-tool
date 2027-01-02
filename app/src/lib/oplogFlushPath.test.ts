@@ -73,6 +73,9 @@ interface Wasm {
 const W = 64;
 const H = 48;
 const PAD = 12;
+/** A bordered document writes its frame and the join in front of the first op
+ *  (Op::Frame, ADR-127): two ops, no step of their own. */
+const ONE_STEP = 3;
 
 /** The parity tests' seed image (ops_engine_parity.rs `seed_pixels`). */
 function seedPixels(w: number, h: number): Uint8Array {
@@ -128,15 +131,15 @@ function levelsApply(t: Engine): void {
 /** What the e2e reads: the op was recorded, and the undo replayed the log. */
 function expectRecorded(t: Engine, what: string): void {
   expect(t.oplog_is_broken(), `${what}: broken before undo`).toBe(false);
-  expect(t.oplog_op_count(), `${what}: ops`).toBe(1);
-  expect(t.oplog_cursor(), `${what}: cursor`).toBe(1);
+  expect(t.oplog_op_count(), `${what}: ops`).toBe(ONE_STEP);
+  expect(t.oplog_cursor(), `${what}: cursor`).toBe(ONE_STEP);
 }
 function expectReplayedUndo(t: Engine, what: string): void {
   expect(t.undo(), `${what}: undo() reports an undo`).toBe(true);
   expect(t.oplog_is_broken(), `${what}: oplog_is_broken() after undo`).toBe(false);
   expect(t.oplog_status(), `${what}: oplog_status() after undo`).toBe("recording");
   expect(t.oplog_cursor(), `${what}: cursor rewound`).toBe(0);
-  expect(t.oplog_op_count(), `${what}: op kept as redo tail`).toBe(1);
+  expect(t.oplog_op_count(), `${what}: op kept as redo tail`).toBe(ONE_STEP);
   expect(t.undo_count(), `${what}: nothing left`).toBe(0);
 }
 
@@ -223,7 +226,7 @@ describe.skipIf(!hasOplog)("op-log undo survives the app's flush path (the PARKI
     const t = await make();
     stroke(t);
     await persist(t);
-    expect(await db.oplogManifests.get("p1"), "the save landed").toMatchObject({ opCount: 1, stale: false });
+    expect(await db.oplogManifests.get("p1"), "the save landed").toMatchObject({ opCount: ONE_STEP, stale: false });
     expectRecorded(t, "A+persist");
     expectReplayedUndo(t, "A+persist");
   });
@@ -266,7 +269,7 @@ describe.skipIf(!hasOplog)("op-log undo survives the app's flush path (the PARKI
     expect(t.undo()).toBe(true);
     // Snapshot undo: the pixels are right, the log is now unusable. Cursor
     // still 1, status "broken" — the PARKING_LOT table's row C, verbatim.
-    expect(t.oplog_cursor()).toBe(1);
+    expect(t.oplog_cursor()).toBe(ONE_STEP);
     expect(t.oplog_is_broken()).toBe(true);
     expect(t.oplog_status()).toBe("broken — snapshot undo has taken over");
   });
@@ -277,7 +280,7 @@ describe.skipIf(!hasOplog)("op-log undo survives the app's flush path (the PARKI
     levelsApply(t);
     expectRecorded(t, "levels, switch off");
     expect(t.undo()).toBe(true);
-    expect(t.oplog_cursor()).toBe(1);
+    expect(t.oplog_cursor()).toBe(ONE_STEP);
     expect(t.oplog_is_broken()).toBe(true);
   });
 });

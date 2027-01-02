@@ -247,7 +247,8 @@ test("docked Gallery: each height band shows whole photos and every action, name
     for (const b of m.buttons.filter((x) => !/info$/.test(x.name))) {
       expect(b.name, `button name at ${at}`).not.toBe("");
       expect(Math.min(b.w, b.h), `${b.name} hit target at ${at}`).toBeGreaterThanOrEqual(30);
-      if (!b.labelShown) expect(b.title, `${b.name} icon-only needs a tooltip at ${at}`).not.toBe("");
+      // Signed out, Full screen says why in the app's tooltip, not a title.
+      if (!b.labelShown && !/sign in to use$/.test(b.name)) expect(b.title, `${b.name} icon-only needs a tooltip at ${at}`).not.toBe("");
     }
     // Delete is the last action, apart from the rest.
     const actions = m.buttons.filter((b) => !/^Compress|info$|^Scroll/.test(b.name));
@@ -305,9 +306,20 @@ test("bottom strip: a short window gets 80px tiles, a narrow card keeps one head
     const exportBtn = m.buttons.find((b) => /^Export/.test(b.name))!;
     expect(exportBtn.labelShown, `Export label at ${at}`).toBe(labels);
     if (!labels) expect(exportBtn.title).not.toBe("");
+    // The icon-only Full screen button in the corner is as tall as its neighbours.
+    const fullscreen = m.buttons.find((b) => /^Full-screen gallery/.test(b.name))!;
+    expect(Math.abs(fullscreen.h - exportBtn.h), `Full screen height at ${at}`).toBeLessThan(0.5);
     // Nothing in the header squeezed to a dot.
     expect(await page.evaluate(() => [...document.querySelectorAll("[data-gallery-card] [data-gallery-chrome] button svg")].filter((s) => (s as SVGElement).getBoundingClientRect().width > 0 && (s as SVGElement).getBoundingClientRect().width < 10).length)).toBe(0);
     await expectArrowsTruthful(page, false);
+    if (w === 1440 && h === 900) {
+      // Signed out: off, but a keyboard reaches it and reads why.
+      const off = page.getByRole("button", { name: "Full-screen gallery: sign in to use" });
+      await off.focus();
+      await expect(off).toBeFocused();
+      await expect(page.getByRole("tooltip")).toContainText("Sign in to open the gallery full screen");
+      await off.blur();
+    }
     if (w === 1440 && h === 600) await expectSelectMenuReachable(page, at);
   }
   console.log(JSON.stringify(rows));

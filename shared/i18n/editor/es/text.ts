@@ -247,6 +247,16 @@ export const text = {
   "resize.quality": "Calidad",
   "resize.quality.info":
     "Más baja pesa menos. Es relativa a la calidad que la foto tiene guardada ahora. Escribe cualquier valor de 10 a 100 en el campo.",
+  // The two ways to see the quick values, in a tall window.
+  "resize.view": "Valores rápidos",
+  "resize.view.sliders": "Deslizadores",
+  "resize.view.grid": "Cuadrícula",
+  "resize.grid": "Escala y calidad",
+  // One cell, as a screen reader says it.
+  "resize.grid.cell": "Escala del {scale} por ciento, calidad {quality}, {width} por {height} píxeles",
+  // One short line under the grid.
+  "resize.grid.readout": "{dimensions} · Calidad {quality}%",
+  "resize.grid.weight.title": "Lo que guardaría Aplicar, en el formato de esta foto ({format})",
   "resize.resampling": "Remuestreo",
   "resize.resampling.info":
     "El método define cómo se recalculan los píxeles al cambiar el tamaño: Lanczos3 es el más nítido, Catmull-Rom es un poco más suave y rápido, Más cercano conserva los bordes duros para pixel art. Por sí solo no cambia nada: es lo que usará el próximo cambio de tamaño.",

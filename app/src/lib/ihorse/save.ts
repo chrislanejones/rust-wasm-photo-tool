@@ -17,19 +17,24 @@ import { baseFileName } from "@/lib/openraster/download";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { downloadIhorseWithToast } from "./download";
 import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
+import { askFileChanged } from "./fileChanged";
 import {
   canSaveInPlace,
   ensureWritable,
+  fileChangedSince,
   forgetProjectHandle,
   isMissingFile,
   isUserCancel,
   pickSaveTarget,
   projectHandleFor,
   projectHandlesSettled,
+  projectStampFor,
+  readStamp,
   rememberProjectHandle,
   writeToHandle,
   type ProjectFileHandle,
 } from "./saveTarget";
+import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMarkOf, type ProjectSave } from "./projectFile";
 import { writeIhorse } from "./write";
 
 export interface SaveIhorseOptions {
@@ -89,23 +94,46 @@ async function saveInPlace({ stampToolRef, imageName, mode = "save" }: SaveIhors
       toast.error(t("toast.project.notAllowed", { name: handle.name }), saveAsAction({ stampToolRef, imageName }));
       return false;
     }
+    // Night 7 (ADR-117 §8): the file may have changed since this app last
+    // wrote or opened it (another tab, another device's copy brought by a sync
+    // service, another app). Writing over it would lose that, so ask. Not
+    // known (a pair stored before Night 7): write, as before.
+    const stamp = handle ? projectStampFor(photoId) : undefined;
+    if (handle && stamp && (await fileChangedSince(handle, stamp)) === "changed") {
+      const choice = await askFileChanged(handle.name);
+      if (choice === "cancel") return false;
+      // The dialog was open a while: only save the photo it was asked about.
+      if (enginePhotoId() !== photoId) return false;
+      // Save As: the click on it is the gesture the picker needs.
+      if (choice === "saveAs") handle = null;
+    }
     if (!handle) handle = await pickSaveTarget(suggestedName, known);
     if (!handle) return false; // the person closed the picker
   } catch (err) {
     if (isUserCancel(err)) return false;
+    if (isMissingFile(err) && handle) return fileGone(photoId, handle, { stampToolRef, imageName });
     return failed(err);
   }
   const target = handle;
 
   // 2. Build, then 3. write.
+  let tracked: ProjectSave | null = null;
   try {
     const tool = stampToolRef.current;
     if (!tool) throw new IhorseError(fileMessage("files.save.noImage"));
+    // What the file will hold, read BEFORE the build, and watched while it
+    // runs: an edit made meanwhile shows as edited, never as saved
+    // (projectFile.ts).
+    if (photoId) tracked = beginProjectFileSave(photoId, await projectMarkOf(tool));
     // The project's own name is the photo's, as in version 1, whatever the
     // file is called.
     const { blob, manifest } = await writeIhorse(tool, { name: baseFileName(imageName) });
     await writeToHandle(target, blob);
-    if (photoId) rememberProjectHandle(photoId, target);
+    if (photoId && tracked) {
+      // The file as this write left it, for the next save to compare with.
+      rememberProjectHandle(photoId, target, await readStamp(target));
+      projectFileSaved(tracked, target.name, true);
+    }
 
     const privacy = projectPrivacyNotes(manifest);
     const note = privacy.join(", ");
@@ -117,12 +145,10 @@ async function saveInPlace({ stampToolRef, imageName, mode = "save" }: SaveIhors
     });
     return true;
   } catch (err) {
-    if (isMissingFile(err)) {
-      if (photoId) forgetProjectHandle(photoId);
-      toast.error(t("toast.project.fileGone", { name: target.name }), saveAsAction({ stampToolRef, imageName }));
-      return false;
-    }
+    if (isMissingFile(err)) return fileGone(photoId, target, { stampToolRef, imageName });
     return failed(err);
+  } finally {
+    if (tracked) endProjectFileSave(tracked);
   }
 }
 
@@ -136,6 +162,14 @@ function saveAsAction(opts: SaveIhorseOptions) {
       onClick: () => void saveIhorseWithToast({ ...opts, mode: "saveAs" }),
     },
   };
+}
+
+/** The file was moved, renamed or deleted: the photo forgets it, and Save As
+ *  is one click away. */
+function fileGone(photoId: string | null, handle: ProjectFileHandle, opts: SaveIhorseOptions): false {
+  if (photoId) forgetProjectHandle(photoId);
+  toast.error(t("toast.project.fileGone", { name: handle.name }), saveAsAction(opts));
+  return false;
 }
 
 function failed(err: unknown): false {

@@ -8,9 +8,18 @@ import { existsSync, readFileSync } from "fs";
 // `/contact/` serves contact/index.html under a pathname the prerender never
 // saw. Both hydrate against the wrong HTML and throw React #418 locally on
 // pages production serves cleanly. This mirrors vercel.json's
-// `cleanUrls: true` + `trailingSlash: false` and its real 404.html, for the
-// preview server only. It changes nothing in the build output.
+// `cleanUrls: true` + `trailingSlash: false`, its real 404.html and the rewrite
+// that gives each language its own, for the preview server only. It changes nothing in the build output.
 function vercelUrls(): Plugin {
+  // Only the pattern syntax vercel.json uses: `:name(a|b)` and `:name*`.
+  const { rewrites: rules } = JSON.parse(readFileSync(path.join(__dirname, "vercel.json"), "utf8")) as {
+    rewrites: { source: string; destination: string; statusCode?: number }[];
+  };
+  const rewrites = rules.map((r) => ({
+    match: new RegExp(`^${r.source.replace(/:(\w+)\(([^)]*)\)/g, "(?<$1>$2)").replace(/\/:(\w+)\*/g, "(?:/(?<$1>.*))?")}$`),
+    to: r.destination.replace(/:(\w+)/g, "$<$1>"),
+    status: r.statusCode ?? 200,
+  }));
   return {
     name: "preview-vercel-urls",
     configurePreviewServer(server) {
@@ -38,9 +47,12 @@ function vercelUrls(): Plugin {
             return next();
           }
         }
-        const notFound = path.join(dist, "404.html");
+        // A missing file: the first rewrite that matches, else 404.html.
+        const rewrite = rewrites.find((r) => r.match.test(pathname));
+        const to = rewrite ? `${pathname.replace(rewrite.match, rewrite.to)}.html` : "404.html";
+        const notFound = path.join(dist, to);
         if (!existsSync(notFound)) return next();
-        res.statusCode = 404;
+        res.statusCode = rewrite?.status ?? 404;
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.end(readFileSync(notFound));
       });

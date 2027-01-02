@@ -270,7 +270,7 @@ impl ImageHorseTool {
             if let Some(log) = self.oplog.as_ref() {
                 log.for_each_document_at(&positions, |at, doc| {
                     let (layers, active) = self.layers_from_log_document(doc);
-                    let mut snap = self.make_snapshot_of(layers, active, doc.width(), doc.height());
+                    let mut snap = self.make_snapshot_of(layers, active, doc);
                     snap.oplog_cursor = Some(at);
                     built.push((at, snap));
                 });

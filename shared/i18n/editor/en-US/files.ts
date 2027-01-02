@@ -154,6 +154,11 @@ export const files = {
 
   // Image Horse project (.ihorse)
   "files.project.pickerType": "Image Horse project",
+  // Ctrl+S found its .ihorse file changed on disk since this app last wrote or opened it (ADR-117 §8). {name} is the file's name.
+  "files.project.changed.title": "This file has changed",
+  "files.project.changed.body": "{name} has changed since Image Horse last saved or opened it: in another tab, on another device or in another app. Replacing it loses those changes.",
+  "files.project.changed.saveAs": "Save As…",
+  "files.project.changed.replace": "Replace it",
   "files.project.pickFailed": "The file couldn't be read.",
   "files.project.notProject": "This file is not an Image Horse project.",
   "files.project.notProjectOrDamaged": "This file is not an Image Horse project, or it is damaged.",
@@ -261,6 +266,14 @@ export const files = {
   "files.status.syncFailed": "Sync failed. Your changes are still saved on this device.",
   "files.status.syncRetry": "Retry",
   "files.status.maskEditing": "Editing mask · black hides, white reveals",
+  // The .ihorse file the photo is saved in, at the right of the status bar. {name} is the file's name;
+  // {key} is the save shortcut as this computer writes it (Ctrl+S, or ⌘S on a Mac).
+  "files.status.project.saved": "Saved",
+  "files.status.project.edited": "{name} · edited",
+  "files.status.project.title": "This photo is saved in {name}. {key} saves into it again.",
+  "files.status.project.title.download": "This photo is in the copy you downloaded, {name}. {key} downloads a new copy.",
+  "files.status.project.edited.title": "Changed since it was saved in {name}. {key} saves it.",
+  "files.status.project.edited.title.download": "Changed since you downloaded {name}. {key} downloads a new copy.",
   "files.status.loading": "Loading",
   "files.status.loading.title": "Loading…",
   // How much room the undo history has left.

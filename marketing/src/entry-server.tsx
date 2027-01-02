@@ -6,7 +6,9 @@
 import { StaticRouter } from "react-router";
 import { renderToString } from "react-dom/server";
 import App from "./App";
+import { site } from "./i18n/en-US/site";
 import { readPath, setLocale, slugIn } from "./i18n/locale";
+import { words } from "./i18n/words";
 import { postBodySource } from "./posts/translations";
 import { preloadRoute, pageRouteFor, wordsFor } from "./routes";
 
@@ -53,6 +55,9 @@ export const wordSourcesFor = (url: string) => {
   const body = postBodySource(locale, slugIn(path));
   return [...wordsFor(path).map((name) => `src/i18n/${locale}/${name}.ts`), ...(body ? [body] : [])];
 };
+
+/** The 404 page's title in the active language. */
+export const notFoundTitle = () => words(site)("404.title");
 
 export { LOCALES } from "../../shared/i18n/locales";
 export { localPost } from "./data/posts";

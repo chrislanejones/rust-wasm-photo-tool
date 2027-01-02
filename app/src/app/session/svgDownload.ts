@@ -12,7 +12,7 @@ import { resolveDocFrame, writeCroppedSvg, type SvgSource } from "@/lib/svgPasst
 import { toast } from "@/components/ui/sonner";
 import { t } from "@/lib/i18n";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
-import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
+import { saveBlob } from "@/lib/saveBlob";
 
 const SVG_MIME = "image/svg+xml";
 
@@ -26,15 +26,6 @@ function svgText(src: SvgSource, doc: DocState | null): string | null {
   const d = doc ?? { undoCount: 0, w: src.baseW, h: src.baseH };
   const frame = resolveDocFrame(src, d.undoCount, d.w, d.h);
   return frame ? writeCroppedSvg(src, frame) : null;
-}
-
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  revokeObjectUrlLater(url);
 }
 
 /** The open photo as an SVG, or null when it is not an SVG or no longer a

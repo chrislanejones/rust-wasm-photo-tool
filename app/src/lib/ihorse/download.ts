@@ -8,7 +8,9 @@ import { errorText } from "@/lib/fileText";
 import { t } from "@/lib/i18n";
 import { baseFileName } from "@/lib/openraster/download";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
+import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMarkOf } from "./projectFile";
 import { writeIhorse } from "./write";
 
 export interface DownloadIhorseOptions {
@@ -26,15 +28,25 @@ async function downloadIhorse({ stampToolRef, imageName }: DownloadIhorseOptions
   const tool = stampToolRef.current;
   if (!tool) throw new IhorseError(fileMessage("files.save.noImage"));
   const name = baseFileName(imageName);
-  const { blob, manifest } = await writeIhorse(tool, { name });
-  const fileName = `${name}${IHORSE_EXTENSION}`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  revokeObjectUrlLater(url);
-  return { fileName, privacy: projectPrivacyNotes(manifest) };
+  const g = useGalleryStore.getState();
+  const photoId = g.documentPhotoId ?? g.activePhotoId ?? null;
+  // Read before the build and watched while it runs: see save.ts.
+  const tracked = photoId ? beginProjectFileSave(photoId, await projectMarkOf(tool)) : null;
+  try {
+    const { blob, manifest } = await writeIhorse(tool, { name });
+    const fileName = `${name}${IHORSE_EXTENSION}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    revokeObjectUrlLater(url);
+    // The status bar names the copy, and says when the photo moves on from it.
+    if (tracked) projectFileSaved(tracked, fileName, false);
+    return { fileName, privacy: projectPrivacyNotes(manifest) };
+  } finally {
+    if (tracked) endProjectFileSave(tracked);
+  }
 }
 
 /** `downloadIhorse` with its toast. The privacy note (ADR-117 §4) rides on
