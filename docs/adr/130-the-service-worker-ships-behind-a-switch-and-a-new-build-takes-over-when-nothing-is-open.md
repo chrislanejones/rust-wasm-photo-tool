@@ -74,8 +74,9 @@ open for a minute could reload under someone's hand.
 
 The browser does the swap, and an old worker that is busy can hold it up. So the
 switch without a question looks once more before it reloads: if a photo was
-opened in between, it asks. Neither happens while the site already has a build
-later than the one that waits: its engine could no longer be fetched.
+opened in between, it asks. On a device that edits,
+neither happens while the site already has a build later than the one that waits:
+its engine could no longer be fetched.
 
 **Never:** a reload without a Yes while a photo is open, or any switch while
 another tab is open. The **worker** counts the tabs (`clients.matchAll`, in
