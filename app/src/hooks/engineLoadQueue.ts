@@ -16,6 +16,7 @@
 // fix alone 11/30, both 0/30.
 import { setEngineDocument } from "@/lib/engineDocument";
 import { trackActivity } from "@/lib/activity";
+import type { DocFrame } from "@/lib/docFrame";
 
 /** Options every document load takes.
  *
@@ -32,6 +33,9 @@ export interface LoadOpts {
    *  marker is left alone (an AI result or a reload of the same photo replaces
    *  the pixels, not the owner). */
   photoId?: string;
+  /** Where the opened file sits (ADR-127): the whole picture for a file or a
+   *  New Canvas, "keep" for an AI result, absent for none. */
+  frame?: DocFrame | "keep";
 }
 
 /** A fresh queue. A rejected link must not wedge the chain, so each link

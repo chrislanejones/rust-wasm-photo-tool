@@ -9,6 +9,30 @@ agent; this file holds only what is specific to Claude.
   model identifiers in commits, PRs or code.
 - When a step was skipped or a check is red, say so plainly with the output.
 
+## The git routine
+
+When Chris says "git routine", do all of this on a branch. Merging, tagging and
+publishing still need Chris's yes.
+
+1. **What landed.** List the merges since the last tag. Check that CI on
+   `master` is green and that both Vercel projects deployed.
+2. **Version and history.** If anything shipped is untagged, prepare the next
+   release (the table below). Otherwise say there is nothing to release.
+3. **Trail Log squares.** Run `gen-trail-data.mjs`, so today's square and the
+   counts are right. Chris likes this page current: check `/trail-log` in a
+   browser. Its entries stay in English. The words around them, and
+   "Just shipped" on `/features` (`featureNotes.ts`), exist in `es/` and `fr/`.
+4. **READMEs, all of them** (`git ls-files | grep -i readme`) and the contents
+   in `docs/README.md`. Compare what they claim with the code: versions, counts,
+   file and table lists, "not built".
+5. **The website's facts** (imagehorse.app, `marketing/`): `site/flags.ts`,
+   `comingSoon.ts`, `featureCards.ts` (every feature needs a card), the home
+   page, and the hand-typed numbers in `Architecture.tsx`. Nothing catches a
+   stale one. Change the Spanish, French and British lines with the English,
+   then `pnpm i18n:stamp`. Neither the gate nor CI runs the site's browser tests:
+   `pnpm -C marketing run build && pnpm -C marketing exec playwright test`.
+6. **Report** what was out of date, what changed and what still needs Chris.
+
 ## A release commit
 
 A cloud session has none of Chris's desktop release hooks, so it does these by

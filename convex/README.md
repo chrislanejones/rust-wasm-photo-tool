@@ -16,6 +16,10 @@ Editing is local: pixels go through the Rust/WASM engine and originals live in t
 | `shares` | share-link tokens and their expiry |
 | `share_views` | one row per counted view of a share link: the share id and a timestamp, nothing that identifies the viewer. Feeds the owner's 30-day view sparkline; rows go with their share |
 | `sync_docs` | synced settings: one row per (user, key) holding a JSON blob (`prefs`, `ui`, `tools`), with a server-assigned `rev` that every write is checked against. Not the photo archive |
+| `transfers` | photos sent from a phone, waiting in the Inbox (the `transfer` Beta). Each has a 7-day expiry date, but the job that removes an expired one isn't scheduled, so it stays until it is added or deleted |
+| `pair_sessions` | the handshake that introduces a phone and a computer: no user id, no file name, no photo. Each row deletes itself when it expires |
+| `mcp_calls` | one row per tool call that was let through, for the rate limit and Recent activity. A refused call leaves no row. Never the token, the arguments or the answer |
+| `storage_usage` | one row per user: the stored bytes the quota reads |
 | `ai_jobs` | the Replicate job queue rows the client subscribes to |
 
 ## Functions
@@ -24,9 +28,14 @@ Editing is local: pixels go through the Rust/WASM engine and originals live in t
 - **`subscriptions.ts` / `stripe.ts`** — billing. Stripe is called over **raw REST, no SDK**; `stripe.ts` creates Checkout and Customer Portal sessions.
 - **`ai.ts` / `aiJobs.ts` / `testReplicate.ts`** — the Replicate job queue: dispatch, poll, and the job rows the client subscribes to.
 - **`textHistory.ts` / `userColors.ts` / `photoEdits.ts` / `sync.ts`** — per-user persistence: recent texts, the saved palette, canvas archives, and synced settings.
-- **`shares.ts`** — share links.
-- **`crons.ts`** — registers **no** jobs today. The orphaned-storage sweep (`storageSweep.ts`) is written but its `crons.interval` line is commented out, so nothing runs on a schedule until a person turns it on.
-- **`http.ts` / `router.ts`** — the two webhook endpoints: `/replicate-webhook` and `/stripe-webhook`. Both verify signatures before touching data.
+- **`shares.ts` / `trash.ts`** — share links, and the trash for deleted ones (the `trash` Beta). The window is 7 days, or 30 on Pro, but the purge isn't scheduled, so a link stays in the trash until someone deletes it there.
+- **`transfers.ts`** — photos sent from a phone to the editor's Inbox.
+- **`pairSessions.ts` / `pairLimits.ts`** — pairing a phone by QR code. It runs without sign-in, so every field is capped.
+- **`entitlement.ts` / `aiCaps.ts`** — who may use what, by plan: one rule, shared with the app.
+- **`storageQuota.ts` / `storageUsage.ts` / `storedFiles.ts` / `storageOrphans.ts`** — the storage quota, its per-user counter, the one place a row's file is deleted, and finding files nothing points at.
+- **`mcp*.ts`** — the MCP endpoint for AI apps (ADR-095). Off until the deployment turns it on; until then every route answers 404.
+- **`crons.ts`** — registers **no** jobs today. Five are written and commented out: the trash purge, the orphaned-storage sweep, AI job files, the transfer Inbox's expiry and the MCP call log. Nothing expires by itself until a person turns them on.
+- **`http.ts` / `router.ts`** — the two webhook endpoints, `/replicate-webhook` and `/stripe-webhook`, which verify signatures before touching data, and the MCP routes.
 
 ## Working on this
 

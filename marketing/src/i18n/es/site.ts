@@ -63,6 +63,7 @@ export default {
   "404.lede": "Puede que la página se haya movido. Volvamos al camino.",
   "404.home": "Ir al inicio",
   "404.map": "Ver el mapa del sitio",
+  "winter.naji.alt": "Naji, un caballo alazán con un cabezal azul estampado, bajo la nieve al anochecer, con nieve en la crin y un establo rojo iluminado detrás.",
   "404.art": "Un caballo castaño sale por un agujero rasgado en la página y mira hacia atrás con un mapa de senderos doblado en la boca.",
   "404.popular": "Destinos populares",
   "404.popular.tools": "Explorar las herramientas",

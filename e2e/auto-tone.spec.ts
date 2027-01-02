@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { crc32, deflateSync } from "node:zlib";
+import { FRAME_OPS } from "./frame-harness";
 
 // Enhance › Adjustments › Auto (ticket 239, src/auto_tone.rs).
 //
@@ -152,7 +153,7 @@ async function state(page: Page, count: number): Promise<Probe> {
   await expect.poll(async () => (await probe(page)).undo).toBe(count);
   const p = await probe(page);
   expect(p.broken, "the op log still describes the photo").toBe(false);
-  expect(p.cursor).toBe(count);
+  expect(p.cursor).toBe(count && FRAME_OPS + count);
   return p;
 }
 

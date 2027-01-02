@@ -15,8 +15,8 @@ import { PSD_IN_EDITOR } from "../site/flags";
  * (lib/psd.ts). The PSD writer is lib/ora.ts, `encodePsd`: 8-bit RGB, one
  * layer record per layer, RLE channels.
  *
- * PSD in the EDITOR is a plan, not built (site/flags.ts, PSD_IN_EDITOR), so
- * the editor section says what is true today until that flag flips.
+ * PSD in the EDITOR is built in since v10.3, and the editor section says so
+ * (site/flags.ts, PSD_IN_EDITOR).
  */
 
 /** Blend modes the writer maps to a Photoshop key, Normal not counted. */

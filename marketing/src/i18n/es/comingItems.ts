@@ -9,9 +9,6 @@ export default {
   "group.exploring.name": "En estudio",
   "group.exploring.blurb": "Ideas con razones detrás y sin plazos.",
 
-  "psd.name": "Archivos de Photoshop, de ida y vuelta",
-  "psd.body": "Abre un .psd con sus capas y guarda tu trabajo como un .psd. El complemento está hecho y es público, y Configuración → Complementos lo acepta desde un archivo o un enlace. Falta un lugar de verdad donde conseguirlo, en vez de un archivo suelto en un repositorio.",
-
   "transfer.name": "Enviar fotos desde tu teléfono",
   "transfer.body": "Elige fotos en tu teléfono y esperarán en una bandeja de entrada, en la galería del editor, hasta que las agregues. La copia del servidor se borra en cuanto tu computadora la tiene. Hay que iniciar sesión en los dos dispositivos.",
   "transfer.where": "En el teléfono: Configuración › Enviar a la computadora",
@@ -130,7 +127,7 @@ export default {
   "history-forks.node2.text": "Normalmente, los pasos anteriores se perderían aquí.",
   "history-forks.node3.title": "Se quedan, como una rama",
   "history-forks.node3.text": "Haz clic en una en Historial para volver a ella.",
-  "history-forks.catch": "Las ramas viven solo en la memoria, y en fotos grandes muchas veces no hay espacio para conservar una.",
+  "history-forks.catch": "Las ramas se guardan con la foto y vuelven tras una recarga. En fotos grandes muchas veces no hay espacio para conservar una.",
 
   "heic.name": "Abrir fotos de iPhone",
   "heic.body": "Abre las fotos .heic que toma un iPhone. Se abren como cualquier otra foto, con sus datos de cámara.",

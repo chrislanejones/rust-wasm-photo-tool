@@ -54,7 +54,7 @@ const tile = (page: Page, iso: string) => page.locator(`.tl-m[aria-label^="${mon
 
 async function expectDefault(page: Page) {
   await expect(quarter(page, first.date)).toHaveAttribute("aria-pressed", "true");
-  await expect(status(page)).toContainText(`${latestQ.title} · ${latestQTotal} releases`);
+  await expect(status(page)).toContainText(`${latestQ.title} · ${latestQTotal} ${latestQTotal === 1 ? "release" : "releases"}`);
   await expect(page.locator(".tl-item")).toHaveCount(defaultView.length);
 }
 

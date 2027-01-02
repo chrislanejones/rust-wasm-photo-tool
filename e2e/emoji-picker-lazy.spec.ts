@@ -33,3 +33,33 @@ test("the emoji picker loads its list when it opens", async ({ page }) => {
   await expect(picker.locator("button[aria-label='😀']").first()).toBeVisible({ timeout: 15_000 });
   expect(scripts.length, "opening the picker fetched the emoji list as its own script").toBeGreaterThan(before);
 });
+
+// The picker's own words follow the app's language. They come from the
+// library's data (`@emoji-mart/data/i18n`), not from our dictionaries.
+for (const { locale, search, group } of [
+  { locale: "en-US", search: "Search", group: "Smileys & People" },
+  { locale: "es-ES", search: "Buscar", group: "Emoticonos y Personas" },
+  { locale: "fr-FR", search: "Rechercher", group: "Smileys & Personnes" },
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+    test(`the picker speaks ${locale}`, async ({ page }) => {
+      // The library would otherwise fetch a language from its CDN.
+      const outside: string[] = [];
+      page.on("request", (r) => { if (/jsdelivr/.test(r.url())) outside.push(r.url()); });
+      await page.goto("/");
+      await page.locator('input[type="file"]').first().setInputFiles(FIXTURE_PNG);
+      await expect(page.locator("canvas.main-canvas")).toBeVisible();
+      const picker = page.locator(".emoji-picker-host em-emoji-picker");
+      // An address set before the editor listens goes nowhere.
+      await expect(async () => {
+        await page.evaluate(() => { location.hash = "#/edit/crop"; });
+        await page.evaluate(() => { location.hash = "#/create/emoji"; });
+        await expect(picker).toBeVisible({ timeout: 1000 });
+      }).toPass();
+      await expect(picker.locator('input[type="search"]')).toHaveAttribute("placeholder", search);
+      await expect(picker.getByText(group, { exact: true }).first()).toBeAttached();
+      expect(outside).toEqual([]);
+    });
+  });
+}

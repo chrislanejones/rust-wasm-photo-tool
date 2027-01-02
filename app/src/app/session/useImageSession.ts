@@ -11,6 +11,7 @@
 import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import { beginPendingImports, reportSwitchFailure, PhotoSaveError } from "./sessionFeedback";
 import { isBlankCanvas } from "@/lib/blankCanvas";
+import { FRAME_FILE, FRAME_PAGE, wholeFrame } from "@/lib/docFrame";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { useCallback, useEffect, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
@@ -35,7 +36,7 @@ import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
 import { prepareSvgSource } from "@/lib/svgPassthrough";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
-import { flushPendingOplogSave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
+import { flushPendingOplogSave, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
@@ -54,6 +55,12 @@ import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { saveIhorseWithToast } from "@/lib/ihorse/save";
 import { listenForLaunchedFiles } from "@/lib/ihorse/launch";
 import { keepProjectFiles } from "@/lib/ihorse/keepProjectFiles";
+import {
+  observeLeavingProjectDocument,
+  observeProjectDocument,
+  projectFileChanged,
+  projectMarkOf,
+} from "@/lib/ihorse/projectFile";
 import { downloadPsdWithToast } from "@/lib/psd/download";
 import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
 import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
@@ -210,6 +217,7 @@ export function useImageSession({
       }
       // AI result replaces the doc — re-normalize to the artboard (border +
       // backing) when "Canvas on import" is on, exactly like every other load.
+      const replaced = activeIdRef.current;
       void loadImageFromPixels(
         r.pixels,
         r.width,
@@ -217,12 +225,16 @@ export function useImageSession({
         prefs.canvasArtboard
           ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
           : undefined,
+        { frame: "keep" },
       ).then((landed) => {
         // Schedule the save here: the autosave's effect may not. A fresh
         // document reads the same undo count and revision as the last one, and
         // the flag below is already up for a second result in a row, or went
         // up (and was saved) before a slow one landed.
         if (landed) armDebounceRef.current();
+        // Its project file no longer holds it. A new load otherwise reads as
+        // the same document coming back (projectFile.ts).
+        if (landed && replaced) projectFileChanged(replaced);
       }).catch(dropSuperseded);
       setHasBeenModified(true);
     },
@@ -534,12 +546,19 @@ export function useImageSession({
   // holds a committed value, never a draft (12-09-2026).
   useEffect(() => {
     const flushLeaving = () => {
+      // The log first: it is small, and a resume prefers it to the archive.
+      const saveLog = () => {
+        const tool = stamp.toolRef.current;
+        if (tool) void saveOplogOnLeave(tool);
+      };
       if (!draftState().open) {
+        saveLog();
         void flushRef.current();
         return;
       }
       void (async () => {
         await commitPendingEdits();
+        saveLog();
         const tool = stamp.toolRef.current;
         const liveUndoCount = tool ? await tool.undo_count() : undefined;
         const liveEditRevision = tool ? await readEditRevision(tool) : undefined;
@@ -611,7 +630,12 @@ export function useImageSession({
         prefs.canvasArtboard
           ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
           : undefined,
-        { isCurrent, photoId: entry.id },
+        {
+          isCurrent,
+          photoId: entry.id,
+          // A New Canvas is stored with no upload size (lib/blankCanvas).
+          frame: wholeFrame(entry.originalByteSize === 0 ? FRAME_PAGE : FRAME_FILE, working.width, working.height),
+        },
       );
       if (!loaded && (!isCurrent || isCurrent())) throw new Error("The photo could not be loaded.");
       // Ownership is recorded INSIDE the load, in the document queue, the
@@ -826,7 +850,7 @@ export function useImageSession({
                 ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
                 : undefined,
               // Fresh import — ownership is set inside the load (LoadOpts.photoId).
-              { photoId: importedId },
+              { photoId: importedId, frame: wholeFrame(isBlankCanvas(f) ? FRAME_PAGE : FRAME_FILE, working.width, working.height) },
             ).catch(dropSuperseded);
             setHasBeenModified(false);
             activeIdRef.current = entry.id;
@@ -917,6 +941,18 @@ export function useImageSession({
     listenForLaunchedFiles((file) => addPhotosRef.current([file]));
     return keepProjectFiles();
   }, []);
+
+  // Has the photo moved on from the .ihorse file it was saved to (Night 6)?
+  // Asked on every change the mirror sees, of the engine itself: the mirror
+  // can be a frame behind. Only while no switch is in flight; projectFile.ts
+  // checks again once the read lands.
+  const documentRevision = useGalleryStore((s) => s.documentRevision);
+  useEffect(() => {
+    const tool = stamp.toolRef.current;
+    if (!tool || !documentPhotoId || documentPhotoId !== activePhotoId) return;
+    const id = documentPhotoId;
+    void projectMarkOf(tool).then((mark) => mark && observeProjectDocument(id, mark));
+  }, [stamp.toolRef, stamp.state.editRevision, layerRevision, documentRevision, documentPhotoId, activePhotoId]);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log
@@ -1088,7 +1124,15 @@ export function useImageSession({
         const tool = stamp.toolRef.current;
         if (!tool) return { undo: 0, revision: undefined };
         const undo = await tool.undo_count();
-        return { undo, revision: await readEditRevision(tool) };
+        const revision = await readEditRevision(tool);
+        // The status bar's last look at this photo, with those commits in:
+        // the selection has moved, so its own observer no longer looks
+        // (Night 6, CodeRabbit on #804). Never fails the switch.
+        if (outgoing) {
+          const mark = await projectMarkOf(tool).catch(() => null);
+          if (mark) observeLeavingProjectDocument(outgoing, mark);
+        }
+        return { undo, revision };
       };
       let liveUndo = 0;
       let liveRevision: number | undefined;

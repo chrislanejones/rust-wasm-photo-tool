@@ -243,6 +243,16 @@ export const text = {
   "resize.quality": "Quality",
   "resize.quality.info":
     "Lower is smaller. Relative to the quality the photo is stored at now. Type any value from 10 to 100 in the box.",
+  // The two ways to see the quick values, in a tall window.
+  "resize.view": "Quick values",
+  "resize.view.sliders": "Sliders",
+  "resize.view.grid": "Grid",
+  "resize.grid": "Scale and quality",
+  // One cell, as a screen reader says it.
+  "resize.grid.cell": "{scale} percent scale, quality {quality}, {width} by {height} pixels",
+  // One short line under the grid.
+  "resize.grid.readout": "{dimensions} · Quality {quality}%",
+  "resize.grid.weight.title": "What Apply would save, in this photo's own format ({format})",
   "resize.resampling": "Resampling",
   "resize.resampling.info":
     "Method is how pixels are resampled when the size changes: Lanczos3 is sharpest, Catmull-Rom is slightly softer and faster, Nearest keeps hard pixel edges for pixel art. It is never a change on its own — it is the kernel the next resize uses.",

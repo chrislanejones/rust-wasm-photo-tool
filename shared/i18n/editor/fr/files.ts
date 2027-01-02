@@ -164,6 +164,11 @@ export const files = {
 
   // Image Horse project (.ihorse)
   "files.project.pickerType": "Projet Image Horse",
+  // Ctrl+S found its .ihorse file changed on disk since this app last wrote or opened it (ADR-117 §8). {name} is the file's name.
+  "files.project.changed.title": "Ce fichier a changé",
+  "files.project.changed.body": "{name} a changé depuis la dernière fois qu'Image Horse l'a enregistré ou ouvert : dans un autre onglet, sur un autre appareil ou dans une autre application. Le remplacer fait perdre ces modifications.",
+  "files.project.changed.saveAs": "Enregistrer sous…",
+  "files.project.changed.replace": "Le remplacer",
   "files.project.pickFailed": "Le fichier n'a pas pu être lu.",
   "files.project.notProject": "Ce fichier n'est pas un projet Image Horse.",
   "files.project.notProjectOrDamaged": "Ce fichier n'est pas un projet Image Horse, ou il est endommagé.",
@@ -274,6 +279,14 @@ export const files = {
     "Échec de la synchronisation. Vos changements restent enregistrés sur cet appareil.",
   "files.status.syncRetry": "Réessayer",
   "files.status.maskEditing": "Modification du masque · le noir masque, le blanc révèle",
+  // The .ihorse file the photo is saved in, at the right of the status bar. {name} is the file's name;
+  // {key} is the save shortcut as this computer writes it (Ctrl+S, or ⌘S on a Mac).
+  "files.status.project.saved": "Enregistré",
+  "files.status.project.edited": "{name} · modifié",
+  "files.status.project.title": "Cette photo est enregistrée dans {name}. {key} l'y enregistre à nouveau.",
+  "files.status.project.title.download": "Cette photo est dans la copie que vous avez téléchargée, {name}. {key} télécharge une nouvelle copie.",
+  "files.status.project.edited.title": "Modifiée depuis son enregistrement dans {name}. {key} l'enregistre.",
+  "files.status.project.edited.title.download": "Modifiée depuis que vous avez téléchargé {name}. {key} télécharge une nouvelle copie.",
   "files.status.loading": "Chargement",
   "files.status.loading.title": "Chargement…",
   // How much room the undo history has left.

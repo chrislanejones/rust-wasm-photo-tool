@@ -16,7 +16,7 @@
 // over the limit as if it fitted. A miss says what was measured and offers
 // the two real ways out — a limit the file meets, or Resize & Compress.
 //
-// One search at a time, app-wide (`chain`). A change of document, size,
+// One search at a time, app-wide (lib/exportEncodeQueue). A change of document, size,
 // format, camera info, quality or limit aborts the running one between
 // encodes and starts again after a short pause; a result that arrives for
 // settings no longer on screen is dropped. Download writes the measured blob
@@ -33,9 +33,11 @@ import {
   limitBytes,
   limitThatFits,
   parseLimitKb,
+  resultHead,
   searchUnderLimit,
   type LimitOutcome,
 } from "@/lib/exportUnderLimit";
+import { queueExportEncode } from "@/lib/exportEncodeQueue";
 import type { ExportFormat } from "@/lib/exportImage";
 import { isSuperseded } from "@/lib/engine/superseded";
 import { useExportLimitStore } from "@/stores/useExportLimitStore";
@@ -50,14 +52,8 @@ const ERROR = "text-2xs text-destructive leading-relaxed";
 
 const NAME: Record<ExportFormat, string> = { jpeg: "JPEG", png: "PNG", webp: "WebP", avif: "AVIF" };
 
-/** "149 KB · WebP · Quality 19" — the result line, and Compare's summary. */
-function resultHead(t: ReturnType<typeof useT>, outcome: LimitOutcome): string {
-  const size = decimalKb(outcome.bytes);
-  const format = NAME[outcome.format];
-  return outcome.lossless ? `${size} · ${format}` : t("exportLimit.result", { size, format, quality: outcome.quality });
-}
-
-type PrepareLimitedExport = (choice: CameraInfo) => Promise<{
+import type { PrepareResponsiveSet } from "@/lib/responsiveSet";
+export type PrepareLimitedExport = (choice: CameraInfo) => Promise<{
   width: number;
   height: number;
   /** The capture every encode copies. */
@@ -79,6 +75,11 @@ export interface ExportSizeLimitProps {
   onResize: () => void;
 }
 
+/** A window open over the Export dialog: how to close it, or null. */
+export interface InnerWindow {
+  close: (() => void) | null;
+}
+
 /** What the dialog is handed (app/session/useExportSizeLimit): the row's
  *  props, plus how to write the measured file. */
 export type ExportSizeLimitWiring = ExportSizeLimitProps & {
@@ -89,13 +90,11 @@ export type ExportSizeLimitWiring = ExportSizeLimitProps & {
    *  recipe's own format when it falls on the other side of the canvas rule.
    *  The gallery entry's size can lag an unsaved crop (QC 12-14). */
   size?: { width: number; height: number };
+  /** The capture Responsive set makes its files from; omitted, no button. */
+  prepareSet?: PrepareResponsiveSet;
 };
 
-// One active search across every dialog instance: a reopened dialog's search
-// queues behind the aborted tail of the last one instead of encoding beside it.
-let chain: Promise<unknown> = Promise.resolve();
-
-export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize }: ExportSizeLimitProps) {
+export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize, innerRef }: ExportSizeLimitProps & { innerRef?: React.Ref<InnerWindow> }) {
   const t = useT();
   const enabled = useExportLimitStore((s) => s.enabled);
   const text = useExportLimitStore((s) => s.text);
@@ -111,6 +110,7 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
   const unitId = React.useId();
   // Compare Edited and Export (Night 2): over this dialog, on the measured file.
   const [comparing, setComparing] = React.useState(false);
+  React.useImperativeHandle(innerRef, () => ({ close: comparing ? () => setComparing(false) : null }), [comparing]);
 
   // Off screen ⇒ nothing measured is kept: closing the dialog, All images, a
   // recipe or a non-raster format all unmount the row.
@@ -130,36 +130,34 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
     useExportLimitStore.setState({ status: "waiting", outcome: null, render: null });
     const ac = new AbortController();
     const timer = window.setTimeout(() => {
-      chain = chain
-        .catch(() => {})
-        .then(async () => {
+      queueExportEncode(async () => {
+        if (ac.signal.aborted) return;
+        useExportLimitStore.setState({ status: "searching" });
+        try {
+          const p = await prepareRef.current(choice);
           if (ac.signal.aborted) return;
-          useExportLimitStore.setState({ status: "searching" });
-          try {
-            const p = await prepareRef.current(choice);
-            if (ac.signal.aborted) return;
-            if (!p) {
-              useExportLimitStore.setState({ status: "error" });
-              return;
-            }
-            const r = await searchUnderLimit({
-              format,
-              maxQuality,
-              targetBytes: limitBytes(kb),
-              encode: p.encode,
-              finalize: p.finalize,
-              signal: ac.signal,
-            });
-            if (!ac.signal.aborted) {
-              const render = { rgba: p.rgba, width: p.width, height: p.height };
-              useExportLimitStore.setState({ status: "done", outcome: r, render });
-            }
-          } catch (err) {
-            if (ac.signal.aborted || isSuperseded(err)) return;
-            console.error("Export size limit: measuring failed", err);
+          if (!p) {
             useExportLimitStore.setState({ status: "error" });
+            return;
           }
-        });
+          const r = await searchUnderLimit({
+            format,
+            maxQuality,
+            targetBytes: limitBytes(kb),
+            encode: p.encode,
+            finalize: p.finalize,
+            signal: ac.signal,
+          });
+          if (!ac.signal.aborted) {
+            const render = { rgba: p.rgba, width: p.width, height: p.height };
+            useExportLimitStore.setState({ status: "done", outcome: r, render });
+          }
+        } catch (err) {
+          if (ac.signal.aborted || isSuperseded(err)) return;
+          console.error("Export size limit: measuring failed", err);
+          useExportLimitStore.setState({ status: "error" });
+        }
+      });
     }, LIMIT_DEBOUNCE_MS);
     return () => {
       window.clearTimeout(timer);

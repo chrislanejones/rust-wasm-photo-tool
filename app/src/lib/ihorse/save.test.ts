@@ -14,28 +14,57 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { toast } from "sonner";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { saveIhorseWithToast } from "./save";
-import { forgetAllProjectHandles, projectHandleFor, rememberProjectHandle, type ProjectFileHandle } from "./saveTarget";
+import { useFileChangedStore, type FileChangedChoice } from "./fileChanged";
+import {
+  forgetAllProjectHandles,
+  projectHandleFor,
+  projectStampFor,
+  rememberProjectHandle,
+  stampOf,
+  type ProjectFileHandle,
+} from "./saveTarget";
+
+/** Wait for the "this file has changed" question, and answer it. */
+async function answer(choice: FileChangedChoice): Promise<string> {
+  await vi.waitFor(() => expect(useFileChangedStore.getState().question).not.toBeNull());
+  const q = useFileChangedStore.getState().question!;
+  q.answer(choice);
+  return q.name;
+}
 
 type Layer = { visible: boolean; opacity: number; mask?: unknown };
 let layers: Layer[] = [];
 
+/** A file on a disk: its date moves only when something writes to it. */
+let clock = 1000;
 function fakeHandle(name: string, over: Partial<ProjectFileHandle> = {}) {
   const written: Blob[] = [];
+  let disk = new File(["x"], name, { lastModified: ++clock });
   const handle: ProjectFileHandle = {
     kind: "file",
     name,
-    getFile: async () => new File(["x"], name),
-    createWritable: async () => ({
-      write: async (b: Blob) => {
-        calls.push(`write ${name}`);
-        written.push(b);
-      },
-      close: async () => {},
-      abort: async () => {},
-    }),
+    getFile: async () => disk,
+    createWritable: async () => {
+      let next: Blob = new Blob([]);
+      return {
+        write: async (b: Blob) => {
+          calls.push(`write ${name}`);
+          written.push(b);
+          next = b;
+        },
+        close: async () => {
+          disk = new File([next], name, { lastModified: ++clock });
+        },
+        abort: async () => {},
+      };
+    },
     ...over,
   };
-  return { handle, written };
+  /** Another tab, device or app writes the file. */
+  const touch = () => {
+    disk = new File(["someone else's"], name, { lastModified: ++clock });
+  };
+  return { handle, written, touch, disk: () => disk };
 }
 
 let picker: ReturnType<typeof vi.fn>;
@@ -61,6 +90,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  useFileChangedStore.getState().question?.answer("cancel");
   forgetAllProjectHandles();
   vi.unstubAllGlobals();
 });
@@ -182,5 +212,106 @@ describe("saveIhorseWithToast", () => {
     expect(toast.error).toHaveBeenCalledWith("Couldn't save the project.");
     expect(projectHandleFor("p1")).toBeUndefined();
     error.mockRestore();
+  });
+
+  describe("a file that changed on disk since this app wrote or opened it (Night 7, ADR-117 §8)", () => {
+    async function savedOnce() {
+      const file = fakeHandle("Trip.ihorse");
+      picker.mockResolvedValueOnce(file.handle);
+      await saveIhorseWithToast(opts);
+      calls.length = 0;
+      return file;
+    }
+
+    it("a save into a file nothing else touched doesn't ask", async () => {
+      const file = await savedOnce();
+      await expect(saveIhorseWithToast(opts)).resolves.toBe(true);
+      expect(useFileChangedStore.getState().question).toBeNull();
+      expect(file.written).toHaveLength(2);
+    });
+
+    it("asks before writing; Cancel builds and writes nothing, and leaves the other copy as it is", async () => {
+      const file = await savedOnce();
+      file.touch();
+      const theirs = file.disk();
+      const saving = saveIhorseWithToast(opts);
+      expect(await answer("cancel")).toBe("Trip.ihorse");
+      await expect(saving).resolves.toBe(false);
+      expect(calls).toEqual([]);
+      expect(file.disk()).toBe(theirs);
+      expect(projectHandleFor("p1")).toBe(file.handle);
+    });
+
+    it("Replace writes over it, and the next save doesn't ask again", async () => {
+      const file = await savedOnce();
+      file.touch();
+      const saving = saveIhorseWithToast(opts);
+      await answer("replace");
+      await expect(saving).resolves.toBe(true);
+      expect(calls).toEqual(["build", "write Trip.ihorse"]);
+      expect(projectStampFor("p1")).toEqual(stampOf(file.disk()));
+      await saveIhorseWithToast(opts);
+      expect(useFileChangedStore.getState().question).toBeNull();
+      expect(file.written).toHaveLength(3);
+    });
+
+    it("Save As asks where, writes the copy and never the changed file; later saves go to the copy", async () => {
+      const file = await savedOnce();
+      file.touch();
+      const theirs = file.disk();
+      const copy = fakeHandle("Trip copy.ihorse");
+      picker.mockResolvedValueOnce(copy.handle);
+      const saving = saveIhorseWithToast(opts);
+      await answer("saveAs");
+      await expect(saving).resolves.toBe(true);
+      expect(picker).toHaveBeenLastCalledWith(expect.objectContaining({ suggestedName: "Trip.ihorse", startIn: file.handle }));
+      expect(file.disk()).toBe(theirs);
+      expect(copy.written).toHaveLength(1);
+      expect(projectHandleFor("p1")).toBe(copy.handle);
+    });
+
+    it("a size change with the same date counts too", async () => {
+      const file = await savedOnce();
+      const same = file.disk().lastModified;
+      (file.handle as { getFile: () => Promise<File> }).getFile = async () =>
+        new File(["a different length"], "Trip.ihorse", { lastModified: same });
+      const saving = saveIhorseWithToast(opts);
+      await answer("cancel");
+      await expect(saving).resolves.toBe(false);
+    });
+
+    it("a photo switch while it asks saves nothing, whatever the answer", async () => {
+      const file = await savedOnce();
+      file.touch();
+      const saving = saveIhorseWithToast(opts);
+      await vi.waitFor(() => expect(useFileChangedStore.getState().question).not.toBeNull());
+      useGalleryStore.setState({ activePhotoId: "p2", documentPhotoId: "p2" });
+      await answer("replace");
+      await expect(saving).resolves.toBe(false);
+      expect(calls).toEqual([]);
+    });
+
+    it("a file kept from before Night 7, with nothing known about it, is written without asking, once", async () => {
+      const file = fakeHandle("Old.ihorse");
+      rememberProjectHandle("p1", file.handle); // no stamp
+      file.touch();
+      await expect(saveIhorseWithToast(opts)).resolves.toBe(true);
+      expect(useFileChangedStore.getState().question).toBeNull();
+      expect(projectStampFor("p1")).toEqual(stampOf(file.disk()));
+      file.touch();
+      const saving = saveIhorseWithToast(opts);
+      await answer("cancel");
+      await expect(saving).resolves.toBe(false);
+    });
+
+    it("a file that has gone when it is checked is forgotten, with Save As offered", async () => {
+      const file = await savedOnce();
+      (file.handle as { getFile: () => Promise<File> }).getFile = async () => {
+        throw new DOMException("gone", "NotFoundError");
+      };
+      await expect(saveIhorseWithToast(opts)).resolves.toBe(false);
+      expect(vi.mocked(toast.error).mock.lastCall![0]).toBe("Couldn't find Trip.ihorse any more. It may have been moved or deleted.");
+      expect(projectHandleFor("p1")).toBeUndefined();
+    });
   });
 });

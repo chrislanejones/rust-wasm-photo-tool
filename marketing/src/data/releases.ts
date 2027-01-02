@@ -36,6 +36,55 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.18",
+    date: "2027-01-02",
+    headline: "Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.",
+    tryIt: {
+      path: "Press Alt+E, stay on Selected image, pick WebP, then press Compare qualities…",
+      limit: "For JPEG, WebP and AVIF, with no recipe picked and Limit file size off.",
+    },
+    entries: [
+      { tag: "feature", text: "Compare qualities: in Export, see the same detail at quality 50, 70, 80 and 90 side by side, each with its real file size. Download saves the very file you picked." },
+      { tag: "feature", text: "Responsive set: save one photo at up to four widths, as WebP, AVIF and JPEG, in one ZIP for a web page. An HTML example is optional, and nothing is enlarged." },
+      { tag: "feature", text: "Resize & Compress has a grid where there's room: one click sets scale and quality together. Nothing is saved until Apply." },
+      { tag: "feature", text: "The status bar names the project file a photo is saved in, and says when your edits aren't in it yet." },
+      { tag: "feature", text: "Ctrl+S asks before it writes over a project file that changed somewhere else, such as in another tab or a synced folder: replace it, save a copy, or cancel. Chrome and Edge." },
+      { tag: "fix", text: "A file you open keeps its own size: an icon or a logo with clear margins exports at the size it was saved at, not trimmed to what's drawn. A pasted picture is still trimmed. For a photo already in your gallery, open the original file again." },
+      { tag: "fix", text: "An edit made just before you reload the page is kept." },
+      { tag: "fix", text: "Escape closes only the Compare window, not Export behind it." },
+      { tag: "fix", text: "The gallery's Inbox button is as tall as its neighbors when the row shrinks to icons." },
+      { tag: "ui", text: "Naji in the Snow, a 15-layer winter scene, replaces the Christmas nativity in the website's layered-file viewers." },
+      { tag: "fix", text: "The website says that Photoshop files open and save in the editor. They have since v10.3; the site still called it being built." },
+    ],
+  },
+  {
+    version: "v10.17",
+    date: "2026-12-31",
+    headline: "An edit made just before you switch photos is kept when you come back, and the gallery's Full screen button fits its row and is off when you are signed out.",
+    entries: [
+      { tag: "fix", text: "An edit made just before switching to another photo is no longer lost when you come back. It could happen to a photo you had edited and reopened earlier." },
+      { tag: "fix", text: "The gallery's Full screen button is as tall as its neighbors, and is off when you are signed out instead of opening sign-in." },
+      { tag: "infra", text: "A cloud save, a share link and Send to phone were tried signed in on the live editor, and all three work." },
+    ],
+  },
+  {
+    version: "v10.16",
+    date: "2026-12-31",
+    headline: "An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.",
+    tryIt: {
+      path: "Press Ctrl+O and open an .ihorse project, change something, then press Ctrl+S. It is saved in the file you opened.",
+      limit: "Chrome and Edge only; other browsers download a copy. The browser asks for permission the first time, and again after a reload.",
+    },
+    entries: [
+      { tag: "feature", text: "In Chrome and Edge, a project opened with Ctrl+O, or dropped on the window, saves back into its own file. A reload remembers which file it was." },
+      { tag: "feature", text: "The online edit backup leaves your undo steps out, so the picture from before a blur or an erase stays in your browser. A backup made before this keeps its steps until you back that photo up again or delete it." },
+      { tag: "feature", text: "Send a correction: in the editor and on every Spanish and French page, a link opens Contact with the page and its words filled in. Nothing is sent until you press Send." },
+      { tag: "fix", text: "The Perspective panel's status line wraps instead of being cut off, in every language." },
+      { tag: "fix", text: "The emoji picker's search box and group names are in Spanish and French, and a wrong address on the site gets its 404 page in the right language with scripts off too." },
+      { tag: "infra", text: "The editor, all 160 pages and 901 voice phrases were checked in US and British English, Spanish and French. No native speaker has read the translations yet." },
+    ],
+  },
+  {
     version: "v10.15",
     date: "2026-12-30",
     headline: "Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.",

@@ -56,7 +56,11 @@ const CAPTURE_MAGIC: u32 = 0x49_48_43_53;
 /// v4 appends the MASK trailer: each layer's mask and Color Overlay, live and
 /// in every step, which no version before it carried (a reload or a photo
 /// switch came back without them).
-const CAPTURE_VERSION: u32 = 4;
+/// v5 (ADR-127) appends the FRAM tail: the document's frame, and each step's.
+const CAPTURE_VERSION: u32 = 5;
+
+/// "FRAM" (little-endian), the frame tail's tag.
+const FRAME_TAG: u32 = 0x4D_41_52_46;
 
 /// A layer's `mask_ref` meaning "no mask".
 const NO_MASK: u32 = u32::MAX;
@@ -200,6 +204,10 @@ impl ImageHorseTool {
     ///       active_layer_id(4)
     ///     } × n
     ///   } × N
+    ///   -- v5, the FRAM tail (ADR-127), always last:
+    ///   "FRAM"(4) count(4) { kind(4) [ x(4) y(4) w(4) h(4) if kind != 0 ] } × count
+    ///                    -- the live document, each undo step, each redo
+    ///                    -- step, then every branch step written above
     /// ```
     ///
     /// A branch step's `composite` names one the frame already carries: 0 is
@@ -407,7 +415,24 @@ impl ImageHorseTool {
             log_undo: log_undo.len(),
             log_redo: log_redo.len(),
         };
-        self.write_branch_tail(&mut f, &mut pool, &mut masks, &tail);
+        let branch_frames = self.write_branch_tail(&mut f, &mut pool, &mut masks, &tail);
+
+        // ── v5: the FRAM tail (ADR-127) ─────────────────────────────────────
+        let frames: Vec<Option<crate::frame::DocFrame>> = std::iter::once(self.frame)
+            .chain(log_undo.iter().map(|s| s.frame))
+            .chain(self.hist.undo_stack.iter().map(|s| s.frame))
+            .chain(log_redo.iter().map(|s| s.frame))
+            .chain(self.hist.redo_stack.iter().map(|s| s.frame))
+            .chain(branch_frames)
+            .collect();
+        f.u32(FRAME_TAG);
+        f.u32(frames.len() as u32);
+        for frame in frames {
+            match frame {
+                None => f.u32(0),
+                Some(frame) => frame.parts().into_iter().for_each(|v| f.u32(v)),
+            }
+        }
 
         // Only the PNGs and masks this save used are kept, as with
         // `SavePngs`, branch steps' included.
@@ -541,6 +566,7 @@ pub(crate) struct LogStep {
     layers: Vec<StepLayerRecord>,
     prints: Vec<PixelPrint>,
     active_id: u32,
+    frame: Option<crate::frame::DocFrame>,
 }
 
 /// What `log_step_body` builds for one op position; a `LogStep` is this
@@ -960,6 +986,7 @@ impl ImageHorseTool {
                             layers: body.layers.clone(),
                             prints: body.prints.clone(),
                             active_id: body.active_id,
+                            frame: doc.frame,
                         });
                     }
                 }
@@ -1650,6 +1677,20 @@ mod capture_tests {
             };
             (mask, overlay)
         }
+        fn peek(&self) -> u32 {
+            u32::from_le_bytes(self.b[self.p..self.p + 4].try_into().unwrap()) // allow: rust-panic
+        }
+        /// The FRAM tail (v5): `[kind, x, y, w, h]` per document, None for
+        /// one without a frame.
+        fn frames(&mut self) -> Vec<Option<[u32; 5]>> {
+            assert_eq!(self.u32(), super::FRAME_TAG, "the FRAM tail");
+            (0..self.u32())
+                .map(|_| match self.u32() {
+                    0 => None,
+                    kind => Some([kind, self.u32(), self.u32(), self.u32(), self.u32()]),
+                })
+                .collect()
+        }
     }
 
     /// (mask slot, overlay (r, g, b, opacity)) as the MASK trailer has them.
@@ -1670,7 +1711,7 @@ mod capture_tests {
         let mut r = Read { b: &blob, p: 0 };
 
         assert_eq!(r.u32(), 0x49_48_43_53, "magic");
-        assert_eq!(r.u32(), 4, "version");
+        assert_eq!(r.u32(), 5, "version");
         assert_eq!(r.u32(), t.width(), "canvas width");
         assert_eq!(r.u32(), t.height(), "canvas height");
 
@@ -1763,6 +1804,8 @@ mod capture_tests {
                 assert_eq!(r.style(), (None, None), "step layer: no mask, no overlay");
             }
         }
+        // v5: the FRAM tail. This document was never told where a file sits.
+        assert_eq!(r.frames(), vec![None; 1 + undo + redo]);
         assert_eq!(
             r.p,
             blob.len(),
@@ -1844,6 +1887,10 @@ mod capture_tests {
         pub(super) branches: Vec<BranchRead>,
         /// Where the BRCH tail starts: the frame's length when there is none.
         pub(super) tail_at: usize,
+        /// Where BRCH ends and the FRAM tail starts.
+        pub(super) tail_end: usize,
+        /// The FRAM tail: live, undo steps, redo steps, branch steps.
+        pub(super) frames: Vec<Option<[u32; 5]>>,
     }
 
     /// One branch out of the BRCH tail, its steps read like undo steps.
@@ -1861,7 +1908,7 @@ mod capture_tests {
     pub(super) fn read_frame(blob: &[u8]) -> Frame3 {
         let mut r = Read { b: blob, p: 0 };
         assert_eq!(r.u32(), 0x49_48_43_53);
-        assert_eq!(r.u32(), 4, "a v4 frame");
+        assert_eq!(r.u32(), 5, "a v5 frame");
         r.u32();
         r.u32();
         let canvas = r.blob().to_vec();
@@ -1955,12 +2002,8 @@ mod capture_tests {
         // ── The BRCH tail (ADR-113): only with forks on and branches held.
         let tail_at = r.p;
         let mut branches = Vec::new();
-        if r.p < blob.len() {
-            assert_eq!(
-                r.u32(),
-                super::branches::BRANCH_TAG,
-                "the only tail is BRCH"
-            );
+        if r.peek() == super::branches::BRANCH_TAG {
+            r.u32();
             for _ in 0..r.u32() {
                 let kind = r.u32();
                 if kind == super::POOL_BYTES {
@@ -2040,7 +2083,9 @@ mod capture_tests {
                 });
             }
         }
-        assert_eq!(r.p, blob.len(), "v4 frame fully consumed");
+        let tail_end = r.p;
+        let frames = r.frames();
+        assert_eq!(r.p, blob.len(), "v5 frame fully consumed");
         let redo = stacks.pop().unwrap(); // allow: rust-panic
         let undo = stacks.pop().unwrap(); // allow: rust-panic
         Frame3 {
@@ -2053,6 +2098,8 @@ mod capture_tests {
             live_styles,
             branches,
             tail_at,
+            tail_end,
+            frames,
         }
     }
 
@@ -3083,7 +3130,26 @@ mod capture_tests {
         for _ in 0..l {
             assert_eq!(r.style(), (None, None));
         }
+        assert_eq!(r.frames(), vec![None], "empty-document frame");
         assert_eq!(r.p, blob.len(), "empty-document frame must parse cleanly");
+    }
+
+    /// ADR-127: the live document's frame and every step's, in stack order.
+    #[test]
+    fn capture_v5_carries_the_frame_of_every_step() {
+        let mut t = ImageHorseTool::new(40, 30);
+        t.load_image(&solid(40, 30, [10, 20, 30, 255]));
+        t.set_frame(1, 0, 0, 40, 30);
+        t.set_artboard_border(5, 0, 0, 0, 0);
+        t.clear_history();
+        t.adjust_brightness(0.1);
+        t.crop(6, 6, 20, 10);
+        t.adjust_brightness(0.1);
+        assert!(t.undo());
+        let f = read_frame(&t.capture_state());
+        let file = Some([1, 5, 5, 40, 30]);
+        assert_eq!((f.undo.len(), f.redo.len()), (2, 1));
+        assert_eq!(f.frames, vec![None, file, file, None], "live, undo, redo");
     }
 
     // ── v4, the MASK trailer ─────────────────────────────────────────────

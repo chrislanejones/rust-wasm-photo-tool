@@ -19,6 +19,10 @@
 use crate::ops::{apply, Brush, Document, Op, TextParams};
 use crate::ImageHorseTool;
 
+/// What a document with a frame (a bordered one here) writes in front of its
+/// first op: `Op::Frame` and the join (ADR-127). No undo step of its own.
+const FRAME_OPS: usize = 2;
+
 /// Deterministic multi-band RGBA test image (opaque, banded rows with a
 /// vertical seam) — busy enough that a misplaced dab or offset shows up.
 fn seed_pixels(w: u32, h: u32) -> Vec<u8> {
@@ -786,7 +790,7 @@ fn restored_artboard_document_reports_its_log_depth_not_zero() {
     stroke(&mut t, (16.0, 16.0), (60.0, 40.0), "#ff0000");
     stroke(&mut t, (20.0, 50.0), (70.0, 20.0), "#0044ff");
     let total = t.oplog_op_count() as u32;
-    assert_eq!(total, 2);
+    assert_eq!(total as usize, FRAME_OPS + 2);
 
     let base_png = t.oplog_keyframe_png(0);
     let base_ann = t.oplog_keyframe_annotations(0);
@@ -795,7 +799,8 @@ fn restored_artboard_document_reports_its_log_depth_not_zero() {
     // Reload at cursor 1: one op behind the tip — both directions populated.
     let mut t2 = ImageHorseTool::new(64, 48);
     t2.set_oplog_undo(true);
-    assert!(t2.oplog_restore_png(&base_png, &base_ann, &frames, 1));
+    let one_step = FRAME_OPS as u32 + 1;
+    assert!(t2.oplog_restore_png(&base_png, &base_ann, &frames, one_step));
     assert_eq!(t2.layer_count(), 2, "the artboard Canvas was rebuilt");
     assert_eq!(t2.undo_count(), 1, "undo depth = the log cursor, not 0");
     assert_eq!(t2.redo_count(), 1, "redo depth = ops past the cursor");
@@ -858,7 +863,11 @@ fn default_artboard_document_records_ops_and_undo_replays_byte_identically() {
     stroke(&mut t, (20.0, 50.0), (70.0, 20.0), "#0044ff");
     let h2 = composite_hash(&mut t);
 
-    assert_eq!(t.oplog_op_count(), 2, "a DEFAULT document RECORDS (was: 0)");
+    assert_eq!(
+        t.oplog_op_count(),
+        FRAME_OPS + 2,
+        "a DEFAULT document RECORDS (was: 0)"
+    );
     assert!(
         t.oplog_active(),
         "the log is live on a Canvas + Photo document"
@@ -911,7 +920,7 @@ fn a_second_content_layer_still_leaves_oplog_scope() {
     stroke(&mut t, (20.0, 20.0), (40.0, 40.0), "#00ff00");
     assert_eq!(
         t.oplog_op_count(),
-        1,
+        FRAME_OPS + 1,
         "the second layer's stroke is NOT recorded"
     );
     assert!(
@@ -938,7 +947,7 @@ fn editing_the_canvas_layer_leaves_scope_instead_of_recording_onto_the_photo() {
     t.set_oplog_undo(true);
     stroke(&mut t, (16.0, 16.0), (60.0, 40.0), "#ff0000");
     let h1 = composite_hash(&mut t);
-    assert_eq!(t.oplog_op_count(), 1);
+    assert_eq!(t.oplog_op_count(), FRAME_OPS + 1);
 
     let canvas_id = t.layers[0].id;
     assert!(t.set_active_layer(canvas_id), "the user selects the Canvas");
@@ -946,7 +955,7 @@ fn editing_the_canvas_layer_leaves_scope_instead_of_recording_onto_the_photo() {
 
     assert_eq!(
         t.oplog_op_count(),
-        1,
+        FRAME_OPS + 1,
         "the canvas stroke was NOT recorded as a content op"
     );
     assert!(
@@ -974,7 +983,7 @@ fn canvas_document_persist_restore_round_trip_rebuilds_the_fill() {
         stroke(&mut t, (12.0, y), (70.0, y + 2.0), "#3366cc");
     }
     let total = t.oplog_op_count() as u32;
-    assert_eq!(total, 6);
+    assert_eq!(total as usize, FRAME_OPS + 6);
     let h_full = composite_hash(&mut t);
 
     // "Persist" — exactly what the JS write path pulls out.
@@ -1152,7 +1161,7 @@ fn the_apps_own_import_path_records_a_paint_stroke() {
     assert!(!t.oplog_is_broken(), "and not broken");
     assert_eq!(
         t.oplog_op_count(),
-        1,
+        FRAME_OPS + 1,
         "a paint stroke on the document the app ACTUALLY creates must record"
     );
 }
@@ -1235,7 +1244,7 @@ fn app_flow_stroke_persist_restore_keeps_the_canvas() {
     t.set_oplog_undo(true);
     stroke(&mut t, (16.0, 16.0), (60.0, 40.0), "#ff0000");
 
-    assert_eq!(t.oplog_op_count(), 1, "the stroke recorded");
+    assert_eq!(t.oplog_op_count(), FRAME_OPS + 1, "the stroke recorded");
     let len = t.oplog_op_count() as u32;
     let frames = t.oplog_encoded_ops(0, len);
     let base_px = t.oplog_keyframe_pixels_rgba(0);
@@ -1849,7 +1858,7 @@ fn a_preset_on_the_default_artboard_document_undoes_on_the_oplog_path() {
     let h0 = composite_hash(&mut t);
     assert!(preset(&mut t, VIVID));
     let h1 = composite_hash(&mut t);
-    assert_eq!(t.oplog_op_count(), 1);
+    assert_eq!(t.oplog_op_count(), FRAME_OPS + 1);
     assert!(!t.oplog_is_broken());
 
     assert!(t.undo());
@@ -2112,7 +2121,8 @@ fn adjustments_releases_reset_and_reload_preserve_every_undo_step() {
             hashes.push(adjust_release(&mut t, a));
         }
         assert_eq!(hashes[3], hashes[0], "reset is exact even after clipping");
-        assert_eq!(t.oplog_op_count(), 4);
+        let lead = if artboard { FRAME_OPS } else { 0 };
+        assert_eq!(t.oplog_op_count(), lead + 4);
         assert_eq!(t.undo_count(), 4);
         let mut t = restored_tool(&t);
         assert_eq!(composite_hash(&mut t), hashes[4]);
@@ -2158,11 +2168,13 @@ fn auto_tone_is_one_adjustments_release_that_survives_reload() {
         let a = [v[0], v[1], 100.0, v[2], v[3], 0.0, 0.0];
         let after = adjust_release(&mut t, a);
         assert_ne!(after, before, "Auto moved the dark photo");
-        assert_eq!(t.oplog_op_count(), 1, "one op");
+        let lead = if artboard { FRAME_OPS } else { 0 };
+        assert_eq!(t.oplog_op_count(), lead + 1, "one op");
         assert_eq!(t.undo_count(), 1, "one undo step");
-        let ops = crate::ops::decode_op_frames(&t.oplog_encoded_ops(0, 1)).expect("frames"); // allow: rust-panic
+        let ops =
+            crate::ops::decode_op_frames(&t.oplog_encoded_ops(0, lead as u32 + 1)).expect("frames"); // allow: rust-panic
         assert_eq!(
-            ops[0],
+            ops[lead],
             Op::Adjustments {
                 new_session: true,
                 brightness: a[0],

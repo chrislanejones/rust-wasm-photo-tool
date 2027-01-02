@@ -149,14 +149,14 @@ export function ExportPane({
   };
 
   // The sample project ships with the app (scripts/make-sample-ihorse.mjs
-  // builds it) but is NOT precached: at 12 MB it is fetched when asked for, so
+  // builds it) but is NOT precached: at 4 MB it is fetched when asked for, so
   // it needs the network once, and costs nothing for anyone who never opens it.
   const handleOpenSample = async () => {
     setBusy("sample");
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}samples/gifts-at-the-manger.ihorse`);
+      const res = await fetch(`${import.meta.env.BASE_URL}samples/naji-in-the-snow.ihorse`);
       if (!res.ok) throw new Error(`sample project: HTTP ${res.status}`);
-      const file = new File([await res.blob()], "Gifts at the Manger.ihorse");
+      const file = new File([await res.blob()], "Naji in the Snow.ihorse");
       await handleOpenProject(file);
     } catch (err) {
       console.error("Open sample project failed:", err);

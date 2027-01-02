@@ -1,0 +1,57 @@
+// Fixture generator (ADR-127): a photo with clear margins on the default
+// artboard, painted on, cropped and painted again, as op log v19 wrote it on
+// master a0ea033c (v10.16), before Op::Frame existed. Not part of the suite:
+// copy to tests/zz_capture.rs and run with
+// OUT=<dir> cargo test --features tiles --test zz_capture -- --ignored
+use stamp_tool::ImageHorseTool;
+
+#[test]
+#[ignore]
+fn capture() {
+    let out = std::env::var("OUT").expect("OUT"); // allow: rust-panic
+    let (w, h) = (80u32, 60u32);
+    let mut px = vec![0u8; (w * h * 4) as usize];
+    for y in 10..46u32 {
+        for x in 30..54u32 {
+            let i = ((y * w + x) * 4) as usize;
+            px[i..i + 4].copy_from_slice(&[(x * 4) as u8, (y * 5) as u8, 90, 255]);
+        }
+    }
+    let mut t = ImageHorseTool::new(w, h);
+    t.load_image(&px);
+    t.set_artboard_border(10, 0, 0, 0, 0);
+    t.clear_history();
+    t.set_oplog_undo(true);
+    t.recomposite();
+    let paint = |t: &mut ImageHorseTool, x: f64, y: f64| {
+        t.paint_down(x, y, 6.0, "#ef4444", 1.0, 1.0, "off");
+        t.paint_move(x + 5.0, y + 5.0);
+        t.paint_up();
+        t.recomposite();
+    };
+    paint(&mut t, 18.0, 20.0);
+    t.crop(12, 12, 18, 22);
+    t.recomposite();
+    paint(&mut t, 6.0, 9.0);
+    let n = t.oplog_op_count() as u32;
+    let fnv = |px: &[u8]| {
+        px.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+            (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3)
+        })
+    };
+    std::fs::write(format!("{out}/frames.bin"), t.oplog_encoded_ops(0, n)).unwrap(); // allow: rust-panic
+    std::fs::write(format!("{out}/annotations.bin"), t.oplog_keyframe_annotations(0)).unwrap(); // allow: rust-panic
+    std::fs::write(format!("{out}/base.png"), t.oplog_keyframe_png(0)).unwrap(); // allow: rust-panic
+    let live = fnv(&t.get_image_data());
+    let bounds = t.export_bounds();
+    let mut before = Vec::new();
+    while t.undo() {
+        t.recomposite();
+        before.push((t.export_bounds(), format!("{:#018x}", fnv(&t.get_image_data()))));
+    }
+    std::fs::write(
+        format!("{out}/meta.txt"),
+        format!("ops {n} fnv {live:#018x} export {bounds:?} undone {before:?}"),
+    )
+    .unwrap(); // allow: rust-panic
+}

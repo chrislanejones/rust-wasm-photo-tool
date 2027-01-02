@@ -158,6 +158,8 @@ export const GLOSSARY_ALLOWED: readonly Allowed[] = [
       "site/featureCards/resize-compress.title",
       "site/featureCards/batch-resize-compress.title",
       "site/featureNotes/batch-resize-compress.detail",
+      "site/featureNotes/compare-qualities.detail",
+      "site/featureNotes/v10.18.3",
       "site/comingItems/pagespeed.body",
       "site/comingItems/pagespeed.catch",
     ],

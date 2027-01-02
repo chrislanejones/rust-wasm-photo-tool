@@ -135,6 +135,89 @@ save of a photo asks where; Ctrl+S then writes into that file; Save As
   writes back into it, after the browser's permission prompt. (Night 5 gives
   the open picker and a drop the same.)
 
+### 7. The status bar says which file, and whether it is behind (12-31-2026, Night 6)
+
+Once Ctrl+S writes into a file, the person needs to know which file, and
+whether it holds the photo as it is now. The status bar names the file
+(`Holiday card.ihorse`, with a check) and adds **· edited** once the photo has
+changed since its last save into it. Where a save is a download, it names the
+copy, and its tooltip says Ctrl+S downloads a new one. Nothing is shown until
+the photo is saved into a file, or opened from one it saves back into.
+
+- **What counts as an edit.** The engine's edit revision (every history
+  change: an edit, an undo, a redo, a branch; texts and shapes are history
+  steps too) and the gallery's `layerRevision` (visibility, opacity, a
+  rename, the active layer: no undo step). Both only go up. Not
+  `annotationsRevision`: a load bumps it just before it says the document
+  changed. Not the undo count, which comes back to a saved value on a
+  different document (autosaveMark.ts).
+- **Read from the engine itself** (`oplog_edit_revision()`), not from its
+  React mirror, which can be a frame behind.
+- **Never a false "saved".** A false "edited" costs a needless Ctrl+S; a
+  false "saved" lets someone close the tab on work that isn't in the file.
+  So a photo stays edited until a save, even when Undo comes back to the
+  saved state. A save (or an open) takes its baseline before the project is
+  built (just after it is restored), and every look at the photo while it
+  runs is kept with it: an edit made meanwhile reads edited when it lands.
+  A result that replaces the photo's pixels (an AI result) reads edited at
+  once, since its new load would otherwise look like the photo coming back.
+  A file stored before Night 6, whose state is not known, reads edited. If
+  writing "edited" to the stored row fails, the app tries to remove the row
+  instead (in its own transaction), so that after a reload the photo has no
+  file rather than one that reads saved. If that fails too, it is only
+  logged, and the row can still read saved after a reload.
+- **One load at a time.** The engine's revision is only comparable within
+  one load of one engine. A photo that comes back from a switch or a reload
+  starts a new baseline and keeps its state from before. Nothing is compared
+  while a switch is in flight (`activePhotoId !== documentPhotoId`), except
+  one last look at the photo being left, after the switch has committed what
+  was still open on it (an unapplied adjustment, a text being typed) and
+  while the engine still holds it.
+- **Kept across a reload** on the photo's row in `image-horse-project-files`
+  (an `edited` field beside the handle, written in turn with the photo's
+  other writes). A download is noted in memory only: there is no file to
+  come back to.
+- **The shortcut as this computer writes it** in the tooltips (⌘S on a Mac),
+  passed in as `{key}` rather than written into the strings.
+- **Not built:** a warning when closing the tab with unsaved changes. The
+  autosave keeps the work in the browser either way, so the warning would be
+  about the file, not the work; ask before adding a prompt to every close.
+
+### 8. A save asks before it writes over a file that changed elsewhere (01-01-2027, Night 7)
+
+Ctrl+S writes into the same file every time (§6). If anything else wrote to
+that file since (this project open in another tab, a sync service such as
+Dropbox bringing in another device's copy, another app), the write would
+replace that work without a word. So a save checks first, and asks.
+
+- **What it compares.** The file's date (`lastModified`) and size as this app
+  last wrote or opened it, against the file as it is now. A write that left
+  both exactly as they were is not caught; anything real changes the date.
+  The bytes are not hashed: reading a large project back on every Ctrl+S
+  costs more than a date and a size tell apart.
+- **When it is taken.** Read back right after every write, and from the
+  `File` an open read (the open picker, a drop, the desktop), so an open
+  whose file changes before its first save asks too.
+- **The question.** "This file has changed: {name} has changed since Image
+  Horse last saved or opened it." **Replace it** writes, **Save As…** asks
+  where (its click is the gesture the picker needs), and **Cancel**, Escape
+  or closing the dialog writes nothing. Nothing is built before the answer.
+  If the engine holds another photo by the time it is answered, nothing is
+  saved. One `ConfirmDialog` with a third, plain button
+  (`components/ProjectFileChangedDialog.tsx`, asked through
+  `lib/ihorse/fileChanged.ts`).
+- **Kept across a reload** on the photo's row in `image-horse-project-files`
+  (a `stamp` field beside the handle), so the first Ctrl+S after a reload
+  still knows.
+- **Not known: write, as before.** A pair stored before Night 7 has no stamp,
+  nor does a file that could not be read back after a write. That save writes
+  without asking and records one; every later save checks.
+- **A file that has gone** when it is checked (moved, renamed or deleted) is
+  the existing path: the photo forgets it, and the toast offers Save As.
+- **Not built:** merging the two versions, or showing what changed; a check
+  between the question and the write (the window is the build's few seconds);
+  a check on downloads, which never write over anything.
+
 ## Consequences
 
 - `.ihorse` keeps what `.ora` loses, and `.ora` stays for other editors.

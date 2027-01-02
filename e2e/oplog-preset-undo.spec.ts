@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { FRAME_OPS } from "./frame-harness";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Enhance › Presets is RECORDED in the op log (op-log v13, issue #37, ADR-090).
@@ -108,14 +109,14 @@ async function probe(page: Page): Promise<Probe> {
 
 /** The recorded frame, decoded by hand: `[u32 len][version][variant][5 × f64 LE]`. */
 async function recordedFrame(page: Page): Promise<{ version: number; variant: number; values: number[] }> {
-  return page.evaluate(async () => {
+  return page.evaluate(async (at) => {
     type T = { oplog_encoded_ops: (from: number, to: number) => Promise<Uint8Array> };
     const t = (window as unknown as { __ihTool: T }).__ihTool;
-    const b = await t.oplog_encoded_ops(0, 1);
+    const b = await t.oplog_encoded_ops(at, at + 1);
     const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
     const values = [0, 1, 2, 3, 4].map((i) => dv.getFloat64(6 + i * 8, true));
     return { version: b[4], variant: b[5], values };
-  });
+  }, FRAME_OPS);
 }
 
 /** Keys the way a user presses them; a focused control can swallow shortcuts. */
@@ -158,14 +159,14 @@ test("a preset clicked in the panel is one recorded op, and undo/redo stay on th
   expect(applied.hash, "the preset changed the photo").not.toBe(before.hash);
   expect(applied.broken, "recording leaves the log healthy").toBe(false);
   expect(applied.status).toBe("recording");
-  expect(applied.ops, "hover recorded nothing; the click recorded one").toBe(1);
-  expect(applied.cursor).toBe(1);
+  expect(applied.ops, "hover recorded nothing; the click recorded one").toBe(FRAME_OPS + 1);
+  expect(applied.cursor).toBe(FRAME_OPS + 1);
 
   // The UI's values reach the op untouched, in the ADR-055 units
   // (PresetsSettings: Vivid = brightness 0, contrast 1.5, saturation 1.35,
   // shadows 0, highlights 10 — absolute 8-bit levels, not a fraction).
   const frame = await recordedFrame(page);
-  expect(frame.version, "written as op-log v19 (ADR-116 appended Op::SmartStroke); preset payload unchanged").toBe(19);
+  expect(frame.version, "written as op-log v20 (ADR-127 appended Op::Frame); preset payload unchanged").toBe(20);
   expect(frame.variant, "Op::TonalStack is index 23").toBe(23);
   expect(frame.values, "brightness, contrast, highlights, shadows, saturation").toEqual([0, 1.5, 10, 0, 1.35]);
 
@@ -174,14 +175,14 @@ test("a preset clicked in the panel is one recorded op, and undo/redo stay on th
   expect(undone.broken, "oplog_is_broken() after Ctrl+Z").toBe(false);
   expect(undone.status).toBe("recording");
   expect(undone.cursor, "the undo seeked the log").toBe(0);
-  expect(undone.ops, "the op stays as the redo tail").toBe(1);
+  expect(undone.ops, "the op stays as the redo tail").toBe(FRAME_OPS + 1);
   expect(undone.hash, "undo is byte-exact").toBe(before.hash);
 
   // Redo is Ctrl+Shift+Z in this app (useKeyboardShortcuts.ts); there is no Ctrl+Y.
   await key(page, "Control+Shift+z");
   const redone = await settled(page, 1);
   expect(redone.broken, "oplog_is_broken() after Ctrl+Shift+Z").toBe(false);
-  expect(redone.cursor).toBe(1);
+  expect(redone.cursor).toBe(FRAME_OPS + 1);
   expect(redone.hash, "redo is byte-exact").toBe(applied.hash);
 });
 
@@ -203,7 +204,7 @@ test("after a reload, the preset is still there and still one undo away on the o
   const resumed = await settled(page, 1);
   expect(resumed.hash, "the resumed document wears the preset, byte-exact").toBe(applied.hash);
   expect(resumed.broken).toBe(false);
-  expect(resumed.ops, "the log came back with its one op").toBe(1);
+  expect(resumed.ops, "the log came back with its one op").toBe(FRAME_OPS + 1);
 
   await key(page, "Control+z");
   const undone = await settled(page, 0);

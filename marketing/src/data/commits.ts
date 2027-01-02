@@ -7,10 +7,10 @@
 //
 // A squash merge counts as its PR's commits on the days they were written
 // (src/data/squash-prs.json), and a commit already in the log is never counted
-// twice. 593 squash merges: 583 credited to their commits' days,
+// twice. 627 squash merges: 617 credited to their commits' days,
 // 10 already in history, 0 on their merge day (no cache entry).
 //
-// 2324 commits across 197 active days, 2026-02-25 → 2026-12-30.
+// 2406 commits across 200 active days, 2026-02-25 → 2027-01-02.
 
 export const COMMITS: Record<string, number> = {
   "2026-02-25": 2,
@@ -209,5 +209,8 @@ export const COMMITS: Record<string, number> = {
   "2026-12-27": 11,
   "2026-12-28": 15,
   "2026-12-29": 29,
-  "2026-12-30": 73,
+  "2026-12-30": 84,
+  "2026-12-31": 44,
+  "2027-01-01": 24,
+  "2027-01-02": 3,
 };
