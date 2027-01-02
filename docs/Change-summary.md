@@ -13133,16 +13133,23 @@ No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 | --- | --- |
 | Export › Compare qualities | The same detail of the edited image at quality 50, 70, 80 and 90, at 100%, each with its whole file's measured size. Download writes the file that was picked, not a new encode. JPEG, WebP and AVIF, one image, with no recipe and Limit file size off (#810, #814) |
 | Export › Responsive set | One photo at 480, 768, 1200 and 1920 px by WebP, AVIF and JPEG, as one ZIP, with an optional HTML example. Nothing is enlarged. A stopped or failed set never downloads by itself, and only the missing files are made again (#810, #814) |
+| Export › Escape | Escape pressed just as Limit file size's Compare… opens closes only Compare, not Export behind it (#820) |
 | Resize & Compress › Grid | Where the panel has room, a Sliders / Grid switch: one click sets scale and quality together, as a draft until Apply (#810) |
 | Projects › Status bar | It names the `.ihorse` file a photo is saved in, and adds "edited" once the photo has changed since. A photo switch or a reload keeps it. Where a save is a download, it names the copy (ADR-117 §7, #804) |
 | Projects › Changed elsewhere | Ctrl+S checks the project file first. If something else changed it since (another tab, a sync service), it asks: Replace it, Save As… or Cancel. It compares the file's date and size, not its contents. A photo whose file was linked before this version saves once without asking (ADR-117 §8, #813) |
+| Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed, and so is an opened `.ora` or `.psd`. Photos already in the gallery export as they did; open the original file again to get its margins back (ADR-127, #803) |
+| Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
+| Saving edits | An edit made just before a page reload is kept: its log goes to disk in about 0.1 s, not after the 2 s pause. A reload at the very instant of an edit can still lose it, and a photo with several layers has no such log (#816) |
 | Gallery › Inbox | The button is as tall as its neighbors when the row shrinks to icons, and so is Full screen beside it (#812) |
 | Website › Winter | "Naji in the Snow", 15 layers, replaces the Christmas nativity in every layered-file viewer. The old sample addresses redirect (#811) |
-| Website › Out of date | The site said Photoshop files were "being built" in the editor; they have been built in since v10.3. What's coming no longer lists them, and says History forks survive a reload. Compare qualities, Responsive set, Photoshop, HEIC and the full-screen gallery have feature cards, in Spanish and French too. The Architecture page has the engine's real size, 1,116 KB |
+| Website › Out of date | The site said Photoshop files were "being built" in the editor; they have been built in since v10.3. What's coming no longer lists them, and says History forks survive a reload. Compare qualities, Responsive set, Photoshop, HEIC and the full-screen gallery have feature cards, in Spanish and French too. The Architecture page has the engine's real size, 1,127 KB |
 | Docs | `convex/README.md` lists the four tables and the functions it was missing. The docs contents say what is built. CLAUDE.md has the git routine. #799's row is only under v10.17 (#808) |
 
-No op-log, `PREFS_FORMAT`, photo format, backend or engine change. The editor's "Explore a sample project" still opens
-Gifts at the Manger.
+**Saved format:** the op log goes from v19 to v20, the only bump in this release (ADR-070). A saved edit, a cloud backup and
+an `.ihorse` project can also hold the file's size; older versions skip it. If this release is rolled back, a photo opens
+with its edit and exports trimmed, as before. A photo opened during the rollback loses its margins for good.
+
+No `PREFS_FORMAT` or backend change. The editor's "Explore a sample project" still opens Gifts at the Manger.
 
 Not checked: Safari and Firefox, and AVIF in Compare qualities with the real encoder. No native speaker has read the
 Spanish or French.
