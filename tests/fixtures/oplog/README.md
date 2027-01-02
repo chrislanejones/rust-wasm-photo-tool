@@ -1,7 +1,7 @@
-# Op-log fixtures — real v7 and v8 bytes, captured before v9 renumbers them
+# Op-log fixtures — real bytes from older formats, v7 to v18
 
-Every file here is **bytes a browser actually wrote to IndexedDB**, not bytes a
-test typed. They exist to answer one question that nothing in this repo asked
+The v7, v8 and v13 files are **bytes a browser actually wrote to IndexedDB**, and the
+v15 to v18 files were written by the engine itself. None are bytes a test typed. They exist to answer one question that nothing in this repo asked
 before: *after a change to the op-log format, does a file written by the
 PREVIOUS format still read?*
 
@@ -10,7 +10,7 @@ parallel branches (v6 and v8), and the v8 step shipped with the encode side
 reviewed and the decode side merged quietly. PR #187 renumbers v8 → v9; these
 are its oracle.
 
-Captured 2026-09-20, before the renumber.
+The v7 and v8 files were captured 2026-09-20, before the renumber.
 
 ## What each file is
 
@@ -25,6 +25,8 @@ Captured 2026-09-20, before the renumber.
 | `base-keyframe-276x276.png` | — | the base keyframe pixels at op 0. Byte-identical across all four captures, so one copy serves them all |
 | `v15-text-wrap.frames.bin` (+ `.annotations.bin`) | **15** | a boxed text, then an unboxed label. Engine-written by master `a83c8b70` (generator: `capture-text-align.rs.txt`), not a browser. Its writer could not replay its own box (33a), see the sidecar |
 | `v16-text-align.frames.bin` (+ `.annotations.bin`) | **16** | the same session, then Center and Right (ADR-104). Engine-written, same generator |
+| `v16-text-in-box.frames.bin` (+ `.annotations.bin`) | **16** | two boxed texts, then Center on the first and Bottom center on the second. Engine-written, generator `capture-text-in-box.rs.txt` |
+| `v17-text-border.frames.bin` (+ `.annotations.bin`) | **17** | a stamp with a 3 px border, a white speech bubble, then a 2 px border on the bubble. Engine-written, generator `capture-text-border.rs.txt` |
 | `v18-color-alpha.frames.bin` (+ `.annotations.bin`) | **18** | a text at alpha 128 (add + joined `TextColorAlpha`), a 60% rect stroke, a 50% double arrow, then the rect down to 25% (one `ShapeStrokeAlpha`). Engine-written (ADR-114, generator `capture-color-alpha.rs.txt`); `tests/oplog_v18_color_alpha.rs` |
 | `v18-strokes.frames.bin` (+ `.annotations.bin`) | **18** | a Regular Brush stroke across a hard edge, a soft 50% stabilized stroke, an Eraser stroke: three `Op::Stroke`. Engine-written by master `4f1ae868` (v9.98) before `Op::SmartStroke` existed (ADR-116, generator `capture-strokes-v18.rs.txt`); `tests/oplog_v19_smart_stroke.rs` |
 | `base-keyframe-strokes-160x120.png` | — | the base keyframe the `v18-strokes` fixture starts from |
@@ -90,14 +92,15 @@ This is how the first v7 capture attempt was caught: the preview server lost a
 port race, the capture ran against somebody else's v8 build, and the bytes said
 `8` while the folder said v7.
 
-## What is deliberately NOT here
+## Which tests read them
 
-No test consumes these yet. They are data. The natural first consumer is a
-`tests/oplog_v8_fixture_resume.rs` in the shape of the existing
-`tests/oplog_v3_resume.rs` — feed `frames.bin` + `base-annotations.v8.bin` +
-the keyframe PNG to the real `oplog_restore` and assert the document comes
-back — which is the check that would have caught the v8 collision. Writing it
-belongs to the v9 session, against the renumbered code.
+| Fixtures | Test |
+|---|---|
+| v7, v8 | `tests/oplog_v7_v8_fixture_resume.rs`, `tests/oplog_v8_text_settings_replay.rs` |
+| v13 | `tests/oplog_v13_fixture_resume.rs` |
+| v15, v16 | `tests/oplog_v16_text_align.rs` |
+| v17 | `tests/oplog_v17_text_border.rs` |
+| v18 | `tests/oplog_v18_color_alpha.rs`, `tests/oplog_v19_smart_stroke.rs` |
 
 ## v13 preset (2026-10-17)
 

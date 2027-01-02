@@ -29,7 +29,7 @@ The words themselves are in `shared/i18n/editor/` (the editor), `marketing/src/i
 
 | Command | It says | Fails the gate? |
 | --- | --- | --- |
-| `pnpm i18n:glossary` | A line that says a glossary word another way. `node scripts/i18n/glossary.mjs --list` prints the 132 waiting for a reader; a line allowed on purpose goes in `glossaryAllowed.ts` | Yes |
+| `pnpm i18n:glossary` | A line that says a glossary word another way. `node scripts/i18n/glossary.mjs --list` prints the ones waiting for a reader; a line allowed on purpose goes in `glossaryAllowed.ts` | Yes |
 | `pnpm i18n:stale` | Translations whose English changed since | No, it warns |
 | `pnpm exec playwright test e2e/i18n-fit.spec.ts` | A label cut off or too wide in the editor or on the phone, in Spanish and French. English is not measured | Yes |
 
