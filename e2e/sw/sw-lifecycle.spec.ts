@@ -45,8 +45,18 @@ const cached = (page: Page) =>
   });
 const registrations = (page: Page) =>
   page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+/** Have the browser look until it has found the build just deployed. One look is
+ *  not enough: it can join one under way, which read the site before that. */
 const update = (page: Page) =>
-  page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
+  page.evaluate(async () => {
+    const r = (await navigator.serviceWorker.getRegistration())!;
+    const had = [r.active, r.waiting, r.installing];
+    while ([r.active, r.waiting, r.installing].every((w) => w === null || had.includes(w))) {
+      await r.update();
+      await new Promise((done) => setTimeout(done, 200));
+      if (!(await navigator.serviceWorker.getRegistration())) return;
+    }
+  });
 const waiting = (page: Page) =>
   page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
 
@@ -332,6 +342,72 @@ test.describe("switch on", () => {
     await page.waitForTimeout(1000);
     const have = (await cached(page))[PACK].map((u) => new URL(u).pathname);
     expect(pack.filter((f) => !have.includes(f))).toEqual([]);
+  });
+
+  test("a build replaced by a later one just after the app opens: switches to the later one", async ({ page }) => {
+    await installed(page);
+    await deploy(page, "new");
+    await page.reload();
+    await page.evaluate(() => { (window as unknown as { __here: boolean }).__here = true; });
+    await expect.poll(() => waiting(page), { intervals: [50] }).toBe(true);
+    await deploy(page, "old"); // a third build, as far as the browser can tell
+    await update(page);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __here?: boolean }).__here ?? false).catch(() => true), { timeout: 30_000 })
+      .toBe(false);
+    await expect.poll(() => waiting(page)).toBe(false);
+  });
+
+  test("a new worker that takes longer than ten seconds to answer: still switches", async ({ page }) => {
+    await installed(page);
+    await deploy(page, "new");
+    const next = await deployedScript(page);
+    await page.addInitScript(() => {
+      const post = ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function (this: ServiceWorker, message: { type: string }, transfer: Transferable[]) {
+        window.setTimeout(() => post.call(this, message, transfer), message.type === "IH_SWITCH" ? 11_000 : 0);
+      } as typeof post;
+    });
+    await page.reload();
+    await expect.poll(() => running(page).catch(() => ""), { timeout: 30_000 }).toBe(next);
+  });
+
+  test("asked on a narrow window, answered on a wide one: the engine is there before the switch", async ({ page }) => {
+    await page.setViewportSize({ width: 500, height: 800 });
+    await installed(page, { pack: false });
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("pointerdown")); // so it asks
+      const post = ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function (this: ServiceWorker, message: { type: string }, transfer: Transferable[]) {
+        void caches.open("ih-editor-pack").then((c) => c.keys()).then((keys) => {
+          if (message.type === "IH_SWITCH") localStorage.setItem("pack-at-switch", String(keys.length));
+          post.call(this, message, transfer);
+        });
+      } as typeof post;
+    });
+    await deploy(page, "new");
+    await update(page);
+    await expect(page.getByText(ASK)).toBeVisible({ timeout: 30_000 });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole("button", { name: "Yes" }).click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("pack-at-switch")).catch(() => null), { timeout: 30_000 }).toBe("7");
+  });
+
+  test("the tab the worker came with, and a second one: no question when a photo opens", async ({ page, context }) => {
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForTimeout(4000); // past the check at the start
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+    const second = await context.newPage();
+    await second.goto("/");
+    await deploy(page, "new");
+    await update(page);
+    await expect.poll(() => waiting(page), { timeout: 30_000 }).toBe(true);
+    const checked = page.waitForRequest("**/version.json");
+    await openPhoto(page);
+    await checked;
+    await page.waitForTimeout(3000);
+    await expect(page.getByText(ASK)).toHaveCount(0);
   });
 
   test("two tabs: no switch and no question, and closing one lets the next open switch", async ({ page, context }) => {

@@ -133,9 +133,11 @@ async function switchTo(worker: ServiceWorker, stillClear = () => true): Promise
     else showUpdatePrompt(() => window.location.reload());
   };
   worker.addEventListener("statechange", reload);
-  const alone = (await ask<{ alone: boolean }>(worker, "IH_SWITCH"))?.alone ?? false;
-  if (!alone) worker.removeEventListener("statechange", reload);
-  return alone;
+  const answer = await ask<{ alone: boolean }>(worker, "IH_SWITCH");
+  // No answer yet is not a no: it may still take over, and then this reloads.
+  if (answer?.alone !== false) return true;
+  worker.removeEventListener("statechange", reload);
+  return false;
 }
 
 /** `touched`: has the person pressed anything since the page began to load? */
@@ -154,21 +156,27 @@ export async function startServiceWorker(touched: () => boolean): Promise<void> 
     if (!worker || busy) return;
     busy = true;
     try {
+      const complete = engineWanted();
       if (!(await prepare(worker))) return;
       await settled;
+      if (registration.waiting !== worker) return;
       const clear = () => !touched() && nothingToLose();
       if (clear() && (await switchTo(worker, clear))) return;
       if (!(await ask<{ alone: boolean }>(worker, "IH_TABS"))?.alone) return;
       // A later build may have replaced this one while the question was up.
-      showUpdatePrompt(() => void accept(worker));
+      showUpdatePrompt(() => void accept(worker, complete));
     } finally {
       busy = false;
+      // A later build replaced it meanwhile, and its own offer found this one busy.
+      if (registration.waiting && registration.waiting !== worker) void offer();
     }
   };
 
-  const accept = async (asked: ServiceWorker): Promise<void> => {
+  /** `complete`: that build's engine was in place when the question came up. It
+   *  isn't on a narrow window, which may have been widened since. */
+  const accept = async (asked: ServiceWorker, complete: boolean): Promise<void> => {
     const worker = registration.waiting;
-    if (worker && (worker === asked || (await prepare(worker)))) await switchTo(worker);
+    if (worker && ((worker === asked && complete) || (await prepare(worker)))) await switchTo(worker);
   };
 
   const follow = (worker: ServiceWorker | null) => {

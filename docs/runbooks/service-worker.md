@@ -12,8 +12,8 @@ Going back to a release that **has** the worker is an ordinary update, and works
 ## For one person
 
 Settings › Beta › **Open without a connection** › Off, then reload twice. The first reload removes the worker; the
-second loads from the site. If Settings won't open: open `https://edit.imagehorse.app/?beta=none`. It does the same
-and turns every Beta off. Type it whole: added after a `#/…` address it does nothing.
+second loads from the site. If Settings won't open: open `https://edit.imagehorse.app/?beta=none`. That turns
+every Beta off and removes the worker; reload once more to load from the site. Type it whole: added after a `#/…` address it does nothing.
 
 ## For everyone: a kill build
 

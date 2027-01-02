@@ -37,6 +37,9 @@ export async function checkBuildSkew(context: string): Promise<void> {
   if (!isServiceWorkerOn()) return;
   if (skewReported) return; // one error + one prompt per session, not per init
 
+  // A page that no worker served (the first visit) goes by the one active now.
+  const before = servedBy ?? (await navigator.serviceWorker?.getRegistration())?.active;
+
   let manifestHash: string | null;
   try {
     const res = await fetch("/version.json", { cache: "no-store" });
@@ -52,7 +55,7 @@ export async function checkBuildSkew(context: string): Promise<void> {
     if (skewReported) return; // another check got here while this one waited
     if (registration && (registration.waiting || registration.installing)) return;
     // The new build took over while this waited; swClient reloads the page.
-    if (registration && registration.active !== servedBy) return;
+    if (registration && before && registration.active !== before) return;
     skewReported = true;
     console.error(
       `[pwa] build skew detected at ${context}: running bundle is ` +
@@ -68,11 +71,9 @@ export async function checkBuildSkew(context: string): Promise<void> {
   }
 }
 
-/** The worker serving this page, after asking the browser for a newer one.
- *  Undefined when no worker is serving it. */
+/** This site's worker, after asking the browser for a newer one. */
 async function ownRegistration(): Promise<ServiceWorkerRegistration | undefined> {
-  if (!navigator.serviceWorker?.controller) return undefined;
-  const registration = await navigator.serviceWorker.getRegistration();
+  const registration = await navigator.serviceWorker?.getRegistration();
   await registration?.update().catch(() => undefined);
   return registration;
 }

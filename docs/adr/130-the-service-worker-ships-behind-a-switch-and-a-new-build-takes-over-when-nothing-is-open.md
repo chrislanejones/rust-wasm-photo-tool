@@ -82,7 +82,9 @@ another tab is open. The **worker** counts the tabs (`clients.matchAll`, in
 `public/sw-switch.js`) and refuses, so a fault in the page can't get round it.
 
 **One exception, for recovery:** the site has a different build and no new worker is
-coming, as after a rollback to a release from before the worker. The app then asks
+coming, as when the new worker fails to install. (A rollback to a release from
+before the worker is not such a case: it has no `version.json` to compare, so
+nothing is asked. The runbook covers it.) The app then asks
 even with two tabs open. Yes removes the worker and reloads that tab.
 
 ### Offline
