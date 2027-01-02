@@ -36,8 +36,7 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 4. **A parity test that can fail:** every key in en-US exists in es and fr,
    every `{var}` in a string exists in its translations, no translation is
    identical to the English unless it's on an allow-list (brand names, "PSD").
-5. **What stays English (v1):** blog posts' recordings (the posts themselves
-   are translated since 2026-12-29), Privacy Policy and Terms (translated summary +
+5. **What stays English (v1):** Privacy Policy and Terms (translated summary +
    "the English version governs" line, not a legal translation), voice
    commands (until 12-29-2026: [ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md) adds Spanish and French beside the English), file-format names,
    and the Trail Log release text.
@@ -198,7 +197,7 @@ card, share-page dates, and errors from the server.
   is the version that applies.
 
 Stays English: the Trail Log's entries, screenshots, and the Design System's PDF.
-The posts' recordings are the US English ones.
+Each narrated post has a recording in all four languages (2026-12-31).
 No native speaker has read the Spanish or the French.
 
 **Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
@@ -211,8 +210,10 @@ sayings, neither the English ones word for word nor local ones in their
 place; one everyday comparison per idea, if it works anywhere; every fact,
 number, figure, link and section stays, and the same count of paragraphs,
 which the build checks (Chris, 2026-12-30).
-The recordings are the English ones, and the player says
-so in Spanish and French only. A post's title, summary and section headings are in
+Each narrated post has its own recording in British English, Spanish and
+French (Chris, 2026-12-31): `/audio/<folder>/<slug>.mp3`, listed in
+`src/data/narrations.ts` with its minutes. A post with no recording in a
+language plays the US English one, and the player says so in Spanish and French. A post's title, summary and section headings are in
 `src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
 post is English at its plain address until it is in `src/posts/translated.ts`.
 The build fails when a translated body has other sections, links, figures or
