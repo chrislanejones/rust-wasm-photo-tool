@@ -81,7 +81,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 21. **[The Image Horse Project File (.ihorse)](docs/21-Ihorse-Project-Format.md)** — save a photo you can keep editing on another device: layers, live text, shapes, arrows and pins, masks and overlays, and what the file reveals that the picture hides.
 22. **[Native PSD Support](docs/22-Native-PSD-Plan.md)** — how Photoshop files became a built-in format, and the night that is still a plan.
 23. **[Time Machine](docs/23-Time-Machine-Plan.md)** — saving the branches History forks keeps, so they survive a reload (Beta).
-24. **[Remove Without the Static](docs/24-Remove-Fill-Plan.md)** — a plan, not built: a cleaner fill for Remove.
+24. **[Remove Without the Static](docs/24-Remove-Fill-Plan.md)** — how Remove fills a selection cleanly and turns a whole background white. Built, in v10.4.
 25. **[Localization](docs/25-Localization-Plan.md)** — the editor and the website in US and British English, Spanish and French.
 
 ## Tech Stack

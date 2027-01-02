@@ -1,6 +1,6 @@
 # 25. Localization: en-US, en-GB, es, fr (plan)
 
-[← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
+[← Remove Without the Static](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
 > **Status: built, and checked in four languages** (2026-12-31). What is left is under
 > [Week of 12-28-2026](#week-of-12-28-2026-as-built).
@@ -322,4 +322,4 @@ All four are answered (1, 3 and 4 on the ADR checklist, 2026-12-28; recorded in
 
 ---
 
-[← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
+[← Remove Without the Static](24-Remove-Fill-Plan.md) · [Contents](README.md)
