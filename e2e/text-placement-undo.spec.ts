@@ -165,7 +165,7 @@ const savedSteps = (page: Page) =>
         const edits = indexedDB.open("image-horse-edits");
         edits.onsuccess = () => {
           const db = edits.result;
-          const all = db.transaction("edits", "readonly").objectStore("edits").getAll();
+          const all = db.transaction("edits", "readonly").objectStore("edits").getAll(IDBKeyRange.bound("edit-", "edit-\uffff"));
           all.onsuccess = () => {
             for (const r of all.result as { undoStack?: unknown[] }[]) out.undo = Math.max(out.undo, r.undoStack?.length ?? 0);
             db.close();

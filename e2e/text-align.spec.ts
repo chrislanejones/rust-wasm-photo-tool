@@ -116,7 +116,7 @@ async function waitForSaves(page: Page, text: string) {
       // at version 1, and the app's own versioned open would then skip its
       // upgrade and find no store.
       const names = new Set((await indexedDB.databases()).map((d) => d.name));
-      const all = (name: string, store: string) =>
+      const all = (name: string, store: string, range?: IDBKeyRange) =>
         !names.has(name)
           ? Promise.resolve([] as unknown[])
           : new Promise<unknown[]>((resolve) => {
@@ -125,7 +125,7 @@ async function waitForSaves(page: Page, text: string) {
               req.onsuccess = () => {
                 const db = req.result;
                 if (!db.objectStoreNames.contains(store)) { db.close(); resolve([]); return; }
-                const get = db.transaction(store, "readonly").objectStore(store).getAll();
+                const get = db.transaction(store, "readonly").objectStore(store).getAll(range);
                 get.onsuccess = () => { db.close(); resolve(get.result); };
                 get.onerror = () => { db.close(); resolve([]); };
               };
@@ -137,7 +137,7 @@ async function waitForSaves(page: Page, text: string) {
       };
       const manifests = (await all("image-horse-dexie", "oplogManifests")) as { opCount: number; stale?: boolean }[];
       const log = manifests.some((m) => !m.stale && m.opCount === ops) ? "log saved" : `log ${JSON.stringify(manifests.map((m) => m.opCount))} of ${ops}`;
-      const archive = (await all("image-horse-edits", "edits")).some((r) => has(r, 0)) ? "archive saved" : "archive pending";
+      const archive = (await all("image-horse-edits", "edits", IDBKeyRange.bound("edit-", "edit-\uffff"))).some((r) => has(r, 0)) ? "archive saved" : "archive pending";
       return `${log}, ${archive}`;
     }, { ops, text });
   }).toBe("log saved, archive saved");

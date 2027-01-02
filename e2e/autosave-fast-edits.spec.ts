@@ -89,7 +89,7 @@ function savedIsEngine(page: Page): Promise<boolean> {
       req.onsuccess = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains("edits")) { db.close(); resolve([]); return; }
-        const all = db.transaction("edits").objectStore("edits").getAll();
+        const all = db.transaction("edits").objectStore("edits").getAll(IDBKeyRange.bound("edit-", "edit-\uffff"));
         all.onsuccess = () => {
           db.close();
           resolve(all.result.map((r: { canvasPng: Uint8Array }) => r.canvasPng));

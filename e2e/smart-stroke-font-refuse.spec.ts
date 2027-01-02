@@ -245,7 +245,7 @@ async function bothSaved(page: Page) {
               req.onsuccess = () => {
                 const db = req.result;
                 if (!db.objectStoreNames.contains("edits")) { db.close(); resolve(-1); return; }
-                const all = db.transaction("edits").objectStore("edits").getAll();
+                const all = db.transaction("edits").objectStore("edits").getAll(IDBKeyRange.bound("edit-", "edit-\uffff"));
                 all.onsuccess = () => {
                   db.close();
                   resolve(Math.max(-1, ...all.result.map((r: { undoStack: unknown[] }) => r.undoStack.length)));
