@@ -125,7 +125,7 @@ export default {
   "oraToPsd.builtIn.title": "En el editor, el PSD viene incluido",
   "oraToPsd.builtIn.text": "No hay nada que agregar ni que activar. Image Horse abre un .psd como foto nueva con sus capas y guarda tu proyecto como .psd con capas, todo en la pestaña del navegador.",
   "oraToPsd.builtIn.1": "<b>Para abrir uno,</b> ve a Configuración › Importar / Exportar e importa el .psd. Llega como foto nueva, así que la que tienes abierta no cambia.",
-  "oraToPsd.builtIn.2": "<b>Para guardar uno,</b> presiona Exportar, o Alt+E, y elige el mosaico PSD.",
+  "oraToPsd.builtIn.2": "<b>Para guardar uno,</b> presiona Exportar, o Alt+E, y elige el mosaico PSD. Guarda una foto a la vez.",
   "oraToPsd.builtIn.3": "<b>No se sube nada.</b> El archivo se lee y se escribe en tu computadora.",
   "oraToPsd.jobs.title": "Qué archivo para cada tarea",
   "oraToPsd.jobs.photoshop": "Se abre en Photoshop",

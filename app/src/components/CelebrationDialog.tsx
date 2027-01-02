@@ -232,7 +232,7 @@ export function CelebrationDialog({ open, onOpenChange }: Props) {
             {[
               { n: CELEBRATION_STATS.releases, label: t("celebration.stat.releases") },
               { n: CELEBRATION_STATS.allTime, label: t("celebration.stat.allTime") },
-              { n: formatNumber(CELEBRATION_STATS.monthPct / 100, { style: "percent" }), label: t("celebration.stat.thisMonth") },
+              { n: formatNumber(CELEBRATION_STATS.monthPct / 100, { style: "percent", maximumFractionDigits: 1 }), label: t("celebration.stat.thisMonth") },
             ].map((s) => (
               <div
                 key={s.label}

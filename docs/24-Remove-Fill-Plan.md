@@ -2,9 +2,8 @@
 
 [← Time Machine (plan)](23-Time-Machine-Plan.md) · [Contents](README.md) · [Localization (plan) →](25-Localization-Plan.md)
 
-> **Status: planned, not started** (2026-12-18). A task for a Claude Code cloud
-> session. The fix lands on the branch this page arrived on,
-> `fix/remove-static`.
+> **Status: built**, and out since v10.4 (#672, 2026-12-19). "Today" below is
+> the state before it.
 
 Chris, 12-18: he selected the background of a pasted card with the Magic Wand,
 then with Edge-aware, pressed **Remove**, and both times got gray static, "like

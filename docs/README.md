@@ -36,7 +36,7 @@ links to the one before and after it, and back here.
 | 21 | [The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) | saving a photo you can keep editing: what the file holds, how it compares to .ora and PNG, and its privacy note |
 | 22 | [Native PSD Support (plan)](22-Native-PSD-Plan.md) | Nights 1 and 2 built: PSD is a built-in format since v10.3; Night 3 is still a plan |
 | 23 | [Time Machine (plan)](23-Time-Machine-Plan.md) | built, in the History forks Beta since v10.7: branches survive a reload (ADR-113) |
-| 24 | [Remove Without the Static (plan)](24-Remove-Fill-Plan.md) | not built: Remove turns a background white and fills an object cleanly, instead of leaving static |
+| 24 | [Remove Without the Static (plan)](24-Remove-Fill-Plan.md) | built, in v10.4: Remove turns a background white and fills an object cleanly, instead of leaving static |
 | 25 | [Localization (plan)](25-Localization-Plan.md) | built: the editor and the website in en-US, en-GB, Spanish and French; no native speaker has read the last two yet |
 
 ## Back matter
