@@ -13125,22 +13125,38 @@ the [Parking Lot](PARKING_LOT.md).
 
 No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 
-## v10.18 Change Summary — DRAFT, not released
+## v10.18 Change Summary — 2027-01-01
 
-**An opened file keeps its own size. One photo exports as a set of web sizes. The blog is narrated in four languages (Beta). Naji in the snow.**
+**Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.**
+
+| Area | Change |
+| --- | --- |
+| Export › Compare qualities | The same detail of the edited image at quality 50, 70, 80 and 90, at 100%, each with its whole file's measured size. Download writes the file that was picked, not a new encode. JPEG, WebP and AVIF, one image, with no recipe and Limit file size off (#810, #814) |
+| Export › Responsive set | One photo at 480, 768, 1200 and 1920 px by WebP, AVIF and JPEG, as one ZIP, with an optional HTML example. Nothing is enlarged. A stopped or failed set never downloads by itself, and only the missing files are made again (#810, #814) |
+| Resize & Compress › Grid | Where the panel has room, a Sliders / Grid switch: one click sets scale and quality together, as a draft until Apply (#810) |
+| Projects › Status bar | It names the `.ihorse` file a photo is saved in, and adds "edited" once the photo has changed since. A photo switch or a reload keeps it. Where a save is a download, it names the copy (ADR-117 §7, #804) |
+| Projects › Changed elsewhere | Ctrl+S checks the project file first. If something else changed it since (another tab, a sync service), it asks: Replace it, Save As… or Cancel. It compares the file's date and size, not its contents. A photo whose file was linked before this version saves once without asking (ADR-117 §8, #813) |
+| Gallery › Inbox | The button is as tall as its neighbors when the row shrinks to icons, and so is Full screen beside it (#812) |
+| Website › Winter | "Naji in the Snow", 15 layers, replaces the Christmas nativity in every layered-file viewer. The old sample addresses redirect (#811) |
+| Website › Out of date | The site said Photoshop files were "being built" in the editor; they have been built in since v10.3. What's coming no longer lists them, and says History forks survive a reload. Compare qualities, Responsive set, Photoshop, HEIC and the full-screen gallery have feature cards, in Spanish and French too. The Architecture page has the engine's real size, 1,116 KB |
+| Docs | `convex/README.md` lists the four tables and the functions it was missing. The docs contents say what is built. CLAUDE.md has the git routine. #799's row is only under v10.17 (#808) |
+
+No op-log, `PREFS_FORMAT`, photo format, backend or engine change. The editor's "Explore a sample project" still opens
+Gifts at the Manger.
+
+Not checked: Safari and Firefox, and AVIF in Compare qualities with the real encoder. No native speaker has read the
+Spanish or French.
+
+## Next release — DRAFT, not released (#817)
+
+**An opened file keeps its own size, and the blog is narrated in four languages (Beta).**
 
 | Area | Change |
 | --- | --- |
 | Opening a file | A picture with clear margins, such as an icon or a logo, opens and exports at the size it was saved at, before a save and after a reload. An 800×600 file with a 240×360 picture in it used to export 240×360. A pasted picture, or one dropped onto the canvas, is still trimmed. Changing the border keeps what a hidden layer drew past the file's edge. Photos saved before this export as they did; open the original file again to get its margins back (#803, ADR-127) |
 | Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
-| Export › Responsive set | One photo as a ZIP of several widths (480, 768, 1200, 1920) in WebP, AVIF and JPEG, with an optional `index.html` that uses them. Nothing is enlarged. A format the browser can't write is left out and named, and a stopped or failed set never downloads by itself (#810, #814) |
-| Export › Compare qualities | The same detail of your photo at quality 50, 70, 80 and 90, each with its file's measured size. Download writes the one you pick (#810, #814) |
-| Enhance › Resize & Compress | In a tall window, a Sliders / Grid switch: one tap sets scale and quality together. Nothing changes until Apply (#810) |
 | Blog | The four narrated posts have a recording in British English, Spanish and French beside the US English one. Those three say "Read by a computer voice", are marked Beta, and have a link to send a correction (#800) |
-| Save project (.ihorse) | A save back into the project's own file asks first if something else has changed that file since: another tab, a synced folder or another app. You can save over it, save a copy, or cancel (#813) |
-| Top bar › Inbox | With only its icon showing, the button is as tall as its neighbors (#812) |
-| Website › samples | The home page and the `.ora`, `.ihorse` and `.psd` viewers show Naji in the Snow. The old samples' addresses lead to the new ones (#811) |
-| Tests | New: `opened-file-size.spec.ts`, `responsive-set.spec.ts`, `quality-proof.spec.ts`, `resize-grid.spec.ts`, `oplog_v20_frame.rs`, `editArchive.frame.test.ts`, and the player in all four languages with its twelve files |
+| Tests | New: `opened-file-size.spec.ts`, `oplog_v20_frame.rs`, `editArchive.frame.test.ts`, and the player in all four languages with its twelve files |
 
 **Saved format:** the op log goes from v19 to v20, the only bump in this release (ADR-070). A saved edit, a cloud backup and
 an `.ihorse` project can also hold the file's size; older versions skip it. If this release is rolled back, a photo opens
