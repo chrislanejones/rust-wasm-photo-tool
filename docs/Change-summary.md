@@ -13141,6 +13141,7 @@ No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 | Create › New Canvas | A canvas drawn on, emptied, saved and reopened exports at its own size, without the border (#803) |
 | Saving edits | An edit made just before a page reload is kept: its log goes to disk in about 0.1 s, not after the 2 s pause. A reload at the very instant of an edit can still lose it, and a photo with several layers has no such log (#816) |
 | Gallery › Inbox | The button is as tall as its neighbors when the row shrinks to icons, and so is Full screen beside it (#812) |
+| Settings › Sample project | "Explore a sample project" opens Naji in the Snow, the same project as the website's, 4 MB instead of 12. The old file's address redirects (#824) |
 | Website › Winter | "Naji in the Snow", 15 layers, replaces the Christmas nativity in every layered-file viewer. The old sample addresses redirect (#811) |
 | Website › Out of date | The site said Photoshop files were "being built" in the editor; they have been built in since v10.3. What's coming no longer lists them, and says History forks survive a reload. Compare qualities, Responsive set, Photoshop, HEIC and the full-screen gallery have feature cards, in Spanish and French too. The Architecture page has the engine's real size, 1,127 KB |
 | Docs | `convex/README.md` lists the four tables and the functions it was missing. The docs contents say what is built. CLAUDE.md has the git routine. #799's row is only under v10.17 (#808) |
@@ -13149,7 +13150,7 @@ No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 an `.ihorse` project can also hold the file's size; older versions skip it. If this release is rolled back, a photo opens
 with its edit and exports trimmed, as before. A photo opened during the rollback loses its margins for good.
 
-No `PREFS_FORMAT` or backend change. The editor's "Explore a sample project" still opens Gifts at the Manger.
+No `PREFS_FORMAT` or backend change.
 
 Not checked: Safari and Firefox, and AVIF in Compare qualities with the real encoder. No native speaker has read the
 Spanish or French.
