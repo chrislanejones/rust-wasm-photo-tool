@@ -111,11 +111,18 @@ async function settingsImportExport(page: Page) {
   return dialog;
 }
 
-/** Save As into `name` (the save picker's stand-in takes it). */
+/** Save As into `name` (the save picker's stand-in takes it). Done once the
+ *  picker has been asked and the status bar names the file. The "Saved …"
+ *  toast is no sign: an earlier save's toast for the same name can still be
+ *  up, and clearing `__saveAsName` on it, before the picker ran, saved into
+ *  the suggested file instead (master CI, 01-02-2027). */
 async function saveAs(page: Page, name: string): Promise<void> {
+  const before = (await asked(page)).length;
   await page.evaluate((n) => ((window as unknown as Record<string, unknown>).__saveAsName = n), name);
   await page.keyboard.press("Control+Shift+s");
-  await expect(page.getByText(`Saved ${name}`).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => (await asked(page)).length, { message: "the save picker was asked", timeout: 30_000 }).toBe(before + 1);
+  await expect(marker(page).locator(".truncate")).toHaveText(name, { timeout: 30_000 });
+  await expect(marker(page)).toHaveAttribute("data-edited", "false");
   await page.evaluate(() => delete (window as unknown as Record<string, unknown>).__saveAsName);
 }
 
