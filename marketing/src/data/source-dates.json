@@ -16,7 +16,7 @@
     "docs/adr/019-opt-in-precache-service-worker.md": "2026-07-19",
     "docs/adr/024-engine-in-a-worker.md": "2026-12-16",
     "docs/adr/049-the-service-worker-is-blocked-on-eviction-reach-not-the-precache.md": "2026-09-08",
-    "docs/adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md": "2027-01-01",
+    "docs/adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md": "2027-01-02",
     "e2e/ihorse-roundtrip.spec.ts": "2026-12-30",
     "e2e/master-bar-appwide-row.spec.ts": "2026-12-30",
     "e2e/perspective-vector.spec.ts": "2026-12-22",
