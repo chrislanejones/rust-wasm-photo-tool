@@ -37,7 +37,7 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     version: "v10.18",
-    date: "2027-01-01",
+    date: "2027-01-02",
     headline: "Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.",
     tryIt: {
       path: "Press Alt+E, stay on Selected image, pick WebP, then press Compare qualities…",
