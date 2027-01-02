@@ -37,7 +37,7 @@ import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
 import { prepareSvgSource } from "@/lib/svgPassthrough";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
-import { flushPendingOplogSave, logSavesEdits, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
+import { flushPendingOplogSave, logCarriesEdits, retireOplog, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
@@ -475,21 +475,26 @@ export function useImageSession({
   // before that lost it. One waits at a time; it captures when it runs, so it
   // carries every edit made while it waited. It marks nothing saved: the full
   // save still follows, with the undo steps, and replaces it.
-  const liveSaveQueuedRef = useRef(false);
+  const liveSaveQueuedRef = useRef<string | null>(null); // the photo one waits for
   const queueLiveSave = (id: string) => {
-    if (liveSaveQueuedRef.current) return;
-    liveSaveQueuedRef.current = true;
+    if (liveSaveQueuedRef.current === id) return;
+    liveSaveQueuedRef.current = id;
+    const started = () => {
+      if (liveSaveQueuedRef.current === id) liveSaveQueuedRef.current = null;
+    };
     void whenStrokeQuiet(LIVE_QUIET_MS, LIVE_MAX_WAIT_MS)
       .then(() => stamp.serialize(async () => {
-        liveSaveQueuedRef.current = false;
+        started();
         const tool = stamp.toolRef.current;
         // `dirtyRef`: a full save that landed while this waited has the edit.
         if (!tool || activeIdRef.current !== id || !dirtyRef.current) return;
-        if (await logSavesEdits(tool)) return;
-        await saveLiveEdit(id, stamp.toolRef);
+        const log = await logCarriesEdits(tool);
+        if (log === "yes") return;
+        // A reload prefers the log, so one that lacks an edit goes once this is written.
+        if ((await saveLiveEdit(id, stamp.toolRef)) && log === "missing") await retireOplog(id);
       }))
       .catch((err) => {
-        liveSaveQueuedRef.current = false;
+        started();
         logDiagnostic("CONSOLE", `Quick save failed for ${id}; the full save follows: ${err instanceof Error ? err.message : String(err)}`);
       });
   };

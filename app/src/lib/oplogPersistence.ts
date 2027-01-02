@@ -44,7 +44,7 @@ import {
   type PhotoOplogManifest,
 } from "@/lib/dexie/db";
 import { USE_OPLOG_PERSISTENCE } from "@/lib/dexie/flags";
-import { engineHolds, getEngineDocument } from "@/lib/engineDocument";
+import { engineDocumentLoads, engineHolds, getEngineDocument } from "@/lib/engineDocument";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { whenStrokeIdle, whenStrokeQuiet } from "@/lib/strokeGate";
@@ -833,13 +833,33 @@ async function saveOplogInner(tool: object, photoId: string, quick = false): Pro
   }
 }
 
-/** Is the edit log saving this document's edits? If not (several layers, or an
- *  edit the log can't record), only the archive has them. */
-export async function logSavesEdits(tool: object): Promise<boolean> {
-  if (!isOplogPersistenceEnabled() || !hasPersistExports(tool)) return false;
-  if (!(await isLogTrustworthy(tool)) || !(await tool.oplog_active())) return false;
-  return (await tool.oplog_op_count()) > 0;
+/** The log as `logCarriesEdits` last found it whole. */
+let wholeLog: { load: number; log: string; revision: number | null } | null = null;
+
+/** Is the edit log saving this document's edits? "no": only the archive has
+ *  them (several layers, or an edit the log can't record). "missing": the log
+ *  looks right by its counts and lacks an edit (`readCoverage`).
+ *
+ *  `readCoverage` holds the engine 0.12 to 0.16 s at 2068×1556, so it is asked
+ *  only when the history moved and the log did not, as an edit the log can't
+ *  record does. Asked after every pause in drawing; the full save always asks. */
+export async function logCarriesEdits(tool: object): Promise<"yes" | "no" | "missing"> {
+  if (!isOplogPersistenceEnabled() || !hasPersistExports(tool)) return "no";
+  if (!(await isLogTrustworthy(tool)) || !(await tool.oplog_active())) return "no";
+  if ((await tool.oplog_op_count()) === 0) return "no";
+  const load = engineDocumentLoads();
+  const revision = await readRevision(tool);
+  const log = [await tool.oplog_generation(), await tool.oplog_op_count(), await tool.oplog_cursor()].join(":");
+  const seen = wholeLog?.load === load ? wholeLog : null;
+  const moved = seen !== null && seen.log !== log;
+  if (!moved && seen?.revision !== revision && (await readCoverage(tool)).missingEdit) return "missing";
+  wholeLog = { load, log, revision };
+  return "yes";
 }
+
+/** The log lacks an edit that is now saved elsewhere: a reload must not use it. */
+export const retireOplog = (photoId: string): Promise<void> =>
+  invalidatePersistedLog(photoId, "an edit is missing from the log");
 
 /** Whether `photoId` has a persisted, still-current op log with ops in it: the
  *  edits a resume would restore. Read-only. Paste look (lib/look.ts) asks so it
@@ -990,4 +1010,5 @@ export function __resetOplogPersistenceForTests(): void {
   quickFailed = false;
   inFlight = null;
   warnedRestoreFailure = false;
+  wholeLog = null;
 }

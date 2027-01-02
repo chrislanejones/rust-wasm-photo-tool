@@ -18,13 +18,18 @@ layer: a stroke was lost by a reload 0, 0.5 and 1.5 s after it, and kept from 2.
   made and stores changed pixels as uncompressed PNG. It changes nothing the next full save writes.
 - **`live-<photoId>`** beside `edit-<photoId>` in `image-horse-edits`, 0.3 s after a stroke, or after 5 s of drawing
   without a pause. Every write of `edit-` deletes it in the same transaction.
-- **On open**, `loadPhotoEdit` puts it over the full save. That save's own picture becomes the newest undo step. If the
-  edits since were only undos or redos, the same steps are divided where the engine stood.
-- It names the `edit-` record it was written beside. If that isn't the one on disk, it is ignored.
+- **On open**, `loadPhotoEdit` puts it over the full save, with the steps of that save that were still in the history.
+  The engine names every state (`history_node`), so the quick save records which those are; counts can't tell "undo"
+  from "undo, paint, undo". After a reload the names start over: then the full save's steps and its own picture are all
+  undo steps, and its redo steps are not offered.
+- **Every write of `edit-` gets a new `saveId`**, and the quick save names the one it was written beside. A build without
+  this writes none, so a record it wrote is never covered by an older quick save.
+- **A photo with Time Machine branches gets no quick save.** Only the full save holds them, and it replaces the record.
 
 ## Consequences
 
 - A stroke on a second layer is kept by a reload 0.5 s after it. At the very instant, it can still be lost.
+- A photo with Time Machine branches (Beta) is as it was: a stroke can be lost for about 2 s.
 - Several edits between two full saves come back as one undo step.
 - The engine is held 0.14 to 0.18 s per pause in drawing at 2068×1556, and about 32 MB is written. The first save of a
   new photo, with no PNG to reuse, took 0.26 s and 52 MB.

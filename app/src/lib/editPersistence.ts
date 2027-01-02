@@ -10,7 +10,7 @@ import type { ImageHorseTool } from "stamp_tool";
 
 import { logDiagnostic } from "./diagnosticsLog";
 import { giveFrames, readFrames, type DocFrame } from "./docFrame";
-import { engineHolds, getEngineDocument } from "./engineDocument";
+import { engineDocumentLoads, engineHolds, getEngineDocument } from "./engineDocument";
 import { readLayerStyles, readStyle } from "./layerStyles";
 import { draftState } from "./strokeGate";
 
@@ -647,6 +647,9 @@ export interface SavedEdit {
    *  NOT INDEXED, as `branches`: a record without it exports as it always did,
    *  and a build without it ignores the field and trims, as it does today. */
   frame?: DocFrame;
+  /** This write of the record, for the quick save beside it (ADR-129). New on
+   *  every write. ⚠️ OPTIONAL: no build before it wrote one. */
+  saveId?: string;
   /** This is an online backup without undo steps (ADR-128), just read from the
    *  server. Never stored: `keepBackupLocally` leaves it out. */
   stepsElsewhere?: true;
@@ -728,62 +731,91 @@ export const parseSnapshotAnnotations = stripLiveAnnotations;
 
 // ── Public API ─────────────────────────────────────────────────────────────
 
+/** Where a state is in a saved record: undo step 2 is "u2", redo step 0 is
+ *  "r0", and its live document is "now". */
+type StateRef = string;
+
 /** The quick save's companion to `edit-<photoId>` (ADR-129): the document as
  *  it was after the newest edit, without undo steps. Only ever newer than the
  *  record beside it, because every write of that record deletes this one. */
 interface LiveEdit {
   edit: SavedEdit;
-  /** Which `edit-` record it was written beside: see `markOf`. */
+  /** The `saveId` of the record it was written beside. */
   base: string;
-  /** The engine's undo and redo counts, and the newest step's label. */
-  undoCount: number;
-  redoCount: number;
+  /** The states of that record still in the history, each with the label it has
+   *  there now. Absent when that isn't known (the record is from another load). */
+  steps?: { undo: [StateRef, string][]; redo: [StateRef, string][] };
+  /** The newest undo step's label. */
   label: string;
 }
 
 const editKey = (photoId: string) => `edit-${photoId}`;
 const liveKey = (photoId: string) => `live-${photoId}`;
 
-/** A record's identity, from what it already holds: a build without the
- *  companion can write `edit-` and leave an older `live-` behind, which must
- *  not come back over it. The last bytes of a PNG before `IEND` are a checksum
- *  of its pixels. */
-function markOf(edit: SavedEdit | undefined): string {
-  if (!edit) return "none";
-  const png = edit.canvasPng;
-  return [png.length, edit.undoStack.length, edit.redoStack.length, ...png.slice(-16, -12)].join(":");
+/** `history_timeline_json()`: [history_node, label] per step, in stack order. */
+interface Timeline {
+  undo: [number, string][];
+  now: number;
+  redo: [number, string][];
+  branches: number;
 }
-/** photoId → `markOf` its stored record, so a quick save doesn't read it. */
-const marks = new Map<string, string>();
+
+/** What this session knows of a photo's stored record, so that a quick save
+ *  doesn't read it. `saveId` is "none" with no record. */
+interface StoredMark {
+  saveId: string;
+  branches: boolean;
+  /** Its states by `history_node`, and the document load those belong to. */
+  states?: { load: number; refs: Map<number, StateRef> };
+}
+const marks = new Map<string, StoredMark>();
 
 /** Every write of a photo's record goes through here. */
-async function putEdit(photoId: string, edit: SavedEdit): Promise<void> {
+async function putEdit(photoId: string, edit: SavedEdit, states?: StoredMark["states"]): Promise<void> {
   marks.delete(photoId);
-  await idbReplace([liveKey(photoId)], editKey(photoId), edit);
-  marks.set(photoId, markOf(edit));
+  const saveId = crypto.randomUUID();
+  await idbReplace([liveKey(photoId)], editKey(photoId), { ...edit, saveId });
+  marks.set(photoId, { saveId, branches: Boolean(edit.branches?.length), ...(states ? { states } : {}) });
 }
 
-/** Put the quick save over the full one it was written beside. The full save's
- *  own document becomes the newest undo step, unless the edits since were only
- *  undos or redos: then the same steps are divided where the engine stood. */
+/** A record written by this page is known; another is read once. One from a
+ *  build without `saveId` is given one: such a build writes none, so a record it
+ *  wrote over this one never matches an older quick save. */
+async function storedMark(photoId: string): Promise<StoredMark> {
+  const known = marks.get(photoId);
+  if (known) return known;
+  const edit = await idbGet<SavedEdit>(editKey(photoId));
+  const saveId = edit ? edit.saveId ?? crypto.randomUUID() : "none";
+  if (edit && !edit.saveId) await idbSet<SavedEdit>(editKey(photoId), { ...edit, saveId });
+  const mark = { saveId, branches: Boolean(edit?.branches?.length) };
+  marks.set(photoId, mark);
+  return mark;
+}
+
+/** The record's states by identity, or nothing if the history has steps the
+ *  timeline doesn't (an op-log resume's). */
+function statesOf(line: Timeline | null, edit: { undoStack: unknown[]; redoStack: unknown[] }, load: number): StoredMark["states"] {
+  if (!line || line.undo.length !== edit.undoStack.length || line.redo.length !== edit.redoStack.length) return undefined;
+  const refs = new Map<number, StateRef>([[line.now, "now"]]);
+  line.undo.forEach(([node], i) => refs.set(node, `u${i}`));
+  line.redo.forEach(([node], i) => refs.set(node, `r${i}`));
+  return { load, refs };
+}
+
+/** Put the quick save over the full one it was written beside, with the steps
+ *  of it that were still in the history. Where that isn't known, all its undo
+ *  steps and its own document are, and its redo steps are not offered. */
 function withLiveEdit(edit: SavedEdit | undefined, live: LiveEdit | undefined): SavedEdit | null {
-  if (!live || live.base !== markOf(edit)) return edit ?? null;
+  if (!live || live.base !== (edit ? edit.saveId : "none")) return edit ?? null;
   if (!edit) return live.edit;
-  const undoStack = [...edit.undoStack];
-  const redoStack = [...edit.redoStack];
-  let now = asStep(edit, live.label);
-  if (live.redoCount > 0 && live.undoCount + live.redoCount === undoStack.length + redoStack.length) {
-    while (undoStack.length > live.undoCount) {
-      redoStack.push(now);
-      now = undoStack.pop()!;
-    }
-    while (undoStack.length < live.undoCount) {
-      undoStack.push(now);
-      now = redoStack.pop()!;
-    }
-    return { ...live.edit, undoStack, redoStack };
+  if (!live.steps) {
+    return { ...live.edit, undoStack: [...edit.undoStack, asStep(edit, live.label)], redoStack: [] };
   }
-  return { ...live.edit, undoStack: [...undoStack, now], redoStack: [] };
+  const step = ([ref, label]: [StateRef, string]): SnapEntry => {
+    if (ref === "now") return asStep(edit, label);
+    return { ...(ref[0] === "u" ? edit.undoStack : edit.redoStack)[Number(ref.slice(1))]!, label };
+  };
+  return { ...live.edit, undoStack: live.steps.undo.map(step), redoStack: live.steps.redo.map(step) };
 }
 
 /** A saved document as an undo step of a newer one. */
@@ -836,16 +868,28 @@ export async function saveLiveEdit(
 ): Promise<boolean> {
   const t = toolRef.current;
   if (!t || typeof t.capture_live !== "function") return false; // an older wasm
-  if (!marks.has(photoId)) marks.set(photoId, markOf(await idbGet<SavedEdit>(editKey(photoId))));
-  const undoCount = await t.undo_count();
-  const redoCount = await t.redo_count();
-  const steps = await t.undo_snapshot_count();
-  const label = steps > 0 ? await t.get_undo_snapshot_label(steps - 1) : "";
-  if (!mayCapture(photoId)) return false; // nothing awaited from here to the capture
-  const edit = decodeCapture(await t.capture_live()) as SavedEdit;
-  const base = marks.get(photoId);
-  if (base === undefined) return false; // deleted while this read
-  await idbSet<LiveEdit>(liveKey(photoId), { edit, base, undoCount, redoCount, label });
+  await storedMark(photoId);
+  const load = engineDocumentLoads();
+  const json = await t.history_timeline_json();
+  if (!mayCapture(photoId)) return false; // nothing awaited between this and the capture
+  const frame = await t.capture_live();
+  // An edit or an undo landed in between: it has asked for a save of its own.
+  if ((await t.history_timeline_json()) !== json) return false;
+  const line = JSON.parse(json) as Timeline;
+  const mark = marks.get(photoId);
+  if (!mark) return false; // deleted while this read
+  // Time Machine branches are only in the full save, and this can't say what
+  // became of them. Left to it, a photo with some is as safe as before.
+  if (mark.branches || line.branches > 0) return false;
+  const refs = mark.states?.load === load ? mark.states.refs : null;
+  const kept = (steps: [number, string][]) =>
+    steps.flatMap(([node, label]): [StateRef, string][] => (refs!.has(node) ? [[refs!.get(node)!, label]] : []));
+  await idbSet<LiveEdit>(liveKey(photoId), {
+    edit: decodeCapture(frame) as SavedEdit,
+    base: mark.saveId,
+    label: line.undo[line.undo.length - 1]?.[1] ?? "",
+    ...(refs ? { steps: { undo: kept(line.undo), redo: kept(line.redo) } } : {}),
+  });
   return true;
 }
 
@@ -874,7 +918,13 @@ export async function savePhotoEdit(
   const t = toolRef.current;
   if (!t) return false;
 
-  if (!mayCapture(photoId)) return false;
+  // Which steps this save holds, for the quick saves after it. Only if nothing
+  // moved while it was captured.
+  const load = engineDocumentLoads();
+  const named = typeof t.history_timeline_json === "function";
+  const json = named ? await t.history_timeline_json() : null;
+
+  if (!mayCapture(photoId)) return false; // nothing awaited between this and the capture
 
   // ONE call, not eighteen. ADR-024 Stage 3.5 — see `decodeCapture` above for
   // why the sequence was removed rather than converted call-by-call. The whole
@@ -895,6 +945,7 @@ export async function savePhotoEdit(
     branches,
     frame,
   } = decodeCapture(await t.capture_state());
+  const line = json !== null && (await t.history_timeline_json()) === json ? (JSON.parse(json) as Timeline) : null;
 
   await putEdit(photoId, {
     ...(archiveVersion ? { archiveVersion } : {}),
@@ -911,7 +962,7 @@ export async function savePhotoEdit(
     shapes,
     layers,
     activeLayerId,
-  });
+  }, statesOf(line, { undoStack, redoStack }, load));
   return true;
 }
 

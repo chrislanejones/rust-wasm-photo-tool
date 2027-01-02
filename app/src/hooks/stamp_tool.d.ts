@@ -432,6 +432,9 @@ declare module "stamp_tool" {
      *  undo/redo leave and return to it, a new one for every new edit. Only
      *  comparable within one load of the document. */
     history_node(): number;
+    /** Every history state by `history_node`, with each step's label:
+     *  `{"undo":[[1,"Crop"]],"now":2,"redo":[[3,"Blur"]],"branches":0}`. */
+    history_timeline_json(): string;
     /** Moves on every history change (edit, undo, redo, branch, joined
      *  step) and never back; runtime only. The autosave's dirty mark. Only
      *  comparable within one load of the document. */
