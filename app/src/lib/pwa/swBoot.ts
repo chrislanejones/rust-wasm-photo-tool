@@ -22,7 +22,7 @@ export const PACK_CACHE = "ih-editor-pack";
 const OURS = /\/sw\.js$/;
 
 /** Remove our worker and its caches, if this browser has them. */
-export async function removeServiceWorker(): Promise<void> {
+async function removeServiceWorker(): Promise<void> {
   const all = await navigator.serviceWorker.getRegistrations();
   const ours = all.filter((r) =>
     OURS.test((r.active ?? r.waiting ?? r.installing)?.scriptURL ?? ""),
