@@ -291,7 +291,7 @@ for (const reopened of [false, true]) {
     let before = a0;
     if (reopened) {
       await drag(page, "Brightness", 30);
-      await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([1]);
+      await expect.poll(() => savedLogOps(page), { timeout: 30_000 }).toEqual([FRAME_OPS + 1]);
       await key(page, "PageDown");
       await shown(b0);
       await key(page, "PageUp");
@@ -302,7 +302,7 @@ for (const reopened of [false, true]) {
 
     await drag(page, "Brightness", 60);
     // Less than the 2 s the full save waits: only the quick one can pass.
-    await expect.poll(() => savedLogOps(page), { timeout: 1_700, intervals: [100] }).toEqual([reopened ? 2 : 1]);
+    await expect.poll(() => savedLogOps(page), { timeout: 1_700, intervals: [100] }).toEqual([FRAME_OPS + (reopened ? 2 : 1)]);
     await page.reload();
     await page.getByRole("button", { name: "Resume editing" }).click({ timeout: 30_000 });
     await shown(a0);
