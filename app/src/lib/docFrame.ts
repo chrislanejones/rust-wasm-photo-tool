@@ -80,3 +80,16 @@ export async function keptFrame(
   const [kind, x, y, fw, fh] = await tool.get_frame();
   return kind === FRAME_FILE ? { kind, x: x!, y: y!, w: fw!, h: fh! } : undefined;
 }
+
+/** Load a photo's own picture over itself, as Batch does before it applies a
+ *  logo or text again. A load forgets the file's box, so it is put back; with
+ *  none to put back, nothing is said, since a load of another size is refused
+ *  and the document keeps the box it has. */
+export async function reloadKeepingFrame(
+  tool: Pick<ImageHorseTool, "get_frame" | "set_frame" | "load_image" | "width" | "height">,
+  photo: { pixels: Uint8ClampedArray; width: number; height: number },
+): Promise<void> {
+  const frame = await keptFrame(tool, photo.width, photo.height);
+  tool.load_image(new Uint8Array(photo.pixels.buffer as ArrayBuffer, photo.pixels.byteOffset, photo.pixels.byteLength));
+  if (frame) applyFrame(tool, frame);
+}
