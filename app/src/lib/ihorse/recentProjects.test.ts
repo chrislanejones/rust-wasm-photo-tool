@@ -59,7 +59,7 @@ function project(): ProjectActions & { openFile: ReturnType<typeof vi.fn>; show:
     open: vi.fn(),
     savePsd: vi.fn(),
     openPsd: vi.fn(),
-    openFile: vi.fn(),
+    openFile: vi.fn(async () => undefined as unknown),
     show: vi.fn(),
   };
   usePaletteActionsStore.setState({ project: p });
@@ -205,6 +205,38 @@ describe("opening an entry", () => {
     expect(p.openFile).not.toHaveBeenCalled();
     expect(handle.requestPermission).not.toHaveBeenCalled();
     expect(toast.info).toHaveBeenCalledWith("Card.ihorse is already open. Here it is.");
+  });
+
+  it("a second click while the first is still opening opens nothing more, and the entry opens again once it finishes, either way", async () => {
+    const p = project();
+    let finish: (ok: boolean) => void = () => {};
+    p.openFile.mockImplementation(
+      () => new Promise((resolve, reject) => (finish = (ok) => (ok ? resolve(undefined) : reject(new Error("no"))))),
+    );
+    const { handle } = liveHandle("Card.ihorse");
+    await noteRecentProject(handle);
+    const id = list()[0].id;
+    // True at once, so the New dialog can close while the project loads.
+    expect(await openRecentProject(id)).toBe(true);
+    expect(await openRecentProject(id)).toBe(false);
+    expect(p.openFile).toHaveBeenCalledTimes(1);
+
+    finish(false); // a failed open frees the entry too
+    await vi.waitFor(async () => expect(await openRecentProject(id)).toBe(true));
+    expect(p.openFile).toHaveBeenCalledTimes(2);
+    finish(true);
+    await vi.waitFor(async () => expect(await openRecentProject(id)).toBe(true));
+    expect(p.openFile).toHaveBeenCalledTimes(3);
+  });
+
+  it("a click that fails before the add (a refused prompt) frees the entry at once", async () => {
+    project();
+    const { handle } = liveHandle("Card.ihorse", { permission: "denied" });
+    await noteRecentProject(handle);
+    const id = list()[0].id;
+    expect(await openRecentProject(id)).toBe(false);
+    expect(await openRecentProject(id)).toBe(false);
+    expect(handle.requestPermission).toHaveBeenCalledTimes(2);
   });
 
   it("does nothing before the editor has registered its actions", async () => {

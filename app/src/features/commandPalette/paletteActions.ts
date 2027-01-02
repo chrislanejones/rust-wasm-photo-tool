@@ -49,8 +49,9 @@ export interface ProjectActions {
   saveAs: () => void;
   /** Opens the browser's file picker: call it from a click or a key press. */
   open: () => void;
-  /** A file already read, through the add funnel (a recent project, Night 8). */
-  openFile: (file: File) => void;
+  /** A file already read, through the add funnel (a recent project, Night 8).
+   *  Settles once the add has finished, either way. */
+  openFile: (file: File) => Promise<unknown>;
   /** Switch to a photo in the gallery. */
   show: (photo: PhotoEntry) => void;
   /** Export the open photo, every layer, as a .psd. */

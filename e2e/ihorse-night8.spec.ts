@@ -201,3 +201,30 @@ test("the palette has Open Recent for each; a file that has gone leaves the list
   await expect(page.getByText("moved.ihorse is already open. Here it is.")).toBeVisible({ timeout: 30_000 });
   await expect(photos(page)).toHaveCount(1);
 });
+
+test("with three recent projects the New dialog fits a short window and scrolls to its last row", async ({ page }) => {
+  await opfsPickers(page);
+  await openWithPhoto(page);
+  await save(page, "checker.ihorse");
+  await saveAs(page, "a.ihorse");
+  await saveAs(page, "b.ihorse");
+
+  for (const height of [720, 600]) {
+    await page.setViewportSize({ width: 1280, height });
+    await page.keyboard.press("Alt+n");
+    const dialog = page.getByRole("dialog");
+    await expect(recent(dialog).getByRole("listitem")).toHaveCount(3);
+    await page.waitForTimeout(500); // the open animation
+    const box = (await dialog.boundingBox())!;
+    expect(box.y, `top inside a ${height} px window`).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, `bottom inside a ${height} px window`).toBeLessThanOrEqual(height);
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
+    // The last row is reachable, and so is what comes after the list.
+    const last = recent(dialog).getByRole("listitem").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await page.locator("canvas.main-canvas").click({ position: { x: 5, y: 5 } }).catch(() => {});
+  }
+});

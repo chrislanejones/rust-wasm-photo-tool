@@ -14,7 +14,7 @@
 import { create } from "zustand";
 import { toast } from "@/components/ui/sonner";
 import { t } from "@/lib/i18n";
-import { usePaletteActionsStore } from "@/features/commandPalette/paletteActions";
+import { usePaletteActionsStore, type ProjectActions } from "@/features/commandPalette/paletteActions";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { attachFileHandle } from "./fileHandles";
@@ -226,13 +226,32 @@ export async function openRecentProject(id: string): Promise<boolean> {
   const entry = useRecentProjectsStore.getState().list.find((e) => e.id === id);
   const project = usePaletteActionsStore.getState().project;
   if (!entry || !project) return false;
-  const { handle, name } = entry;
+  // A second click while the first is still opening does nothing: the photo
+  // holds the file only once its open finishes (open.ts), so until then the
+  // "already open" check below can't see it and would open a second copy.
+  if (opening.has(id)) return false;
+  opening.add(id);
+  let handedOff = false;
+  try {
+    const shown = await openOrShow(entry, project);
+    handedOff = shown === "opening";
+    return shown !== false;
+  } finally {
+    if (!handedOff) opening.delete(id);
+  }
+}
+
+/** Entries whose open has started and not finished. */
+const opening = new Set<string>();
+
+async function openOrShow(entry: RecentProject, project: ProjectActions): Promise<"opening" | "shown" | false> {
+  const { id, handle, name } = entry;
   try {
     const open = await photoWithFile(handle);
     if (open) {
       project.show(open);
       toast.info(t("files.recent.alreadyOpen", { name }));
-      return true;
+      return "shown";
     }
     if (!(await allowed(handle))) {
       toast.error(t("files.recent.notAllowed", { name }));
@@ -240,8 +259,13 @@ export async function openRecentProject(id: string): Promise<boolean> {
     }
     const file = await handle.getFile();
     attachFileHandle(file, handle);
-    project.openFile(file);
-    return true;
+    // Returned at once, so a dialog around the list can close; the entry stays
+    // "opening" until the add funnel has finished, either way.
+    void project.openFile(file).then(
+      () => opening.delete(id),
+      () => opening.delete(id),
+    );
+    return "opening";
   } catch (err) {
     if (isMissingFile(err)) {
       void removeRecentProject(id);
@@ -262,4 +286,5 @@ export function resetRecentProjectsForTests(): void {
   dbPromise = null;
   loaded = null;
   chain = Promise.resolve();
+  opening.clear();
 }
