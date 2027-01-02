@@ -63,12 +63,17 @@ async function idbSet<T>(key: string, value: T): Promise<void> {
   });
 }
 
-async function idbDel(key: string): Promise<void> {
+/** Delete `keys`, and put `value` under `key` if given: one transaction, so a
+ *  closing page leaves all of it or none. */
+async function idbReplace(keys: string[], key?: string, value?: unknown): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const req = db.transaction(STORE, "readwrite").objectStore(STORE).delete(key);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    if (key !== undefined) store.put(value, key);
+    for (const k of keys) store.delete(k);
+    tx.oncomplete = () => resolve();
+    tx.onerror = tx.onabort = () => reject(tx.error);
   });
 }
 
@@ -723,6 +728,127 @@ export const parseSnapshotAnnotations = stripLiveAnnotations;
 
 // ── Public API ─────────────────────────────────────────────────────────────
 
+/** The quick save's companion to `edit-<photoId>` (ADR-129): the document as
+ *  it was after the newest edit, without undo steps. Only ever newer than the
+ *  record beside it, because every write of that record deletes this one. */
+interface LiveEdit {
+  edit: SavedEdit;
+  /** Which `edit-` record it was written beside: see `markOf`. */
+  base: string;
+  /** The engine's undo and redo counts, and the newest step's label. */
+  undoCount: number;
+  redoCount: number;
+  label: string;
+}
+
+const editKey = (photoId: string) => `edit-${photoId}`;
+const liveKey = (photoId: string) => `live-${photoId}`;
+
+/** A record's identity, from what it already holds: a build without the
+ *  companion can write `edit-` and leave an older `live-` behind, which must
+ *  not come back over it. The last bytes of a PNG before `IEND` are a checksum
+ *  of its pixels. */
+function markOf(edit: SavedEdit | undefined): string {
+  if (!edit) return "none";
+  const png = edit.canvasPng;
+  return [png.length, edit.undoStack.length, edit.redoStack.length, ...png.slice(-16, -12)].join(":");
+}
+/** photoId → `markOf` its stored record, so a quick save doesn't read it. */
+const marks = new Map<string, string>();
+
+/** Every write of a photo's record goes through here. */
+async function putEdit(photoId: string, edit: SavedEdit): Promise<void> {
+  marks.delete(photoId);
+  await idbReplace([liveKey(photoId)], editKey(photoId), edit);
+  marks.set(photoId, markOf(edit));
+}
+
+/** Put the quick save over the full one it was written beside. The full save's
+ *  own document becomes the newest undo step, unless the edits since were only
+ *  undos or redos: then the same steps are divided where the engine stood. */
+export function withLiveEdit(edit: SavedEdit | undefined, live: LiveEdit | undefined): SavedEdit | null {
+  if (!live || live.base !== markOf(edit)) return edit ?? null;
+  if (!edit) return live.edit;
+  const undoStack = [...edit.undoStack];
+  const redoStack = [...edit.redoStack];
+  let now = asStep(edit, live.label);
+  if (live.redoCount > 0 && live.undoCount + live.redoCount === undoStack.length + redoStack.length) {
+    while (undoStack.length > live.undoCount) {
+      redoStack.push(now);
+      now = undoStack.pop()!;
+    }
+    while (undoStack.length < live.undoCount) {
+      undoStack.push(now);
+      now = redoStack.pop()!;
+    }
+    return { ...live.edit, undoStack, redoStack };
+  }
+  return { ...live.edit, undoStack: [...undoStack, now], redoStack: [] };
+}
+
+/** A saved document as an undo step of a newer one. */
+function asStep(edit: SavedEdit, label: string): SnapEntry {
+  return {
+    png: edit.canvasPng,
+    label,
+    ...(edit.exportQuality === undefined ? {} : { exportQuality: edit.exportQuality }),
+    annotations: edit.annotations ?? [],
+    ...(edit.layers ? { layers: edit.layers, activeLayerId: edit.activeLayerId } : {}),
+    ...(edit.frame ? { frame: edit.frame } : {}),
+  };
+}
+
+/** Is the engine free to be captured for `photoId`? Says why not in Diagnostics. */
+function mayCapture(photoId: string): boolean {
+  // Ahead of export_png() on purpose: a refused save should cost nothing, and
+  // encoding a full canvas we are about to discard is the expensive part.
+  if (!engineHolds(photoId)) {
+    logDiagnostic(
+      "CONSOLE",
+      `Save refused: engine holds ${getEngineDocument() ?? "nothing"}, not ${photoId}`,
+    );
+    return false;
+  }
+
+  // A typed number draft is on the canvas (previewed, not yet decided by
+  // Enter, blur or Escape): this capture would store pixels the user may still
+  // Escape (CodeRabbit on #594). Checked HERE, with nothing awaited between it
+  // and the capture call, because the engine port is FIFO and the field sets
+  // the flag before it sends its preview: a draft that opens after this line
+  // queues behind the capture. A check any earlier (the flush, before its turn
+  // in the engine queue) leaves a window. Quiet, like the ownership refusal;
+  // the session keeps the photo unsaved and saves once the draft is decided.
+  if (draftState().open) {
+    logDiagnostic("CONSOLE", `Save deferred: a typed number draft is open (${photoId})`);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Save the document without its undo steps, soon after an edit (ADR-129). The
+ * full save is what restores undo and it replaces this; this is for the page
+ * that closes before it runs. False when nothing was written.
+ */
+export async function saveLiveEdit(
+  photoId: string,
+  toolRef: RefObject<ImageHorseTool | null>,
+): Promise<boolean> {
+  const t = toolRef.current;
+  if (!t || typeof t.capture_live !== "function") return false; // an older wasm
+  if (!marks.has(photoId)) marks.set(photoId, markOf(await idbGet<SavedEdit>(editKey(photoId))));
+  const undoCount = await t.undo_count();
+  const redoCount = await t.redo_count();
+  const steps = await t.undo_snapshot_count();
+  const label = steps > 0 ? await t.get_undo_snapshot_label(steps - 1) : "";
+  if (!mayCapture(photoId)) return false; // nothing awaited from here to the capture
+  const edit = decodeCapture(await t.capture_live()) as SavedEdit;
+  const base = marks.get(photoId);
+  if (base === undefined) return false; // deleted while this read
+  await idbSet<LiveEdit>(liveKey(photoId), { edit, base, undoCount, redoCount, label });
+  return true;
+}
+
 /**
  * Snapshot the current WASM canvas + full undo/redo history and persist it
  * under `edit-<photoId>` in IndexedDB. Each history snapshot is PNG-encoded
@@ -748,28 +874,7 @@ export async function savePhotoEdit(
   const t = toolRef.current;
   if (!t) return false;
 
-  // Ahead of export_png() on purpose: a refused save should cost nothing, and
-  // encoding a full canvas we are about to discard is the expensive part.
-  if (!engineHolds(photoId)) {
-    logDiagnostic(
-      "CONSOLE",
-      `Save refused: engine holds ${getEngineDocument() ?? "nothing"}, not ${photoId}`,
-    );
-    return false;
-  }
-
-  // A typed number draft is on the canvas (previewed, not yet decided by
-  // Enter, blur or Escape): this capture would store pixels the user may still
-  // Escape (CodeRabbit on #594). Checked HERE, with nothing awaited between it
-  // and the capture call, because the engine port is FIFO and the field sets
-  // the flag before it sends its preview: a draft that opens after this line
-  // queues behind the capture. A check any earlier (the flush, before its turn
-  // in the engine queue) leaves a window. Quiet, like the ownership refusal;
-  // the session keeps the photo unsaved and saves once the draft is decided.
-  if (draftState().open) {
-    logDiagnostic("CONSOLE", `Save deferred: a typed number draft is open (${photoId})`);
-    return false;
-  }
+  if (!mayCapture(photoId)) return false;
 
   // ONE call, not eighteen. ADR-024 Stage 3.5 — see `decodeCapture` above for
   // why the sequence was removed rather than converted call-by-call. The whole
@@ -791,7 +896,7 @@ export async function savePhotoEdit(
     frame,
   } = decodeCapture(await t.capture_state());
 
-  await idbSet<SavedEdit>(`edit-${photoId}`, {
+  await putEdit(photoId, {
     ...(archiveVersion ? { archiveVersion } : {}),
     // Only when held: with the Beta off the record is exactly what it was.
     ...(branches ? { branches } : {}),
@@ -815,17 +920,19 @@ export async function savePhotoEdit(
  *  reads as having nothing to save. */
 export async function keepBackupLocally(photoId: string, backup: SavedEdit): Promise<void> {
   const { stepsElsewhere: _flag, ...edit } = backup;
-  await idbSet<SavedEdit>(`edit-${photoId}`, edit);
+  await putEdit(photoId, edit);
 }
 
 /** Return the persisted edit for a photo, or null if none exists. */
 export async function loadPhotoEdit(photoId: string): Promise<SavedEdit | null> {
-  return (await idbGet<SavedEdit>(`edit-${photoId}`)) ?? null;
+  const edit = await idbGet<SavedEdit>(editKey(photoId));
+  return withLiveEdit(edit, await idbGet<LiveEdit>(liveKey(photoId)));
 }
 
 /** Remove the persisted edit for a photo (e.g. when the photo is deleted). */
 export async function deletePhotoEdit(photoId: string): Promise<void> {
-  await idbDel(`edit-${photoId}`);
+  marks.delete(photoId);
+  await idbReplace([editKey(photoId), liveKey(photoId)]);
 }
 
 /** Copy a photo's persisted edit onto a new photo id (gallery Duplicate). The
@@ -833,11 +940,12 @@ export async function deletePhotoEdit(photoId: string): Promise<void> {
  *  `export_png` — is structure-cloned as-is, so no re-encode is needed. No-op
  *  when the source has no saved edit (a pristine original). */
 export async function copyPhotoEdit(srcId: string, destId: string): Promise<void> {
-  const edit = await idbGet<SavedEdit>(`edit-${srcId}`);
-  if (edit) await idbSet<SavedEdit>(`edit-${destId}`, edit);
+  const edit = await loadPhotoEdit(srcId);
+  if (edit) await putEdit(destId, edit);
 }
 
 /** Wipe all persisted edits (e.g. Delete All). */
 export async function clearAllEdits(): Promise<void> {
+  marks.clear();
   await idbClear();
 }

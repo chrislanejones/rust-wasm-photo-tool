@@ -833,6 +833,14 @@ async function saveOplogInner(tool: object, photoId: string, quick = false): Pro
   }
 }
 
+/** Is the edit log saving this document's edits? If not (several layers, or an
+ *  edit the log can't record), only the archive has them. */
+export async function logSavesEdits(tool: object): Promise<boolean> {
+  if (!isOplogPersistenceEnabled() || !hasPersistExports(tool)) return false;
+  if (!(await isLogTrustworthy(tool)) || !(await tool.oplog_active())) return false;
+  return (await tool.oplog_op_count()) > 0;
+}
+
 /** Whether `photoId` has a persisted, still-current op log with ops in it: the
  *  edits a resume would restore. Read-only. Paste look (lib/look.ts) asks so it
  *  never writes over the stored file of a photo whose own edits would then

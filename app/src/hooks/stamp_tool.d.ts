@@ -476,6 +476,9 @@ declare module "stamp_tool" {
      *  Returns a TRANSPORT frame (magic "IHCS"), not the persisted archive —
      *  `encodeArchive` still owns the bytes on disk. See src/capture.rs. */
     capture_state(): Uint8Array;
+    /** `capture_state()` without the undo steps, its changed pixels stored
+     *  uncompressed: the quick save between two full ones (ADR-129). */
+    capture_live(): Uint8Array;
     /** The composite and its dimensions, atomically — the one-call form of
      *  `get_image_data()` + `width()` + `height()`. Prefer it wherever the
      *  pixels are encoded or scaled AT those dimensions: read separately,

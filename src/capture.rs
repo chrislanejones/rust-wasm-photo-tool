@@ -441,6 +441,86 @@ impl ImageHorseTool {
         *mask_pngs = masks.kept;
         f.0
     }
+
+    /// The document as it is now, without its undo steps: a `capture_state`
+    /// frame with none, so the one decoder reads both. For the quick save
+    /// between two full ones (ADR-129): a full capture encodes the canvas, the
+    /// changed layer and the new step, ~0.4 s at 2068×1556, on the worker the
+    /// next brush stroke needs. This one reuses the PNG of whatever the last
+    /// full save encoded and stores the rest uncompressed.
+    ///
+    /// It only READS the PNG caches: a stored PNG left in one would go into the
+    /// next full save at its full size.
+    pub fn capture_live(&self) -> Vec<u8> {
+        let pngs = self.save_pngs.borrow();
+        let png = |buf: &crate::ImageBuffer| {
+            let print = PixelPrint::of(buf);
+            match pngs.0.iter().find(|(_, p, _)| *p == print) {
+                Some((.., png)) => png.clone(),
+                None => crate::codec::export_png_stored(buf),
+            }
+        };
+        let (w, h) = (self.width(), self.height());
+        let canvas = png(&crate::ImageBuffer {
+            width: w,
+            height: h,
+            data: self.get_image_data(),
+        });
+        let layer_count = self.layer_count();
+        let layers: Vec<Vec<u8>> = self
+            .layers
+            .iter()
+            .take(layer_count)
+            .map(|l| png(&l.buf))
+            .collect();
+        let size = canvas.len() + layers.iter().map(Vec::len).sum::<usize>();
+        let mut f = Frame::with_capacity(size + 64 * 1024);
+        f.u32(CAPTURE_MAGIC);
+        f.u32(CAPTURE_VERSION);
+        f.u32(w);
+        f.u32(h);
+        f.bytes(&canvas);
+        f.u32(0); // undo steps
+        f.u32(0); // redo steps
+        f.str(&self.get_text_annotations());
+        f.str(&self.get_shape_annotations());
+        f.str(&self.get_layers());
+        f.u32(layer_count as u32);
+        for (i, png) in layers.iter().enumerate() {
+            f.bytes(png);
+            f.str(&self.get_layer_text_annotations(i));
+            f.str(&self.get_layer_shape_annotations(i));
+        }
+        f.u32(self.active_layer_id());
+        f.u32(self.export_quality() as u32);
+        f.u32(0); // v3: no pooled step pixels
+
+        // v4: the masks, each once. A copy of the cache, for the reason above.
+        let mut masks = MaskPool::new(MaskPngs(self.mask_pngs.borrow().0.clone()));
+        let styles: Vec<Style> = self
+            .layers
+            .iter()
+            .take(layer_count)
+            .map(|l| masks.style(l, w, h))
+            .collect();
+        f.u32(masks.kept.0.len() as u32);
+        for (_, png) in &masks.kept.0 {
+            f.bytes(png);
+        }
+        f.u32(styles.len() as u32);
+        for s in &styles {
+            s.write(&mut f);
+        }
+
+        // v5: the live frame alone.
+        f.u32(FRAME_TAG);
+        f.u32(1);
+        match self.frame {
+            None => f.u32(0),
+            Some(frame) => frame.parts().into_iter().for_each(|v| f.u32(v)),
+        }
+        f.0
+    }
 }
 
 /// The mask PNGs the last save wrote, by the print of the mask bytes (with
@@ -3208,6 +3288,35 @@ mod capture_tests {
             (Some(0), Some((200, 100, 50, 0.4))),
             "the redo step keeps the overlay"
         );
+    }
+
+    /// The quick save's frame is the full one's live half, pixel for pixel,
+    /// and taking it changes nothing the next full save writes.
+    #[test]
+    fn capture_live_is_the_full_capture_without_its_steps() {
+        let (mut t, idx, mask) = masked_photo();
+        let (mut twin, ..) = masked_photo(); // never quick-saved
+        // Nothing saved yet, then with every PNG cached, then one layer moved on.
+        for round in 0..3 {
+            if round == 2 {
+                t.adjust_brightness(0.2);
+                twin.adjust_brightness(0.2);
+            }
+            let live = read_frame(&t.capture_live());
+            let after = t.capture_state();
+            assert!(after == twin.capture_state(), "the full save differs, round {round}");
+            let full = read_frame(&after);
+            assert!(live.undo.is_empty() && live.redo.is_empty());
+            assert_eq!(rgba(&live.canvas), rgba(&full.canvas), "canvas {round}");
+            assert_eq!(live.live_layer_pngs.len(), full.live_layer_pngs.len());
+            for (a, b) in live.live_layer_pngs.iter().zip(&full.live_layer_pngs) {
+                assert_eq!(rgba(a), rgba(b), "layer {round}");
+            }
+            assert_eq!(live.live_styles, full.live_styles);
+            assert_eq!(live.masks[0].1, mask);
+            assert!(live.live_styles[idx].0.is_some());
+            assert_eq!(live.frames, full.frames[..1]);
+        }
     }
 
     /// A mask is encoded once, like the layer PNGs: an unchanged document
