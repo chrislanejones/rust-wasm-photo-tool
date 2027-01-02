@@ -124,6 +124,7 @@ export async function writeIhorse(
     name: opts.name,
     width: cap.canvasW,
     height: cap.canvasH,
+    ...(cap.frame ? { frame: cap.frame } : {}),
     activeLayer: active >= 0 ? active : layers.length - 1,
     ...(cap.exportQuality !== undefined ? { exportQuality: cap.exportQuality } : {}),
     layers,

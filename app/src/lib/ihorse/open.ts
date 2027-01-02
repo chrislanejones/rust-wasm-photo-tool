@@ -1,6 +1,7 @@
 // Open a .ihorse project as a new photo, with its layers, live text and
 // shapes, masks and overlays back as they were. ADR-117.
 import type { ImageHorseTool } from "stamp_tool";
+import { applyFrame } from "@/lib/docFrame";
 import type { PersistedLayer } from "@/lib/editPersistence";
 import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
@@ -79,6 +80,7 @@ async function restoreIhorse(tool: ImageHorseTool, project: IhorseProject): Prom
   };
 
   await restoreLayerStack(tool, layers, m.activeLayer + 1, decode);
+  applyFrame(tool, m.frame);
 
   // Masks and overlays go on by INDEX after the stack is rebuilt: the restore
   // hands out new layer ids, and the index is what both sides agree on.

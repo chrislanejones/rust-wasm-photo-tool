@@ -1,0 +1,16 @@
+{
+  "capturedAtUtc": "2026-12-31",
+  "generator": "capture-crop-v19.rs.txt (copy to tests/zz_capture.rs; OUT=<dir> cargo test --features tiles --test zz_capture -- --ignored)",
+  "crate": "master a0ea033c (v10.16, OP_FORMAT_VERSION 19)",
+  "document": "80x60 with a 24x36 picture at (30, 10), clear around it; set_artboard_border(10, clear), so 44x56; oplog undo on",
+  "file": "v19-crop.frames.bin",
+  "session": "a red stroke; a crop to 18x22; a second stroke",
+  "ops": 3,
+  "cursor": 3,
+  "compositeFnv": "0x7ba59421aa7cebd1",
+  "sha256": {
+    "frames": "7b9599ee575e80470e4f536591752467f0e8111b0e79e026e59e40d17f74275f",
+    "annotations": "9a85a15fc2fa1770bd8516c42e58ca826a31decfff9b1cb613e1d79eef745733",
+    "base": "dc360ceccfd63ead782f65df147bc980d3b297f3c052e7642e9e2faa412d98b8"
+  }
+}

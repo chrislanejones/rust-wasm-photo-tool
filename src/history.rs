@@ -22,6 +22,8 @@ pub struct Snapshot {
     pub active: usize,
     pub width: u32,
     pub height: u32,
+    /// Where the opened file sat (ADR-127): undo brings back the step's own box.
+    pub frame: Option<crate::frame::DocFrame>,
     /// The selection mask at the time of the snapshot — selection changes are
     /// undo steps (each select / add / subtract / deselect), and pixel-step
     /// undo also restores the mask that was live at that moment.
@@ -409,6 +411,7 @@ pub struct HeldLive {
     pub active: usize,
     pub width: u32,
     pub height: u32,
+    pub frame: Option<crate::frame::DocFrame>,
     pub next_layer_id: u32,
     pub export_quality: u8,
 }
@@ -1204,6 +1207,7 @@ impl ImageHorseTool {
             active: 0,
             width: w,
             height: h,
+            frame: None,
             selection: None,
             selection_only: false,
             oplog_cursor: None,
@@ -1227,6 +1231,7 @@ impl ImageHorseTool {
             active: 0,
             width: w,
             height: h,
+            frame: None,
             selection: None,
             selection_only: false,
             oplog_cursor: None,
@@ -1279,6 +1284,7 @@ impl ImageHorseTool {
             active: self.active,
             width: self.width,
             height: self.height,
+            frame: self.frame,
             selection: None,
             selection_only: false,
             oplog_cursor,
@@ -1390,6 +1396,7 @@ impl ImageHorseTool {
                 active: self.active,
                 width: self.width,
                 height: self.height,
+                frame: self.frame,
                 next_layer_id: self.next_layer_id,
                 export_quality: self.export_quality,
             });
@@ -1412,6 +1419,7 @@ impl ImageHorseTool {
         self.active = held.active;
         self.width = held.width;
         self.height = held.height;
+        self.frame = held.frame;
         self.next_layer_id = held.next_layer_id;
         self.export_quality = held.export_quality;
         self.editing_shape_id = None;
@@ -1473,6 +1481,7 @@ mod branch_budget_tests {
             active: 0,
             width: px as u32 / 4,
             height: 1,
+            frame: None,
             selection: None,
             selection_only: false,
             oplog_cursor: None,

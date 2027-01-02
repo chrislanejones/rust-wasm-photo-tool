@@ -177,7 +177,8 @@ fn smart_strokes_record_smart_stroke_and_regular_ones_stroke() {
     let frames = t.oplog_encoded_ops(0, t.oplog_op_count() as u32);
     assert_eq!(
         variants(&frames),
-        vec![(19, 0), (19, 30), (19, 30), (19, 0)],
+        // Frame and the join (v20, ADR-127) are in front of the first stroke.
+        vec![(20, 31), (20, 22), (20, 0), (20, 30), (20, 30), (20, 0)],
         "Brush → Stroke (0), Smart Brush → SmartStroke (30), Smart Eraser → SmartStroke, Eraser → Stroke"
     );
     let live = t.get_image_data();
