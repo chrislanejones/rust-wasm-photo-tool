@@ -4,13 +4,18 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — an edit made just before a reload can be lost (filed 12-31-2026, from #806)
+## OPEN — with several layers, an edit made just before a reload can still be lost (filed 01-01-2027)
 
-On a photo reopened from its saved edit log: move Brightness, reload at once, press Resume editing. The photo comes
-back without that edit, 6 of 6 (reloaded with no wait; longer waits were not measured). #806 fixed the same
-loss on a photo switch, where the app can wait for the save. A closing page can't, and the log on disk, one edit old,
-is preferred to the working copy. One way out: mark the saved log stale when an edit starts, and fresh again when its
-save lands, so an interrupted save falls back to the working copy.
+A photo with more than one content layer has no edit log. Its only copy is the archive, saved 2.5 s after the last edit
+and again, best effort, as the page closes. Read from the code, not measured. The archive holds a PNG of every layer,
+so it can't simply be written sooner.
+
+## FIXED 01-01-2027 (`fix/reload-keeps-last-edit`) — an edit made just before a reload could be lost (filed 12-31-2026, from #806)
+
+Wider than first filed: any edit in the 2 s or so before a reload, on any photo, since the log waited for a pause before
+its save. New edits now go to disk at once: the ops, and for a log not on disk yet its base as raw pixels. The PNG
+follows after the pause, as before. Saved in about 0.1 s at 2068×1556, where the PNG alone holds the engine 1.5 s. A
+reload at the very instant of an edit can still lose it.
 
 ## FIXED 12-31-2026 (`fix/qc-1231` in Spanish and French, #802 in English) — the Perspective panel's status line was cut off (filed 12-31-2026)
 

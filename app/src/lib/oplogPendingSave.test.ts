@@ -16,7 +16,9 @@ import {
   __resetOplogPersistenceForTests,
   flushPendingOplogSave,
   onOplogFlush,
+  restoreOplog,
   saveOplogNow,
+  saveOplogOnLeave,
   setActiveOplogPhoto,
   setOplogCodecs,
   setOplogSaveQueue,
@@ -93,10 +95,11 @@ async function persistedOps(photoId: string): Promise<number[]> {
   return ops;
 }
 
-/** A save's waiting room: the debounce has fired, and a stroke holds the gate. */
+/** A save's waiting room: the debounce has fired, and a stroke holds the gate.
+ *  The pen is down first, so a photo's first quick save waits here too. */
 async function saveWaitingForQuiet(tool: FakeTool): Promise<void> {
-  await onOplogFlush(tool);
   strokeDown();
+  await onOplogFlush(tool);
   await wait(DEBOUNCE_MS + 100);
 }
 
@@ -248,14 +251,18 @@ describe("a save and the document queue", () => {
     setActiveOplogPhoto("A");
     setEngineDocument("A");
     tool.hold(1, 2);
-    await onOplogFlush(tool);
 
-    // A load that spans the debounce, and claims the document as it ends.
+    // A load that spans both saves, and claims the document as it ends.
+    let begin = () => {};
+    const flushed = new Promise<void>((resolve) => { begin = resolve; });
     const load = queue(async () => {
+      await flushed;
       tool.hold(9);
       await wait(DEBOUNCE_MS + 300);
       setEngineDocument("B");
     });
+    await onOplogFlush(tool);
+    begin();
     await wait(DEBOUNCE_MS + 100);
     expect(await persistedOps("A")).toEqual([]);
     await load;
@@ -270,10 +277,10 @@ describe("a save and the document queue", () => {
     setOplogSaveQueue(queue);
     setActiveOplogPhoto("A");
     tool.hold(1, 2);
-    await onOplogFlush(tool);
 
     // Past the debounce and the quiet window, so it is queued behind this load.
     const load = queue(() => wait(DEBOUNCE_MS + 2300));
+    await onOplogFlush(tool);
     await wait(DEBOUNCE_MS + 2100);
     setActiveOplogPhoto("B");
     await load;
@@ -359,5 +366,94 @@ describe("a switch right after an edit, before any save is pending", () => {
     const before = await db.oplogManifests.get("A");
     await flushPendingOplogSave(tool);
     expect(await db.oplogManifests.get("A")).toEqual(before);
+  });
+});
+
+describe("an edit is on disk before the debounce, so a reload keeps it", () => {
+  const edit = (tool: FakeTool, op: number) => {
+    tool.ops = [...tool.ops, op];
+    tool.cursor = tool.ops.length;
+  };
+  const saved = async () => {
+    const tool = new FakeTool();
+    tool.hold(1);
+    setEngineDocument("A");
+    setActiveOplogPhoto("A");
+    await saveOplogNow(tool, "A");
+    return tool;
+  };
+
+  it("adds new ops to a log already on disk, and encodes no keyframe for it", async () => {
+    const tool = await saved();
+    tool.oplog_mem_keyframe_ops = () => new Uint32Array([0, 2]);
+    edit(tool, 2);
+    await onOplogFlush(tool);
+    await wait(100);
+    expect(await persistedOps("A")).toEqual([1, 2]);
+    expect(await db.keyframes.count()).toBe(1);
+    // The full save still follows, with the keyframe and without the op twice.
+    await wait(DEBOUNCE_MS + 200);
+    expect(await persistedOps("A")).toEqual([1, 2]);
+    expect(await db.keyframes.count()).toBe(2);
+  });
+
+  it("edits that land while an append waits its turn are all written, once", async () => {
+    const tool = await saved();
+    for (const op of [2, 3, 4]) {
+      edit(tool, op);
+      void onOplogFlush(tool);
+    }
+    await wait(200);
+    expect(await persistedOps("A")).toEqual([1, 2, 3, 4]);
+  });
+
+  it("an undo is kept too, and so is a new edit after it", async () => {
+    const tool = await saved();
+    edit(tool, 2);
+    await onOplogFlush(tool);
+    await wait(100);
+    tool.cursor = 1;
+    await onOplogFlush(tool);
+    await wait(100);
+    expect((await db.oplogManifests.get("A"))?.cursor).toBe(1);
+    tool.hold(1, 9);
+    await onOplogFlush(tool);
+    await wait(100);
+    expect(await persistedOps("A")).toEqual([1, 9]);
+  });
+
+  it("a first edit is saved with its base as raw pixels; the full save makes the PNG", async () => {
+    const tool = new FakeTool();
+    tool.hold(1);
+    setEngineDocument("A");
+    setActiveOplogPhoto("A");
+    await onOplogFlush(tool);
+    await wait(100);
+    expect(await persistedOps("A")).toEqual([1]);
+    const base = async () => (await db.keyframes.toArray())[0]!.blob;
+    expect((await base()).type).toBe("application/x-rgba");
+
+    // Reloaded right there: the exact pixels go back, by the raw entry point.
+    const next = new FakeTool();
+    let got: Uint8Array | null = null;
+    next.oplog_restore = ((rgba: Uint8Array) => { got = rgba; return true; }) as FakeTool["oplog_restore"];
+    expect(await restoreOplog(next, "A")).toBe("restored");
+    expect(got).toEqual(new Uint8Array(4 * 3 * 4).fill(7));
+    next.hold(1);
+    next.generation = 0;
+
+    // And the log it came from still gets its PNG.
+    await onOplogFlush(next);
+    await wait(DEBOUNCE_MS + 300);
+    expect((await base()).type).not.toBe("application/x-rgba");
+    expect(await persistedOps("A")).toEqual([1]);
+  });
+
+  it("leaving runs the full save at once", async () => {
+    const tool = await saved();
+    edit(tool, 2);
+    void onOplogFlush(tool);
+    await saveOplogOnLeave(tool);
+    expect(await persistedOps("A")).toEqual([1, 2]);
   });
 });

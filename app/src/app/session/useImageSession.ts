@@ -35,7 +35,7 @@ import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
 import { prepareSvgSource } from "@/lib/svgPassthrough";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
-import { flushPendingOplogSave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
+import { flushPendingOplogSave, saveOplogOnLeave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
@@ -544,12 +544,19 @@ export function useImageSession({
   // holds a committed value, never a draft (12-09-2026).
   useEffect(() => {
     const flushLeaving = () => {
+      // The log first: it is small, and a resume prefers it to the archive.
+      const saveLog = () => {
+        const tool = stamp.toolRef.current;
+        if (tool) void saveOplogOnLeave(tool);
+      };
       if (!draftState().open) {
+        saveLog();
         void flushRef.current();
         return;
       }
       void (async () => {
         await commitPendingEdits();
+        saveLog();
         const tool = stamp.toolRef.current;
         const liveUndoCount = tool ? await tool.undo_count() : undefined;
         const liveEditRevision = tool ? await readEditRevision(tool) : undefined;
