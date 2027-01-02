@@ -47,7 +47,7 @@ const LATEST = RELEASES[0];
  * reach app/ or src/. Check them when the drawing is checked.
  *   STORES      app/src/stores/use*Store.ts
  *   OP_FORMAT   OP_FORMAT_VERSION in src/ops.rs
- *   ENGINE_KB   the shipped wasm, 1,115,749 B on 2027-01-01 (scripts/deploy-sentinel.sh prints it)
+ *   ENGINE_KB   the shipped wasm, 1,126,651 B on 2027-01-02 (scripts/deploy-sentinel.sh prints it)
  *   TOOL_MODULES  app/src/features/tools/toolModules.ts registers 5 */
 const STORES = [
   "ui",
@@ -74,7 +74,7 @@ const STORES = [
   "zip",
 ] as const;
 const OP_FORMAT = 19;
-const ENGINE_KB = 1116;
+const ENGINE_KB = 1127;
 const TOOL_MODULES = 5;
 
 /** What a part's line may quote. */
