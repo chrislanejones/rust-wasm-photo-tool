@@ -2,7 +2,7 @@
 Date: 2026-09-07   Status: draft
 
 **2027-01-02:** the worker is in every build now, behind a switch that is off
-([ADR-129](129-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)). Gate 1 is done and gate 3 is chosen. Gate 2's removal is
+([ADR-130](130-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)). Gate 1 is done and gate 3 is chosen. Gate 2's removal is
 rehearsed; how long people take to come back is still not measured, and turning
 the worker on for everyone still waits for it.
 

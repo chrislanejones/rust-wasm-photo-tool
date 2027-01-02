@@ -16,7 +16,7 @@ import { readdirSync } from "fs";
 // headers untouched.
 const spikeCoepMode = process.env.SPIKE_COEP;
 
-// ─── Service worker (ADR-129) ───────────────────────────────────────────────
+// ─── Service worker (ADR-130) ───────────────────────────────────────────────
 //
 // Every build carries the worker; only a browser with the switch on (Settings ›
 // Beta, off by default) registers it. VITE_ENABLE_SW=kill builds the way out: a

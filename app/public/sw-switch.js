@@ -1,4 +1,4 @@
-// Part of Image Horse's service worker (imported by sw.js; ADR-129).
+// Part of Image Horse's service worker (imported by sw.js; ADR-130).
 //
 // A new build waits until its page sends IH_SWITCH, and takes over only when
 // that page is the one tab of this site. The worker counts, not the page: it is

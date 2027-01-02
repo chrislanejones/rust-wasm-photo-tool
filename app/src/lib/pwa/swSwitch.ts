@@ -1,5 +1,5 @@
 // The service worker's own switch: `ih_service_worker`, Settings › Beta, OFF
-// (ADR-129). Kept apart from the code that registers the worker, because the
+// (ADR-130). Kept apart from the code that registers the worker, because the
 // flag registry and the skew guard need the answer and nothing else.
 
 /** The registry row's own predicate — see `featureFlags.ts`. */

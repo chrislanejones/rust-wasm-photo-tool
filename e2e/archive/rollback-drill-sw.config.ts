@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The service worker's rollback drill (rollback-drill-sw.spec.ts, ADR-129), by
+// The service worker's rollback drill (rollback-drill-sw.spec.ts, ADR-130), by
 // hand only. Three production builds that must already exist, on ONE origin
 // (switch-server.mjs): this checkout's www-dist-sw and www-dist-sw-kill
 // (`pnpm run test:e2e:sw` makes both), and one from before the worker.
@@ -8,7 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
 //   ROLLBACK_OLD_DIST=<older checkout>/www-dist \
 //     pnpm exec playwright test --config e2e/archive/rollback-drill-sw.config.ts
 const OLD = process.env.ROLLBACK_OLD_DIST;
-if (!OLD) throw new Error("Set ROLLBACK_OLD_DIST to a built www-dist from before ADR-129 (v10.18 or older).");
+if (!OLD) throw new Error("Set ROLLBACK_OLD_DIST to a built www-dist from before ADR-130 (v10.18 or older).");
 const PORT = Number(process.env.DRILL_PORT ?? 4935);
 
 export default defineConfig({

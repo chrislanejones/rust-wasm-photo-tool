@@ -1,4 +1,4 @@
-# ADR-129: The service worker ships behind a switch, and a new build takes over when nothing is open
+# ADR-130: The service worker ships behind a switch, and a new build takes over when nothing is open
 
 - **Status:** **Accepted** 2027-01-02 (ADR checklist, d02-sw, recommended). The card had not been saved when this was built; Chris's plan for the day said to build the recommended pick. Built, off.
 - **Date:** 2027-01-02

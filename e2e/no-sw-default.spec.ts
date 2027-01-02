@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The service worker is in every build and registered only with its switch on
-// (Settings › Beta, ADR-129). With the switch at its default, off, nothing may
+// (Settings › Beta, ADR-130). With the switch at its default, off, nothing may
 // be registered: no registration, no controller, ever. What happens with it on
 // is e2e/sw/, under its own harness (playwright.sw.config.ts).
 // ─────────────────────────────────────────────────────────────────────────────

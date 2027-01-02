@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { PLACEHOLDER_CONVEX_URL, assertPlaceholderConvexUrl, demoEnv } from "./e2e/guard/backend";
 
-// Service-worker lifecycle harness (ADR-129). A SEPARATE config from
+// Service-worker lifecycle harness (ADR-130). A SEPARATE config from
 // playwright.config.ts because these specs need THREE builds on one origin: a
 // release, the release after it, and a kill build (VITE_ENABLE_SW=kill). The
 // drill's switch server serves them, and a spec picks which one is "deployed".

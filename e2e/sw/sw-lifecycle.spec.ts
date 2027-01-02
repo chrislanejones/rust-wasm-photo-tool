@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { join } from "node:path";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The service worker, with its switch on and off (ADR-129). Runs under
+// The service worker, with its switch on and off (ADR-130). Runs under
 // playwright.sw.config.ts: three builds on one origin, and `deploy()` says which
 // one the server has. "old" is the release people have, "new" the next one,
 // "kill" the build that removes the worker.

@@ -5,7 +5,7 @@ the production build at merge: no `sw.js`, no workbox chunk, no
 (`setupServiceWorker()` statically eliminated). Merged to master dark;
 `VITE_ENABLE_SW` stays unset until a deliberate on-build.
 **2027-01-02:** the build-time switch is replaced by one in Settings › Beta
-([ADR-129](129-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)); precache-only holds for everything but the engine's files.
+([ADR-130](130-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)); precache-only holds for everything but the engine's files.
 
 ## Context
 Every visit re-downloads the full app shell — ~3.6 MB across 9 assets,

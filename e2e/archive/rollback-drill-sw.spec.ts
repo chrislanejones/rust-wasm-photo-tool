@@ -1,7 +1,7 @@
 import { test, expect } from "../guard/test";
 import type { Page } from "@playwright/test";
 
-// Rolling back a release that has the service worker (ADR-129, ADR-049's gate
+// Rolling back a release that has the service worker (ADR-130, ADR-049's gate
 // 2). The server answers an unknown path with index.html, as Vercel does.
 const deploy = async (page: Page, to: string) =>
   expect(await (await page.request.get(`/__drill/root?to=${to}`)).text()).toBe(to);

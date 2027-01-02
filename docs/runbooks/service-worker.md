@@ -1,6 +1,6 @@
 # Taking the service worker back
 
-For Chris. The worker is a Beta switch, off by default ([ADR-129](../adr/129-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)).
+For Chris. The worker is a Beta switch, off by default ([ADR-130](../adr/130-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)).
 Use this when a release is bad and some browsers have the worker.
 
 **A Vercel rollback to a release from before the worker does not reach those browsers.** That release has no

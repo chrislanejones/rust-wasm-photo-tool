@@ -6,7 +6,7 @@ import { checkBuildSkew } from "./skew";
 import { showUpdatePrompt } from "./updatePrompt";
 
 // The page's half of the service worker, loaded only with the switch on
-// (ADR-129). Two jobs: keep the editor pack filled on a device that edits, and
+// (ADR-130). Two jobs: keep the editor pack filled on a device that edits, and
 // decide when a new build takes over.
 //
 //   photo open, one tab        ask, as always; Yes reloads

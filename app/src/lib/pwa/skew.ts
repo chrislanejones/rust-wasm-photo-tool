@@ -17,7 +17,7 @@ import { showUpdatePrompt } from "./updatePrompt";
 //
 // Called from swClient (boot) and from the engine-init paths in useEngineCore
 // (the brief's "the WASM loader checks" — the moment stale WASM would start
-// doing real work). With the service worker switched off (the default, ADR-129)
+// doing real work). With the service worker switched off (the default, ADR-130)
 // it returns at once and version.json is never requested: without a worker
 // there is nothing that could serve a stale build.
 //

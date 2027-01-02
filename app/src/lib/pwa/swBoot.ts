@@ -1,6 +1,6 @@
 import { isServiceWorkerOn } from "./swSwitch";
 
-// Service-worker bootstrap (ADR-129).
+// Service-worker bootstrap (ADR-130).
 //
 // SWITCH OFF, the default: nothing is registered, fetched or cached. The one
 // thing this does is look for a worker of ours left from when the switch was

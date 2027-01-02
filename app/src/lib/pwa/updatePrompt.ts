@@ -18,7 +18,7 @@
 // reads it through useSyncExternalStore in components/UpdatePrompt.tsx.
 //
 // NOTE ON REACH: both triggers need the service worker switched on (Settings ›
-// Beta, off by default, ADR-129), so nobody else ever sees this prompt.
+// Beta, off by default, ADR-130), so nobody else ever sees this prompt.
 
 type Listener = () => void;
 

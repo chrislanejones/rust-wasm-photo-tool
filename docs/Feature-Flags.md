@@ -63,7 +63,7 @@ Not in the counts below.
 | Key | Kind | Added | Tests forcing it | Flipped by |
 |---|---|---|---|---|
 | `ih_heic_import` | optin | after this count | not counted | Beta `?beta=heic-import` |
-| `ih_service_worker` | optin | 2027-01-02 ([ADR-129](adr/129-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)) | `e2e/sw/` (its own harness, three builds) | Beta `?beta=service-worker`; a `VITE_ENABLE_SW=kill` build overrules it for everyone |
+| `ih_service_worker` | optin | 2027-01-02 ([ADR-130](adr/130-the-service-worker-ships-behind-a-switch-and-a-new-build-takes-over-when-nothing-is-open.md)) | `e2e/sw/` (its own harness, three builds) | Beta `?beta=service-worker`; a `VITE_ENABLE_SW=kill` build overrules it for everyone |
 
 **e2e that forces a non-default path: ~143 s of the run.** Opt-ins ~140 s
 (smart_edge 56, pair 46, history_forks 17, exif_rust 14, web_budget 8,
