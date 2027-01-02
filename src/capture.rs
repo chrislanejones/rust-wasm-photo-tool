@@ -3296,7 +3296,7 @@ mod capture_tests {
     fn capture_live_is_the_full_capture_without_its_steps() {
         let (mut t, idx, mask) = masked_photo();
         let (mut twin, ..) = masked_photo(); // never quick-saved
-        // Nothing saved yet, then with every PNG cached, then one layer moved on.
+                                             // Nothing saved yet, then with every PNG cached, then one layer moved on.
         for round in 0..3 {
             if round == 2 {
                 t.adjust_brightness(0.2);
@@ -3304,7 +3304,10 @@ mod capture_tests {
             }
             let live = read_frame(&t.capture_live());
             let after = t.capture_state();
-            assert!(after == twin.capture_state(), "the full save differs, round {round}");
+            assert!(
+                after == twin.capture_state(),
+                "the full save differs, round {round}"
+            );
             let full = read_frame(&after);
             assert!(live.undo.is_empty() && live.redo.is_empty());
             assert_eq!(rgba(&live.canvas), rgba(&full.canvas), "canvas {round}");

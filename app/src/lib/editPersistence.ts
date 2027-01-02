@@ -766,7 +766,7 @@ async function putEdit(photoId: string, edit: SavedEdit): Promise<void> {
 /** Put the quick save over the full one it was written beside. The full save's
  *  own document becomes the newest undo step, unless the edits since were only
  *  undos or redos: then the same steps are divided where the engine stood. */
-export function withLiveEdit(edit: SavedEdit | undefined, live: LiveEdit | undefined): SavedEdit | null {
+function withLiveEdit(edit: SavedEdit | undefined, live: LiveEdit | undefined): SavedEdit | null {
   if (!live || live.base !== markOf(edit)) return edit ?? null;
   if (!edit) return live.edit;
   const undoStack = [...edit.undoStack];
