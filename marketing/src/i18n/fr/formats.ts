@@ -125,7 +125,7 @@ export default {
   "oraToPsd.builtIn.title": "Dans l’éditeur, le PSD est intégré",
   "oraToPsd.builtIn.text": "Il n’y a rien à ajouter ni à activer. Image Horse ouvre un .psd comme nouvelle photo avec ses calques et enregistre votre projet en .psd à calques, le tout dans l’onglet du navigateur.",
   "oraToPsd.builtIn.1": "<b>Pour en ouvrir un,</b> allez dans Paramètres › Import / Export et importez le .psd. Il arrive comme nouvelle photo : celle que vous avez ouverte ne change pas.",
-  "oraToPsd.builtIn.2": "<b>Pour en enregistrer un,</b> appuyez sur Exporter, ou Alt+E, et choisissez PSD sous Fichier à calques.",
+  "oraToPsd.builtIn.2": "<b>Pour en enregistrer un,</b> appuyez sur Exporter, ou Alt+E, et choisissez la vignette PSD.",
   "oraToPsd.builtIn.3": "<b>Rien n’est envoyé.</b> Le fichier est lu et écrit sur votre ordinateur.",
   "oraToPsd.jobs.title": "Quel fichier pour quel usage",
   "oraToPsd.jobs.photoshop": "S’ouvre dans Photoshop",

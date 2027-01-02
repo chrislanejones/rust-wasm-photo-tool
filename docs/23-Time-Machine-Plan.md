@@ -2,7 +2,8 @@
 
 [← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)
 
-> **Status: built, in review** (2026-12-18; planned 12-17). Steps 1–3 are three
+> **Status: built, and out in the History forks Beta since v10.7** (built
+> 2026-12-18; planned 12-17). Steps 1–3 are three
 > stacked PRs (`feat/tm-1-engine` → `feat/tm-2-archive` → `feat/tm-3-restore`);
 > the rollback drill passed; the 24 MP measurement is in ADR-113 "Measured". It
 > read over budget; `feat/tm-4-restore-memory` brings every case within (ADR-113

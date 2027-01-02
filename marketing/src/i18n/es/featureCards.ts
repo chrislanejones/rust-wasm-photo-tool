@@ -65,7 +65,7 @@ export default {
   "histogram.title": "Histograma",
   "histogram.plain": "Un gráfico RGB / luma en vivo mientras trabajas, fijo debajo de Ajustes, Niveles y Preajustes.",
   "resize-compress.title": "Tamaño y compresión",
-  "resize-compress.plain": "Cambia el tamaño, luego comprime, y mira cuánto pesaría el archivo frente al límite de Google para esa cantidad de píxeles. O con un clic: Cambiar tamaño o Comprimir imagen.",
+  "resize-compress.plain": "Cambia el tamaño, luego comprime, y mira cuánto pesaría el archivo frente al límite de Google para esa cantidad de píxeles. O con un clic: Cambiar tamaño o Comprimir imagen. Donde hay espacio, una cuadrícula fija la escala y la calidad a la vez.",
   "pagespeed-budget-beta-settings-beta.title": "Límite de PageSpeed (Beta)",
   "pagespeed-budget-beta-settings-beta.plain": "Beta: Comprimir todo apunta al peso que Google le permite a cada foto, en vez de 200 KB fijos.",
   "perspective-distort-skew.title": "Perspectiva / Distorsión / Sesgo",
@@ -80,6 +80,14 @@ export default {
   "select-by.plain": "Marca fotos por regla: verticales, horizontales, cuadradas, mayores que un tamaño, editadas, sin editar, o lo contrario. Buscar duplicadas marca las copias de más.",
   "find-duplicates.title": "Buscar duplicadas",
   "find-duplicates.plain": "Encuentra en tu galería las ráfagas, las copias guardadas de nuevo y las giradas o en espejo, y marca las que sobran.",
+  "compare-qualities.title": "Comparar calidades",
+  "compare-qualities.plain": "Mira el mismo detalle con calidad 50, 70, 80 y 90, lado a lado, cada uno con el peso real de su archivo, y elige a ojo.",
+  "responsive-set.title": "Conjunto adaptable",
+  "responsive-set.plain": "Una foto en varios tamaños para una página web, en un solo ZIP, con un ejemplo HTML si lo quieres.",
+  "photoshop-psd.plain": "Abre un .psd con sus capas y guarda tu trabajo como un .psd. Viene incluido, sin nada que agregar.",
+  "open-iphone-photos-heic-beta-settings-beta.title": "Abrir fotos de iPhone (Beta)",
+  "open-iphone-photos-heic-beta-settings-beta.plain": "Beta: las fotos .heic que toma un iPhone se abren como cualquier otra.",
+  "full-screen-gallery.plain": "Mira tus fotos en toda la pantalla, marca las que quieras y exporta solo esas.",
   "export-recipes.title": "Recetas de exportación",
   "export-recipes.plain": "Imagen de artículo, Foto de producto, Tarjeta para redes, Web de 1600, Correo ligero, o una receta que guardes tú. Usa una en una sola imagen o en todo el ZIP.",
   "export-under-a-file-size-limit.title": "Por debajo de un peso",
@@ -207,12 +215,11 @@ export default {
   "animated-panels.title": "Paneles animados",
   "animated-panels.plain": "Los paneles entran deslizándose al abrir, en orden.",
   "state-management-zustand.title": "Gestión del estado",
-  "state-management-zustand.plain": "Siete almacenes pequeños en vez de un solo componente grande.",
+  "state-management-zustand.plain": "Almacenes pequeños y separados en vez de un solo componente grande.",
 
   // No card in data/featureCards.ts yet: only the name, as their one line is
   // the engineering line.
   "tools-panel-density.title": "Densidad del panel Herramientas",
-  "open-iphone-photos-heic-beta-settings-beta.title": "Abrir fotos de iPhone (HEIC) (Beta: Configuración › Beta)",
   "photoshop-psd.title": "Photoshop (.psd)",
   "full-screen-gallery.title": "Galería en pantalla completa",
 } satisfies Lagging;

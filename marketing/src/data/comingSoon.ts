@@ -64,11 +64,6 @@ export const GROUPS: Group[] = [
     blurb: "Real work, already in the repo, with a branch or a decision behind it.",
     items: [
       {
-        id: "psd",
-        name: "Photoshop files, in and out",
-        body: "Open a .psd with its layers, and save your work as one. The plugin is built and public, and Settings → Plugins takes it from a file or a link. What is left is a real place to get it, instead of a raw file in a repo.",
-      },
-      {
         id: "transfer",
         name: "Send photos from your phone",
         body: "Pick photos on your phone and they wait in an Inbox in the editor's gallery until you add them. The server copy goes as soon as your computer has it. Needs sign-in on both devices. Already behind a flag.",
@@ -235,7 +230,7 @@ export const GROUPS: Group[] = [
             { title: "Make a different edit", text: "The old steps would normally be lost here." },
             { title: "They stay, as a branch", text: "Click one under History to go back to it." },
           ],
-          catch: "Branches live in memory only, and on large photos there is often no room to keep one.",
+          catch: "Branches are saved with the photo and come back after a reload. On large photos there is often no room to keep one.",
         },
       },
       {
