@@ -71,5 +71,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.18 — 2027-01-01**, Export shows four qualities side by side and saves a photo at several sizes
+Latest: **v10.18 — 2027-01-02**, Export shows four qualities side by side and saves a photo at several sizes
 for a web page, and the status bar says which project file a photo is saved in.

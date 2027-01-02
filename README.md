@@ -137,7 +137,7 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.18 — 2027-01-01
+### v10.18 — 2027-01-02
 
 **Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.**
 

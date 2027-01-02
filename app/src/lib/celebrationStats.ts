@@ -4,7 +4,7 @@
 // from marketing/src/data/releases.ts — the hand-written trail log.
 //
 // January 2027: 8 entries across 1 releases,
-// against 1606 all-time. Latest release v10.18 (2027-01-01).
+// against 1606 all-time. Latest release v10.18 (2027-01-02).
 //
 // The headline numbers are ENTRIES and RELEASES, never the feature count. A
 // month can ship more than the one before it and carry fewer `feature` tags —

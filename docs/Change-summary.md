@@ -13125,7 +13125,7 @@ the [Parking Lot](PARKING_LOT.md).
 
 No op-log, `PREFS_FORMAT`, photo format, backend or engine change.
 
-## v10.18 Change Summary — 2027-01-01
+## v10.18 Change Summary — 2027-01-02
 
 **Export shows you four qualities side by side and saves a photo at several sizes for a web page, and the status bar says which project file a photo is saved in.**
 
