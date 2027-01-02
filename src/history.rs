@@ -1073,6 +1073,27 @@ impl ImageHorseTool {
         self.hist.current_node() as f64
     }
 
+    /// Every state in the history by identity ([`Snapshot::node`]), with each
+    /// step's label: `{"undo":[[1,"Crop"]],"now":2,"redo":[[3,"Blur"]],"branches":0}`,
+    /// both stacks in stack order. Two of these from one load of a document say
+    /// which steps they share, which counts can't: "undo, paint, undo" has the
+    /// counts of "undo" and another redo step (ADR-129).
+    pub fn history_timeline_json(&self) -> String {
+        let step = |s: &Snapshot| {
+            let label = crate::utils::json_escape(&s.label);
+            format!(r#"[{},"{label}"]"#, s.node)
+        };
+        let undo: Vec<String> = self.hist.undo_stack.iter().map(step).collect();
+        let redo: Vec<String> = self.hist.redo_stack.iter().map(step).collect();
+        format!(
+            r#"{{"undo":[{}],"now":{},"redo":[{}],"branches":{}}}"#,
+            undo.join(","),
+            self.hist.current_node(),
+            redo.join(","),
+            self.hist.branch_count()
+        )
+    }
+
     /// The branch list for the History panel, newest first:
     /// `[{"id":3,"label":"Crop","steps":4,"bytes":50331648,"nested":false}]`.
     ///
@@ -1704,6 +1725,27 @@ mod history_node_tests {
             "setup: the count is back on the saved one"
         );
         moved(&t, "…and the revision is not");
+    }
+
+    /// "Undo" and "undo, edit, undo" have the same counts; only the first
+    /// still has the old redo step.
+    #[test]
+    fn the_timeline_tells_an_old_redo_step_from_a_new_one() {
+        let mut t = tool();
+        t.crop(0, 0, 30, 15);
+        t.resize(20, 10);
+        assert!(t.undo());
+        let undone = t.history_timeline_json();
+        let counts = (t.undo_count(), t.redo_count());
+        assert!(t.redo() && t.undo());
+        assert_eq!(t.history_timeline_json(), undone, "there and back");
+        t.resize(10, 10);
+        assert!(t.undo());
+        assert_eq!((t.undo_count(), t.redo_count()), counts);
+        let (a, b) = (undone, t.history_timeline_json());
+        let kept = |s: &str| s.split(r#","redo""#).next().map(String::from);
+        assert_eq!(kept(&a), kept(&b), "the undo steps and the live state");
+        assert_ne!(a, b, "the redo step");
     }
 
     /// A step joined into the open one changes the document without a new

@@ -227,8 +227,9 @@ function localRecords(page: Page) {
           const db = req.result;
           if (!db.objectStoreNames.contains("edits")) { db.close(); resolve([]); return; }
           const store = db.transaction("edits").objectStore("edits");
-          const keys = store.getAllKeys();
-          const all = store.getAll();
+          const full = IDBKeyRange.bound("edit-", "edit-\uffff"); // not the quick save beside it (ADR-129)
+          const keys = store.getAllKeys(full);
+          const all = store.getAll(full);
           all.onsuccess = () => {
             db.close();
             resolve(all.result.map((r: { undoStack: unknown[]; redoStack: unknown[]; branches?: { steps: unknown[] }[] }, i: number) => ({

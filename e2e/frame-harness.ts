@@ -146,7 +146,8 @@ export const savedSteps = (page: Page) =>
     try {
       if (!db.objectStoreNames.contains("edits")) return -1;
       const all = await new Promise<{ undoStack: unknown[] }[]>((res, rej) => {
-        const q = db.transaction("edits").objectStore("edits").getAll();
+        // The full save, not the quick one beside it ("live-", ADR-129).
+        const q = db.transaction("edits").objectStore("edits").getAll(IDBKeyRange.bound("edit-", "edit-\uffff"));
         q.onsuccess = () => res(q.result as { undoStack: unknown[] }[]);
         q.onerror = () => rej(q.error);
       });

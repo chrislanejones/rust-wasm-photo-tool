@@ -169,10 +169,11 @@ function readAll(db: IDBDatabase, store: string): Promise<RawEntry[] | null> {
   });
 }
 
-/** Photo id out of an edits key ("edit-<photoId>"). Keys written by older code
- *  may lack the prefix, so an unprefixed key is treated as the id itself. */
+/** Photo id out of an edits key ("edit-<photoId>", or "live-<photoId>" for the
+ *  quick save beside it, ADR-129). Keys written by older code may lack the
+ *  prefix, so an unprefixed key is treated as the id itself. */
 export function photoIdFromEditKey(key: string): string {
-  return key.startsWith("edit-") ? key.slice("edit-".length) : key;
+  return /^(edit|live)-/.test(key) ? key.slice("edit-".length) : key;
 }
 
 /** Photo id out of a Dexie compound key. `[photoId+branch+chunkSeq]` stringifies
