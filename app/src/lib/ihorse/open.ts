@@ -12,6 +12,7 @@ import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMark
 import { takeFileHandle } from "./fileHandles";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
+import { noteRecentProject } from "./recentProjects";
 import { rememberProjectHandle, stampOf } from "./saveTarget";
 
 /** useImageSession's add-images step, narrowed. Its result says whether the
@@ -197,6 +198,7 @@ async function afterRestore(
     // The file as it was read, so a save can tell if anything changes it
     // later (ADR-117 §8).
     rememberProjectHandle(photoId, handle, stampOf(file));
+    void noteRecentProject(handle); // Recent projects (ADR-117 §9)
     if (tracked) projectFileSaved(tracked, handle.name, true);
   }
   // Again on a new engine instance only while the new photo is still the one

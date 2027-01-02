@@ -218,6 +218,43 @@ replace that work without a word. So a save checks first, and asks.
   between the question and the write (the window is the build's few seconds);
   a check on downloads, which never write over anything.
 
+### 9. Recent projects: the files outlive their photos (01-01-2027, Night 8)
+
+A photo's file is forgotten with the photo (§6), so once a photo is deleted,
+or a session starts fresh, getting back to its `.ihorse` meant finding it in
+the open picker again. The app already held every file's handle; now it keeps
+a list of them.
+
+- **What goes on it:** every file a save wrote into, and every file opened
+  with its handle (Ctrl+O, a drop, the desktop, the list itself). Newest
+  first, at most 10. The same file (`isSameEntry`) keeps one entry and its
+  id, and moves up. Two files with one name are two entries: a handle has no
+  folder to show, so each row shows when it was last saved or opened.
+- **Where it shows:** the start screen and the New dialog (the first 3),
+  Settings → Import / Export under Save / Open project (all of them, with
+  **Clear list**), and **Open Recent: {name}** in the command palette, one
+  command per file, whose id is the entry's so Most used can count it. An X
+  takes one entry off. Nothing shows while the list is empty, so browsers
+  that download their saves never see it.
+- **Opening one** is a click, which is the gesture the browser's prompt
+  needs: it asks once for read-and-write, so the photo it becomes saves back
+  into the file with no second prompt. Refused: nothing opens, and a toast
+  says so. Allowed: the file goes through the add funnel with its handle,
+  as Ctrl+O's does.
+- **A file one of the photos already saves to** shows that photo ("…is
+  already open. Here it is.") instead of opening a second copy, which would
+  take the file off the first photo (§6), edits and all.
+- **A file that has gone** (moved, renamed or deleted) leaves the list when
+  it is clicked, with a toast.
+- **Kept** in its own IndexedDB database, `image-horse-recent-projects`
+  (handles only, no file bytes), apart from the photo → file pairs: those are
+  forgotten with their photo, and this list is what outlives it. A new
+  database rather than a second store in `image-horse-project-files`: a
+  version bump there would wait on any tab still open on the old version,
+  and every save waits on that database. Losing it only loses the list.
+- **Not built:** pinning, folders, thumbnails (reading every file to draw
+  one costs a prompt each after a reload), and a list across devices.
+
 ## Consequences
 
 - `.ihorse` keeps what `.ora` loses, and `.ora` stays for other editors.

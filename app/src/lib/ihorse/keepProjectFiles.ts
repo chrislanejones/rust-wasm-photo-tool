@@ -3,11 +3,13 @@
 // leaves the gallery (deleted, or Delete All), so the store never names a file
 // for a photo that is gone.
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { loadRecentProjects } from "./recentProjects";
 import { forgetProjectHandle, loadRememberedProjectHandles } from "./saveTarget";
 
 /** Start keeping them. Returns the unsubscribe. */
 export function keepProjectFiles(): () => void {
   void loadRememberedProjectHandles();
+  void loadRecentProjects(); // what outlives its photo (ADR-117 §9)
   return useGalleryStore.subscribe((now, before) => {
     if (now.photos === before.photos) return;
     const still = new Set(now.photos.map((p) => p.id));

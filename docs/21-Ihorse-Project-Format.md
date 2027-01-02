@@ -156,6 +156,14 @@ project you open saves back into the file it came from
   **Cancel**. It compares the file's date and size with what this app last
   wrote or read, and remembers them across a reload. A file kept from before
   this check is written once without asking ([ADR-117 §8](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md)).
+- **Recent projects** lists the last 10 files saved into or opened, newest
+  first, with when: on the start screen and in the New dialog (the first 3),
+  in Settings → Import / Export (with **Clear list**), and as **Open Recent:
+  {name}** in the command palette. A click opens the file (after a reload the
+  browser asks once), and it saves back into itself. A file one of the photos
+  already saves to shows that photo instead; one that has gone leaves the
+  list. X takes an entry off. The list outlives its photos and a reload
+  ([ADR-117 §9](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md)).
 - **The status bar names the file**: `Holiday card.ihorse` with a check while
   the file holds the photo as it is, `Holiday card.ihorse · edited` once it
   has changed since. Ctrl+S clears it. A switch to another photo and back,
@@ -200,6 +208,8 @@ instead of a new one. The page reads it from `window.launchQueue`
 | [StatusBar/ProjectFileStatus.tsx](../app/src/components/StatusBar/ProjectFileStatus.tsx) | the status bar's file name and **· edited** |
 | [lib/ihorse/fileChanged.ts](../app/src/lib/ihorse/fileChanged.ts) | the "this file has changed" question a save asks |
 | [ProjectFileChangedDialog.tsx](../app/src/components/ProjectFileChangedDialog.tsx) | the dialog that asks it: Replace it, Save As…, Cancel |
+| [lib/ihorse/recentProjects.ts](../app/src/lib/ihorse/recentProjects.ts) | Recent projects: the list, its own IndexedDB database, opening an entry |
+| [RecentProjectsList.tsx](../app/src/components/RecentProjectsList.tsx) | the list on the start screen, the New dialog and Settings |
 | [lib/ihorse/launch.ts](../app/src/lib/ihorse/launch.ts) | projects double-clicked on the desktop |
 | [ExportPane.tsx](../app/src/components/ExportPane.tsx) | the Settings section and the sample |
 | [session/layeredDownload.ts](../app/src/app/session/layeredDownload.ts) | the Export dialog's IHORSE and ORA buttons |
@@ -220,15 +230,19 @@ back into their file; a reload keeps it) and
 [ihorse-night6.spec.ts](../e2e/ihorse-night6.spec.ts) (the status bar after a
 save, an edit, a switch, a reload, an open and a download) and
 [ihorse-night7.spec.ts](../e2e/ihorse-night7.spec.ts) (a file changed on disk:
-Cancel, Replace it, Save As, after a reload, after Ctrl+O) stand in for the
-pickers; the Night 5, 6 and 7 ones hand out real file handles from the browser's
+Cancel, Replace it, Save As, after a reload, after Ctrl+O) and
+[ihorse-night8.spec.ts](../e2e/ihorse-night8.spec.ts) (Recent projects on the
+start screen after a reload, in Settings and in the palette) stand in for the
+pickers; the Night 5 to 8 ones hand out real file handles from the browser's
 private file system, so what IndexedDB keeps and what is written back are
 real. [projectFile.test.ts](../app/src/lib/ihorse/projectFile.test.ts) holds
 the rules: what counts as an edit, a new load, an edit during a save, the
 last look at a photo being left, an AI result, and never a false "saved";
 [openProjectFile.test.ts](../app/src/lib/ihorse/openProjectFile.test.ts) runs an
 open with its save held; [save.test.ts](../app/src/lib/ihorse/save.test.ts)
-covers what a save does with a file changed on disk.
+covers what a save does with a file changed on disk, and
+[recentProjects.test.ts](../app/src/lib/ihorse/recentProjects.test.ts) the
+recent list: what goes on it, what a reload keeps, and what a click does.
 [sample.test.ts](../app/src/lib/ihorse/sample.test.ts) holds the committed sample
 to the current format, and the site's copy to the editor's.
 

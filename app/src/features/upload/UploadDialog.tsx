@@ -77,7 +77,10 @@ export function UploadDialog({
         // The rounder corner is this dialog's own; keeping it holds the visual
         // change of the port to the semantics, which is the point of it. The
         // 1rem gutter keeps the panel off the screen edge on a phone.
-        className="w-[calc(100%-2rem)] max-w-lg rounded-2xl"
+        // No taller than the window, and it scrolls: centred with no cap, a
+        // panel taller than the window (Recent projects adds rows, ADR-117 §9)
+        // lost its top and bottom, the close button with them.
+        className="w-[calc(100%-2rem)] max-w-lg rounded-2xl max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto"
       >
         <motion.div animate={controls}>
           {/* Logo + Title — top center. Hidden in New Canvas mode so the
